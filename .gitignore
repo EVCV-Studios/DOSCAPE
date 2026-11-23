@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+android/app/build
+android/.gradle
+android/local.properties
+ios/App/build
+ios/App/Pods
+# Signing keys never go in the repo (docs/RELEASING.md)
+*.jks
+*.keystore
+*.p8
+*.mobileprovision
+*.p12
+.claude/settings.local.json
+# Business figures stay off the public repo
+docs/*.xlsx

@@ -1,0 +1,677 @@
+# CHAPTER 1: THE CELL
+#
+# Wake in the dark, find a way out of the cell, crawl through the air duct,
+# answer the computer's questions, open the blast door, solve the last door.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 1
+title: THE CELL
+blurb: Wake in the dark. Find a way out.
+par: 100
+
+start:
+  room: cell
+
+# Shown when the chapter starts, after "CHAPTER 1: THE CELL".
+intro:
+  - You wake on cold concrete.
+  - Your head is pounding. You have no memory of how you got here.
+
+# ── Things you can carry ────────────────────────────────────────────────
+items:
+  matches:
+    name: a matchbook
+    aliases: [match, matches, matchbook, matchbox]
+    desc: 'A cheap paper matchbook. Printed on the cover: "HOTEL MERIDIAN - ROOM 4". Most of the matches are gone.'
+  spoon:
+    name: a bent teaspoon
+    aliases: [spoon, teaspoon]
+    desc: A bent teaspoon. Someone has filed the end of the handle completely flat, like a screwdriver.
+  note:
+    name: a folded note
+    aliases: [note, paper, slip]
+    desc: |-
+      Cramped pencil handwriting:
+
+        "The last door wants four numbers.
+         The machine knows three.
+         The fourth: count the letters in the word
+         that set this note free."
+
+# ── Word lists used by several rules ────────────────────────────────────
+# Write $name in a rule to mean "any of these words".
+words:
+  bunk: [bunk, bed, mattress, pillow]
+  vent: [vent, grille, grill, screws, screw, duct, opening, above, wall, something, up]
+  bucket: [bucket, bottom, pail]
+  scratches: [wall, scratches, scratch, marks, riddle, tally, writing]
+  hole: [gap, hole, brick]
+  footsteps: [footsteps, footstep, steps, step, foot steps, footprints, footprint, foot prints]
+  computer: [computer, terminal, screen, pc, machine, monitor, keyboard]
+  keypad: [keypad, pad, buttons, panel]
+  plate: [plate, picture, tiles, tile, puzzle, door, brass]
+  coin: [coin, coins, penny, quarter, dime, nickel, pound, cent]
+
+# ── Reusable bits of story ──────────────────────────────────────────────
+# Run one from a rule or a look list with "run: name".
+snippets:
+  pitch_black:
+    - say:
+        - It is pitch black. The air is cold and smells of rust.
+        - You can't see your own hands.
+  strike_match:
+    - set: lit
+    - say: You strike a match. It flares, blinding after the dark.
+    - say: Beside you, on a ledge, is a candle stub. You light it just as the match burns your fingers.
+    - gap: true
+    - look: true
+  take_spoon:
+    - set: spoonTaken
+    - give: spoon
+    - say: You squeeze the lumpy pillow. Something hard is stuffed inside.
+    - say: You pull out a bent teaspoon. Its handle has been filed flat. (Taken.)
+  unscrew_vent:
+    - set: ventOpen
+    - say: You stand on the bunk and work each screw with the flattened spoon handle.
+    - say: One... two... three... four. The grille clatters onto the bunk.
+    - say: Cold air breathes out of the dark.
+  enter_duct:
+    - say: You haul yourself up into the duct. The candlelight fades behind you.
+    - go: duct
+  override_digits:
+    - title: "OVERRIDE DIGITS:  4 - 3 - 6"
+  plate_riddle:
+    - say: "Words are engraved around the finished picture:"
+    - gap: true
+    - title:
+        - "   I HAVE A HEAD AND A TAIL"
+        - "   BUT NO BODY."
+        - "   SPEAK MY NAME."
+
+# ── Rules shared by several rooms ───────────────────────────────────────
+rulesets:
+  # The cell is pitch black until you light a match. Every spot of the cell
+  # includes this, and it switches itself off once the `lit` flag is set.
+  dark:
+    if: "!lit"
+    rules:
+      - verbs: [look]
+        run: pitch_black
+      - verbs: [search]
+        if: "!has:matches"
+        do:
+          - give: matches
+          - say:
+              - You crawl across the gritty floor on your hands and knees.
+              - Your fingers brush something small and papery... a matchbook. (Taken.)
+      - verbs: [search]
+        say: Grit. Cold concrete. A puddle you would rather not think about.
+      - verbs: [light, use]
+        nouns: [match, matches, matchbook, candle]
+        if: "!has:matches"
+        say: You have nothing to light.
+      - verbs: [light, use]
+        noObj: true
+        if: "!has:matches"
+        say: You have nothing to light.
+      - verbs: [light, use]
+        nouns: [match, matches, matchbook, candle]
+        run: strike_match
+      - verbs: [light, use]
+        noObj: true
+        run: strike_match
+      - verbs: [go]
+        say: You shuffle forward and walk straight into something hard. Ow.
+      - say: It's too dark to see anything.
+
+# ── Puzzles ─────────────────────────────────────────────────────────────
+puzzles:
+  # The air duct: the route is scratched on the bottom of the bucket.
+  duct:
+    type: maze
+    route: [north, east, east, south, east, north]
+    junctions:
+      - The duct runs off in every direction. Your elbows ring on the metal.
+      - Another junction. Dust coats your tongue.
+      - The metal creaks under your weight. The duct splits again.
+      - Something skitters away in the dark. Another junction.
+      - The air is colder here. More branches.
+      - You hear a faint electrical hum. One more junction.
+    step: You crawl {dir}. A cold draft brushes your face.
+    lost:
+      - You crawl {dir} for what feels like an age, turning, turning...
+      - "...and find yourself back above your own cell. You went in a circle."
+    done:
+      - say: You crawl toward the hum. Light leaks through a grille below you.
+      - say: You kick it out and drop into the room underneath.
+      - go: control
+
+  # The computer in the control room only asks about things the player has seen.
+  security:
+    type: terminal-quiz
+    status: SECURITY.EXE
+    prompt: "SECURITY>"
+    start:
+      - sys: 'C:\> SECURITY.EXE'
+      - sys: IDENTITY UNKNOWN.
+      - sys: PROVE YOU WERE PAYING ATTENTION. 3 QUESTIONS.
+      - dim: (Type QUIT to log off.)
+      - gap: true
+    questions:
+      - q: Q1/3  HOW MANY SCREWS HELD THE VENT IN YOUR CELL?
+        a: ["4", four]
+      - q: Q2/3  WHAT HOUR DOES THE STOPPED CLOCK SHOW?
+        a: ["3", three]
+      - q: Q3/3  HOW MANY ARROWS WERE SCRATCHED ON THE BUCKET?
+        a: ["6", six]
+    quit: [quit, exit, logoff, log off, bye, leave]
+    logoff: LOGGED OFF.
+    correct: "> CORRECT."
+    denied: "> ACCESS DENIED. TRY AGAIN.  (Type QUIT to log off.)"
+    done:
+      - set: quizDone
+      - gap: true
+      - sys: ALL ANSWERS ACCEPTED.
+      - run: override_digits
+      - sys: "FINAL DIGIT HELD BY: PRISONER."
+      - sys: LOGGED OFF.
+
+  # The sliding picture on the last door. The bottom-right tile is the gap.
+  slide:
+    type: slide
+    title: " BRASS PLATE "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - "╔═══════════════════╗"
+      - "║     .-\"\"\"\"\"-.     ║"
+      - "║   .'  _____  '.   ║"
+      - "║  /   /     \\   \\  ║"
+      - "║ |   |  o o  |   | ║"
+      - "║ |   |   >   |   | ║"
+      - "║ |   |  \\_/  |   | ║"
+      - "║ |    \\_____/    | ║"
+      - "║  \\    1989     /  ║"
+      - "║   '.         .'   ║"
+      - "║     '-.....-'     ║"
+      - "╚═══════════════════╝"
+    done_text: CLICK.
+    step_back: plate
+    if: "room:corridor & !plateSolved"
+    onSolved:
+      - set: plateSolved
+      - gap: true
+      - say: "The last tile clicks home. The brass picture is whole: an old coin, a face in profile."
+      - gap: true
+      - run: plate_riddle
+
+# ── Rooms ───────────────────────────────────────────────────────────────
+# Each area is split into spots you walk between (N/S/E/W). A spot only
+# describes what you can see from there, so the player has to explore.
+rooms:
+  # ── The cell: dark until you light a match ──
+  cell:
+    area: CELL
+    include: [dark]
+    look:
+      - if: "!lit"
+        run: pitch_black
+        stop: true
+      - title: Cell, by the door
+      - say: Candlelight flickers from a ledge beside a heavy steel door.
+      - say: The rest of the cell fades into shadow to the north, east and west.
+    rules:
+      - nouns: [door, steel door]
+        verbs: [open, use, go, take]
+        say: You push. You pry. You kick. It does not care.
+      - nouns: [door, steel door]
+        say: Solid steel. No handle, no keyhole, nothing on this side. You are not leaving this way.
+      - nouns: [candle, ledge]
+        say: A stub of candle on a narrow ledge. It is the only light you have, so it stays put.
+      - verbs: [search]
+        say: Bare concrete near the door. Nothing here.
+    exits:
+      north: cell_bunk
+      east: cell_corner
+      west: cell_wall
+    blocked: The door is that way. It is not opening.
+
+  cell_bunk:
+    area: CELL
+    include: [dark]
+    look:
+      - title: Cell, north end
+      - say: A metal bunk is bolted to the wall, a thin mattress and pillow on top.
+      - if: ventOpen
+        say: Above the bunk, a dark square opening breathes cold air.
+      - if: "!ventOpen"
+        say: Something is set into the wall high above the bunk.
+    rules:
+      # The spoon is hidden in the pillow.
+      - nouns: [$bunk]
+        verbs: [search, open]
+        if: "!spoonTaken"
+        run: take_spoon
+      - nouns: [pillow]
+        verbs: [examine]
+        if: "!spoonTaken"
+        run: take_spoon
+      - nouns: [$bunk]
+        verbs: [search, open]
+        say: Just a thin mattress and a flat pillow now.
+      - nouns: [pillow]
+        verbs: [examine]
+        say: Just a thin mattress and a flat pillow now.
+      - nouns: [$bunk]
+        verbs: [examine]
+        say: A metal bunk. The mattress is thin. The pillow is oddly lumpy.
+      - nouns: [$bunk]
+        verbs: [go, use]
+        say: You lie down. It is very uncomfortable. You get back up.
+      # The vent (any of its words, in either half of "use X on Y").
+      - either: [$vent]
+        verbs: [examine, search]
+        if: ventOpen
+        say: A square duct, just wide enough to crawl into. Cold air flows out of it.
+      - either: [$vent]
+        verbs: [examine, search]
+        say: An air vent. A rusted grille, shoulder-wide, held in by four flat-head screws. You could reach it standing on the bunk.
+      - either: [$vent]
+        verbs: [go]
+        if: ventOpen
+        run: enter_duct
+      - either: [$vent]
+        verbs: [go]
+        say: The grille is screwed shut.
+      - either: [$vent]
+        verbs: [open, use, take]
+        if: ventOpen
+        run: enter_duct
+      # With the spoon: named in the command, or just "open".
+      - either: [[$vent], [spoon, teaspoon]]
+        verbs: [open, use, take]
+        if: has:spoon
+        run: unscrew_vent
+      - either: [$vent]
+        verbs: [open]
+        if: has:spoon
+        run: unscrew_vent
+      - either: [$vent]
+        verbs: [open, use, take]
+        if: has:spoon
+        say: With what?
+      - either: [$vent]
+        verbs: [open, use, take]
+        say: The screws are too tight for your fingernails. You need something thin and flat.
+    exits:
+      south: cell
+      east: cell_corner
+      west: cell_wall
+    blocked: Concrete. Cold, solid concrete.
+
+  cell_corner:
+    area: CELL
+    include: [dark]
+    look:
+      - title: Cell, east corner
+      - say: The corner smells. A dented metal bucket stands here.
+    rules:
+      - nouns: [$bucket]
+        verbs: [examine, search, use, open]
+        do:
+          - say: "Empty, thankfully. You tilt it. Scratched into the bottom:"
+          - gap: true
+          - title: "      ^  >  >  v  >  ^"
+          - gap: true
+          - say: "...and underneath, smaller: \"FOLLOW THE AIR.\""
+      - nouns: [$bucket]
+        verbs: [take]
+        say: It's bolted to the floor. Of course it is.
+      - verbs: [search]
+        say: Nothing but the bucket.
+    exits:
+      west: cell
+      north: cell_bunk
+      south: cell
+    blocked: Just the corner walls.
+
+  cell_wall:
+    area: CELL
+    include: [dark]
+    onEnter:
+      - set: seenWall
+    look:
+      - title: Cell, west wall
+      - say: The wall here is covered in scratches, top to bottom.
+      - if: brick
+        say: There is a dark gap where a brick used to be.
+    rules:
+      - nouns: [$scratches]
+        verbs: [examine, search]
+        if: brick
+        say:
+          - Hundreds of tally marks. Someone was here a long time.
+          - Where the riddle was carved, a brick is missing.
+      - nouns: [$scratches]
+        verbs: [examine, search]
+        do:
+          - say: Hundreds of tally marks. Someone was here a long time.
+          - say: "Among them, carved deeper than the rest:"
+          - gap: true
+          - title:
+              - "   THE MORE OF ME YOU TAKE,"
+              - "   THE MORE YOU LEAVE BEHIND."
+              - "   SAY MY NAME."
+      - nouns: [$hole]
+        verbs: [examine, search]
+        if: brick
+        say: An empty hollow behind where the brick was.
+      - nouns: [$hole]
+        verbs: [examine, search]
+        say: One brick sits slightly proud of the others, right under the deepest carving.
+      - nouns: [$hole]
+        verbs: [take, open, use]
+        if: "!brick"
+        say: You pull at it. It won't budge. Not by force, anyway.
+      # The riddle: SAY FOOTSTEPS.
+      - verbs: [answer]
+        if: brick
+        say: Your voice echoes off the concrete. Nothing else happens.
+      - verbs: [answer]
+        answers: [$footsteps]
+        do:
+          - set: brick
+          - give: note
+          - say: '"Footsteps," you say aloud.'
+          - say: A click inside the wall. A brick grinds outward and drops to the floor.
+          - say: Tucked in the hollow behind it is a folded note. (Taken.)
+      - verbs: [answer]
+        say: '"{obj}," you say. The wall says nothing back.'
+    exits:
+      east: cell
+      north: cell_bunk
+      south: cell
+    blocked: The scratched wall blocks the way.
+
+  # ── The air duct ──
+  duct:
+    area: AIR DUCT
+    onEnter:
+      - reset: duct
+    look:
+      - title: Air duct
+      - show: duct
+      - if: "maze:0"
+        say: The vent back down to your cell is just below you.
+    rules:
+      - verbs: [examine, search]
+        look: true
+      - verbs: [go]
+        dir: [down, back]
+        if: "maze:0"
+        do:
+          - say: You lower yourself back into the cell.
+          - go: cell_bunk
+      - verbs: [go]
+        dir: [north, south, east, west]
+        puzzle: duct
+      - verbs: [go]
+        say: Crawl which way?
+      - say: There's no room to do much in here except crawl.
+
+  # ── The control room: landing (under the vent), desk (W), blast door (E) ──
+  control:
+    area: CONTROL ROOM
+    look:
+      - title: Control room
+      - say: You stand among dead equipment, everything furred with dust.
+      - say: A faint green glow comes from the west. To the east, something large and metal.
+      - say: The vent you fell from is far out of reach above.
+    rules:
+      - nouns: [equipment, monitors, dust]
+        say: Racks of dead monitors and switches. None of it works.
+      - verbs: [go]
+        dir: [up]
+        say: The vent is too high to reach. There's no going back.
+      - verbs: [go]
+        nouns: [vent, duct]
+        say: The vent is too high to reach. There's no going back.
+    exits:
+      west: control_desk
+      east: control_door
+
+  control_desk:
+    area: CONTROL ROOM
+    onEnter:
+      - set: seenDesk
+    look:
+      - title: Control room, west side
+      - say: A beige computer sits on a desk, still humming, its screen glowing green.
+      - say: On the wall above it hangs a round clock.
+    rules:
+      - nouns: [clock]
+        say: The clock has stopped. Its hands are frozen at 3:15.
+      - nouns: [desk, drawer, drawers]
+        say: The drawers are empty except for dust and a dead spider.
+      - nouns: [$computer]
+        verbs: [examine]
+        say: 'An ancient beige box. The screen reads:  C:\> SECURITY.EXE   READY'
+      - nouns: [$computer]
+        verbs: [use, open, go, enter]
+        if: quizDone
+        do:
+          - sys: "SECURITY.EXE: OVERRIDE ALREADY ISSUED."
+          - run: override_digits
+      - nouns: [$computer]
+        verbs: [use, open, go, enter]
+        puzzle: security
+    exits:
+      east: control
+    blocked: Just walls and dead equipment that way.
+
+  control_door:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, east side
+      - if: doorOpen
+        say: The blast door stands open. A corridor lies beyond, to the east.
+        stop: true
+      - say: A blast door fills the wall, two feet of riveted steel.
+      - say: Beside it is a small panel with buttons.
+    rules:
+      - nouns: [$keypad]
+        verbs: [examine, use, search]
+        say: "A keypad. Ten worn buttons and a red display: [_ _ _ _]. Four digits."
+      # The keypad: ENTER and four digits. The code is 4 + 3 + 6 from the quiz,
+      # and 9 (the letters in FOOTSTEPS) from the note.
+      - verbs: [enter]
+        if: doorOpen
+        say: The door is already open.
+      - verbs: [enter]
+        code: "4369"
+        do:
+          - set: doorOpen
+          - say: You punch in {digits|1}. The display flashes.
+          - say: Deep in the wall, bolts slam back one by one. The blast door swings open.
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - ACCESS DENIED "
+      - verbs: [enter]
+        say: The display shows four blank slots.
+      # The door itself.
+      - nouns: [door, blast door]
+        verbs: [go]
+        if: "!doorOpen"
+        say: Sealed tight.
+      - nouns: [door, blast door]
+        verbs: [go]
+        go: corridor
+      - nouns: [door, blast door]
+        verbs: [open]
+        if: doorOpen
+        go: corridor
+      - nouns: [door, blast door]
+        if: doorOpen
+        say: Open. The corridor is east.
+      - nouns: [door, blast door]
+        say: No handle, no hinges you can see. The keypad beside it must open it.
+    exits:
+      east:
+        to: corridor
+        if: doorOpen
+        else: The blast door is in the way.
+      west: control
+
+  # ── The corridor: the sliding picture, then the speaker's riddle ──
+  corridor:
+    area: CORRIDOR
+    look:
+      - title: Corridor
+      - if: exitOpen
+        say: The door at the end stands open. Stairs lie beyond it, to the east.
+        stop: true
+      - say: A short corridor ends at one last door. Daylight glows around its edges.
+      - say: There is no handle. Set into the door is a brass plate, and beneath it a speaker grille.
+    rules:
+      - nouns: [$plate]
+        verbs: [examine, search, use, open, go, take]
+        if: plateSolved
+        run: plate_riddle
+      - nouns: [$plate]
+        verbs: [examine, search, use, open, go, take]
+        do:
+          - say: The brass plate is a picture cut into sliding tiles, all jumbled up. One tile is missing.
+          - puzzle: slide
+      - nouns: [speaker, grille, grill]
+        say: A brass grille. It is listening.
+      - verbs: [answer]
+        if: "!plateSolved"
+        say: '"{obj}," you say. The speaker stays silent.'
+      - verbs: [answer]
+        answers: [$coin]
+        do:
+          - say: '"{obj}," you say.'
+          - say: 'The speaker crackles: "CORRECT."'
+          - say: "The door slides open. Not daylight after all: a bare bulb, and"
+          - say: concrete stairs. The light around the edges was a trick.
+          - say: Somewhere above, very faintly, a siren winds down.
+          - set: exitOpen
+          - mode: won
+      - verbs: [answer]
+        say: '"{obj}," you say. The speaker hisses: "INCORRECT."'
+    exits:
+      west: control_door
+    blocked: The only way on is through that door.
+
+# ── Hints ───────────────────────────────────────────────────────────────
+# The first stage whose "if" holds is the one the player is in. Never rename
+# an id once the chapter is released (saved games remember how many hints of
+# each stage were used).
+hints:
+  - id: dark-light
+    if: "room:cell* & !lit & has:matches"
+    lines:
+      - You found something that makes light.
+      - "Type: LIGHT MATCH"
+  - id: dark
+    if: "room:cell* & !lit"
+    lines:
+      - You can't see, but you can still touch. Try SEARCH.
+      - "Type: SEARCH FLOOR"
+  - id: riddle
+    if: "room:cell* & !brick & seenWall"
+    lines:
+      - The scratches on the west wall are a riddle.
+      - Think about walking across wet sand or snow.
+      - "Type: SAY FOOTSTEPS"
+  - id: explore
+    if: "room:cell* & !brick"
+    lines:
+      - "The cell is bigger than the candlelight. Walk around: NORTH, EAST, WEST."
+      - There are scratches on the west wall. Go WEST and EXAMINE them.
+  - id: vent
+    if: "room:cell* & !ventOpen"
+    lines:
+      - Look above the bunk at the north end of the cell.
+      - The vent is held by screws. Something flat is hidden in the bunk. SEARCH it.
+      - "Type: USE SPOON ON VENT"
+  - id: maze-enter
+    if: "room:cell*"
+    lines:
+      - The vent is open. Climb in.
+      - "Type: UP (from beside the bunk)"
+  - id: maze
+    if: "room:duct"
+    lines:
+      - Somebody before you scratched the route somewhere in the cell. Check the east corner.
+      - "The arrows on the bucket: ^ is NORTH, > is EAST, v is SOUTH."
+      - "From the vent opening type: N, E, E, S, E, N"
+  - id: quiz
+    if: "room:control* & !quizDone & seenDesk"
+    lines:
+      - The computer only asks about things you have seen. You can QUIT and go look.
+      - Count the screws on the vent. Read the clock above the computer. Count the arrows on the bucket.
+      - "Answers: 4, 3, 6."
+  - id: explore2
+    if: "room:control* & !quizDone"
+    lines:
+      - Walk around this room. There is a glow to the WEST, and something big to the EAST.
+      - The glowing thing to the west is a computer. USE it.
+  - id: keypad
+    if: "room:control*"
+    lines:
+      - The machine gave you three digits. The note in your pocket explains the fourth.
+      - "Count the letters in the riddle answer that freed the note: F-O-O-T-S-T-E-P-S."
+      - "The keypad is EAST of the landing. Type: ENTER 4369"
+  - id: final
+    if: "room:corridor & !exitOpen & plateSolved"
+    lines:
+      - Look at the picture you made. Think about what has a head and a tail.
+      - Heads or tails?
+      - "Type: SAY COIN"
+  - id: plate
+    if: "room:corridor & !exitOpen"
+    lines:
+      - The plate on the door is a sliding picture. EXAMINE PLATE to work on it.
+      - Slide tiles into the gap. Start by getting the top row right, then the middle.
+
+# ── Proof the chapter can be finished ───────────────────────────────────
+# tests/chapters.test.ts plays these commands from the start and checks the
+# chapter ends. { solve: id } means "the player finished that visual puzzle".
+solution:
+  - look
+  - search
+  - light match
+  - w
+  - examine scratches
+  - say footsteps
+  - read note
+  - n
+  - search bunk
+  - e
+  - examine bucket
+  - n
+  - use spoon on vent
+  - up
+  - n
+  - e
+  - e
+  - s
+  - e
+  - n
+  - w
+  - examine clock
+  - use computer
+  - "4"
+  - three
+  - "6"
+  - e
+  - e
+  - enter 4369
+  - e
+  - examine plate
+  - solve: slide
+  - say coin

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#14130f" />
+    <meta name="description" content="%BRAND_GAME% - a retro DOS escape room. Type your way out." />
+    <title>%BRAND_GAME% - %BRAND_SLOGAN%</title>
+    <!-- Loading screen: drawn from this file alone, before the game, its
+         stylesheet or its font arrive, so something shows straight away. -->
+    <style>
+      html, body { margin: 0; background: #0a120c; }
+      #loader {
+        position: fixed; inset: 0; z-index: 2147483647;
+        background: #0a120c; color: #4fdc6c;
+        font: 14px/1.45 Consolas, 'Lucida Console', 'Courier New', monospace;
+        padding: max(16px, env(safe-area-inset-top)) 16px 16px;
+        white-space: pre; overflow: hidden;
+      }
+      @media (min-width: 760px) { #loader { font-size: 18px; padding: 32px 40px; } }
+      /* Only show the text if loading takes a moment; a fast load never flashes. */
+      #loader .ld { visibility: hidden; }
+      #loader.show .ld { visibility: visible; }
+      #loader .hi { color: #b9ffc4; }
+      #loader .lo { color: #2f8a45; }
+      #loader button {
+        font: inherit; color: #0a120c; background: #4fdc6c; border: 0; padding: 0 1ch; cursor: pointer;
+      }
+    </style>
+    <!--LD_FILES-->
+  </head>
+  <body>
+    <div id="loader" role="status" aria-live="polite" aria-label="Loading %BRAND_GAME%"><div class="ld" id="ld"></div></div>
+    <noscript><div style="position:fixed;inset:0;background:#0a120c;color:#4fdc6c;font:16px monospace;padding:16px;z-index:2147483647">%BRAND_GAME% needs JavaScript turned on.</div></noscript>
+    <script>
+      // A real progress bar: the build lists the files the game needs and
+      // their sizes (window.__LD_FILES); the browser reports each one as it
+      // arrives. The game calls __loader.finish() when it is ready to boot.
+      (function () {
+        var box = document.getElementById('loader'), out = document.getElementById('ld');
+        var files = window.__LD_FILES || null, got = {}, extra = [], spin = 0, failed = false;
+        var t0 = performance.now(), W = innerWidth < 760 ? 22 : 32;
+        var total = files ? files.reduce(function (a, f) { return a + f.s; }, 0) : 0;
+        function kb(n) { return Math.max(1, Math.round(n / 1024)) + ' KB'; }
+        function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+        function pad(t, n) { t = String(t); while (t.length < n) t += ' '; return t; }
+        function lpad(t, n) { t = String(t); while (t.length < n) t = ' ' + t; return t; }
+        function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+        function draw(last) {
+          var S = ('|/-' + String.fromCharCode(92))[spin++ % 4], L = [], cur = false, have = 0;
+          L.push('<span class="hi">%BRAND_PC% Network Boot  v1.0</span>', '');
+          L.push(last || 'Loading %BRAND_GAME%...', '');
+          if (files) {
+            files.forEach(function (f) {
+              var ok = got[f.u];
+              if (ok) have += f.s;
+              var st = ok ? 'OK' : (!cur && !failed ? (cur = true, S) : '');
+              L.push(pad(f.n, 13) + lpad(num(f.s), 8) + '  ' + st);
+            });
+            var pct = total ? Math.min(1, have / total) : 0, n = Math.round(pct * W);
+            L.push('', '[' + Array(n + 1).join('█') + '<span class="lo">' + Array(W - n + 1).join('░') + '</span>]' + lpad(Math.round(pct * 100) + '%', 5));
+            L.push(kb(have) + ' of ' + kb(total));
+          } else {
+            extra.forEach(function (n) { L.push(pad(n, 24) + 'OK'); });
+            L.push('', 'Please wait ' + S);
+          }
+          out.innerHTML = L.map(function (l) { return l.indexOf('<span') === 0 || l.indexOf('[') === 0 ? l : esc(l); }).join('\n');
+        }
+        function mark(url) {
+          if (files) files.forEach(function (f) { if (url.indexOf(f.u) !== -1) got[f.u] = true; });
+          else extra.push(url.split('/').pop().split('?')[0].slice(0, 24));
+        }
+        try {
+          new PerformanceObserver(function (list) { list.getEntries().forEach(function (e) { mark(e.name); }); })
+            .observe({ type: 'resource', buffered: true });
+        } catch (e) { /* very old browser: the bar fills at the end */ }
+        var tick = setInterval(function () { if (!failed) draw(); }, 120);
+        var reveal = setTimeout(function () { box.classList.add('show'); }, 250);
+        draw();
+
+        function fail(msg) {
+          if (failed) return;
+          failed = true;
+          draw(msg);
+          out.insertAdjacentHTML('beforeend', '\n\nAbort, Retry, Fail? <button type="button" id="ld-retry">Retry</button>');
+          box.classList.add('show');
+          document.getElementById('ld-retry').onclick = function () { location.reload(); };
+        }
+        // A file that will not download: say so, DOS style, and offer a retry.
+        addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) fail('Read error loading %BRAND_GAME%. Check your connection.');
+        }, true);
+        var slow = setTimeout(function () { if (!failed) out.insertAdjacentText('beforeend', '\n\nThis is taking a while. A slow connection?'); }, 15000);
+
+        window.__loader = {
+          finish: function () {
+            clearTimeout(slow);
+            if (files) files.forEach(function (f) { got[f.u] = true; });
+            var css = document.getElementById('ld-css');
+            var sheet = css && !css.sheet ? new Promise(function (r) { css.addEventListener('load', r); css.addEventListener('error', r); }) : Promise.resolve();
+            var fonts = document.fonts && document.fonts.load ? document.fonts.load('16px "IBM VGA"').catch(function () {}) : Promise.resolve();
+            return Promise.all([sheet, fonts]).then(function () {
+              clearInterval(tick);
+              clearTimeout(reveal);
+              var shown = box.classList.contains('show');
+              if (!shown) { box.remove(); return; }
+              draw('Starting %BRAND_GAME%...');
+              return new Promise(function (r) { setTimeout(function () { box.remove(); r(); }, 350); });
+            });
+          },
+        };
+      })();
+    </script>
+    <main class="rig" id="rig">
+      <div class="monitor">
+        <div class="crt" id="crt">
+          <div class="status" id="status" aria-hidden="true"><span id="status-l"></span><span id="status-r"></span></div>
+          <div class="screen" id="screen" role="log" aria-live="polite" aria-label="Game output"></div>
+          <form class="prompt" id="prompt" autocomplete="off">
+            <label class="ps" id="ps" for="cmd"></label>
+            <span class="field">
+              <input id="cmd" name="cmd" type="text" spellcheck="false" autocapitalize="off"
+                autocorrect="off" enterkeyhint="send" aria-label="Type a command" />
+              <span class="mirror" aria-hidden="true"><span id="mirror"></span><span class="cursor"></span></span>
+            </span>
+          </form>
+          <div class="overlay" id="overlay" hidden></div>
+          <div class="tmenu" id="menu" hidden role="menu" aria-label="Main menu"></div>
+          <div class="tmenu" id="setup" hidden role="menu" aria-label="BIOS setup"></div>
+          <div class="panes" id="panes" hidden></div>
+        </div>
+        <div class="chin" aria-hidden="true">
+          <span class="badge">%BRAND_PC%&nbsp;&nbsp;5151</span>
+          <span class="led"></span>
+        </div>
+      </div>
+      <nav class="kbd" id="kbd" aria-label="Keyboard"></nav>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

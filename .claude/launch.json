@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "lockdown", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5179", "--strictPort"], "port": 5179 },
+    { "name": "slow-build", "runtimeExecutable": "node", "runtimeArgs": ["scripts/slow-serve.mjs", "5180", "6"], "port": 5180 }
+  ]
+}

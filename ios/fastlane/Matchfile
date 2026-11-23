@@ -1,0 +1,7 @@
+# fastlane match keeps the App Store signing certificate and profile in a private
+# git repo, encrypted with MATCH_PASSWORD (docs/RELEASING.md). Never in this repo.
+# It is shared with TardiGeddon: same Apple team, same distribution certificate.
+git_url(ENV['MATCH_GIT_URL'])
+storage_mode('git')
+type('appstore')
+app_identifier(['com.evcvstudios.doscape'])

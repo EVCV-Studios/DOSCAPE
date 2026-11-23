@@ -1,0 +1,44 @@
+name: iOS app
+
+# Builds the iOS app for the iPhone/iPad simulator, unsigned, to prove the
+# Xcode project compiles: there's no Mac to try it on. Only when the iOS side
+# changes, as macOS minutes cost ten times Linux ones.
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package*.json'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+jobs:
+  simulator:
+    # GitHub's Xcode 27 image (macOS 27, Apple Silicon).
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Newest Xcode 27 (not a beta)
+        run: |
+          # The App Store refuses beta builds; some plain names, e.g. Xcode_27.2.app, are links to a beta.
+          XCODE=$(for x in /Applications/Xcode_27*.app; do r=$(readlink -f "$x"); [[ "$r" == *[Bb]eta* ]] && continue; echo "$(defaults read "$r/Contents/Info" CFBundleShortVersionString) $r"; done | sort -uV | tail -1 | cut -d' ' -f2-)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+      - run: npm ci
+      - run: npm run app:build
+      - name: Build for the simulator
+        run: >
+          xcodebuild build
+          -project ios/App/App.xcodeproj
+          -scheme App
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E 'error|BUILD (SUCCEEDED|FAILED)' || true
+      - name: Check it built
+        run: grep -q 'BUILD SUCCEEDED' "$RUNNER_TEMP/xcodebuild.log"

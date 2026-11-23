@@ -1,0 +1,322 @@
+// The pages of the main menu: MAIN, CHAPTERS, PROGRESS, SETTINGS, USER,
+// HELP and ABOUT, plus yes/no and message boxes.
+
+import type { Menu, Page, Item } from './menu';
+import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
+import { statusFor, fmtTime, type State } from '../engine/game';
+import {
+  isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
+  type Profile,
+} from '../profile';
+import { storePage } from './storePages';
+import { BRAND as B } from '../brand';
+
+export interface App {
+  menu: Menu;
+  profile: Profile;
+  run(): State | null;
+  device: boolean;
+  continueGame(): void;
+  startChapter(n: number): void;
+  toDos(): void;
+  saveProfile(): void;
+  applySettings(): void;
+  eraseAll(): void;
+  importData(p: Profile, r: State | null): void;
+  copy(text: string): Promise<boolean>;
+  paste(): Promise<string | null>;
+}
+
+const back = (app: App): Item => ({ label: 'Back', act: () => app.menu.back(), info: () => 'Return to the previous menu.' });
+
+const onOff = (b: boolean) => (b ? 'ON ' : 'OFF');
+const cycleIn = <T>(list: readonly T[], cur: T, dir: number) => list[(list.indexOf(cur) + dir + list.length) % list.length];
+
+/** A box with a message and an OK button. */
+export function message(app: App, title: string, lines: string[], then?: () => void): Page {
+  return {
+    title, body: () => lines,
+    items: () => [{ label: 'OK', act: () => { app.menu.back(); then?.(); } }],
+  };
+}
+
+/** Yes / No. "No" is first, so ENTER on its own never destroys anything. */
+export function confirm(app: App, title: string, lines: string[], yes: () => void): Page {
+  return {
+    title, body: () => lines,
+    items: () => [
+      { label: 'No', act: () => app.menu.back() },
+      { label: 'Yes', act: () => yes() },
+    ],
+  };
+}
+
+function runSummary(s: State | null): string {
+  if (!s) return 'No game in progress.';
+  const ch = s.chapter ?? 1;
+  if (s.mode === 'won') return ch < LAST_CHAPTER ? `Chapter ${ch} complete.` : `Chapter ${ch} complete. The story continues on the next disk.`;
+  return `Chapter ${ch}, ${statusFor(s)[0].toLowerCase()}, ${s.moves} move${s.moves === 1 ? '' : 's'}.`;
+}
+
+function canContinue(app: App): boolean {
+  // At the end of the last chapter, Continue asks for the next disk.
+  return !!app.run();
+}
+
+// ── MAIN ────────────────────────────────────────────────────────────────
+export function mainPage(app: App): Page {
+  return {
+    title: 'MAIN MENU',
+    back: () => {},
+    body: () => [`Logged in as ${app.profile.name}.`],
+    items: () => [
+      {
+        label: 'Continue', disabled: () => !canContinue(app), act: () => app.continueGame(),
+        info: () => runSummary(app.run()),
+      },
+      {
+        label: 'New game',
+        info: () => 'Start again from Chapter 1. Your best times are kept.',
+        act: () => {
+          const s = app.run();
+          if (s && s.mode !== 'won') {
+            app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => app.startChapter(1)));
+          } else app.startChapter(1);
+        },
+      },
+      { label: 'Chapters', act: () => app.menu.open(chaptersPage(app)), info: () => `${chaptersDone(app.profile)} of ${LAST_CHAPTER} escaped. Replay any chapter you have finished.` },
+      { label: 'Mail order', act: () => app.menu.open(storePage(app)), info: () => `More story disks and ${B.gui} games from ${B.company}.` },
+      { label: 'Progress', act: () => app.menu.open(progressPage(app)), info: () => 'Best times, ranks and secrets found.' },
+      { label: 'Settings', act: () => app.menu.open(settingsPage(app)), info: () => 'Sound, text speed, screen colour.' },
+      { label: 'User', act: () => app.menu.open(userPage(app)), info: () => 'Your name, and moving your save to another device.' },
+      { label: 'Help', act: () => app.menu.open(helpPage(app)), info: () => 'How to play.' },
+      { label: 'About', act: () => app.menu.open(aboutPage(app)), info: () => 'Version and credits.' },
+      { label: 'Exit to DOS', act: () => app.toDos(), info: () => `Leave to the C:\\> prompt. Type ${B.exe} to come back.` },
+    ],
+  };
+}
+
+// ── CHAPTERS ────────────────────────────────────────────────────────────
+function chaptersPage(app: App): Page {
+  return {
+    title: 'CHAPTERS',
+    body: () => ['Finish a chapter to unlock the next one.'],
+    items: () => [
+      ...CHAPTER_META.map((c): Item => {
+        const rec = app.profile.chapters[c.n];
+        const open = isUnlocked(app.profile, c.n);
+        return {
+          label: open ? c.title : '????????',
+          value: () => (!open ? '[LOCKED]' : rec?.done ? rec.bestRank : 'NEW'),
+          disabled: () => !open,
+          info: () => (open ? c.blurb : `Finish Chapter ${c.n - 1} to unlock.`),
+          act: () => {
+            const s = app.run();
+            const busy = s && s.mode !== 'won';
+            if (busy) {
+              app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
+                `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
+              ], () => app.startChapter(c.n)));
+            } else app.startChapter(c.n);
+          },
+        };
+      }),
+      { label: 'More chapters...', value: () => 'DISK 2', info: () => `The story continues on more disks. Opens the ${B.company} catalog.`, act: () => app.menu.open(storePage(app)) },
+      back(app),
+    ],
+  };
+}
+
+// ── PROGRESS ────────────────────────────────────────────────────────────
+function progressPage(app: App): Page {
+  return {
+    title: 'PROGRESS',
+    body: () => {
+      const p = app.profile;
+      const lines = ['CH  TIME     MOVES  HINTS  RANK', '──  ───────  ─────  ─────  ─────────'];
+      for (const c of CHAPTER_META) {
+        const r = p.chapters[c.n];
+        if (!isUnlocked(p, c.n)) lines.push(`${c.n}   locked`);
+        else if (!r?.done) lines.push(`${c.n}   ${r?.plays ? 'not escaped yet' : 'not played'}`);
+        else lines.push(`${c.n}   ${fmtTime(r.bestTimeMs).padEnd(7)}  ${String(r.bestMoves).padStart(5)}  ${String(r.fewestHints).padStart(5)}  ${r.bestRank}`);
+      }
+      const found = p.secrets.filter((s) => (SECRETS as readonly string[]).includes(s)).length;
+      lines.push('', `Chapters escaped .. ${chaptersDone(p)} of ${LAST_CHAPTER}`);
+      lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
+      lines.push('', 'Ranks, best first: GHOST (no hints, few moves), LOCKSMITH, SURVIVOR, LUCKY.');
+      return lines;
+    },
+    items: () => [back(app)],
+  };
+}
+
+// ── SETTINGS ────────────────────────────────────────────────────────────
+function settingsPage(app: App): Page {
+  const st = () => app.profile.settings;
+  const changed = () => { app.saveProfile(); app.applySettings(); };
+  const items = (): Item[] => [
+    {
+      label: 'Sound', value: () => onOff(st().sound),
+      info: () => 'PC speaker beeps when you type.',
+      cycle: () => { st().sound = !st().sound; changed(); },
+    },
+    {
+      label: 'Text speed', value: () => st().speed.toUpperCase(),
+      info: () => 'How fast text types out. You can always tap to skip.',
+      cycle: (d) => { st().speed = cycleIn(SPEEDS, st().speed, d); changed(); },
+    },
+    {
+      label: 'Phosphor', value: () => st().phosphor.toUpperCase(),
+      info: () => 'The colour of your monitor: green, amber or white.',
+      cycle: (d) => { st().phosphor = cycleIn(PHOSPHORS, st().phosphor, d); changed(); },
+    },
+    {
+      label: 'Start-up', value: () => (st().startup ? 'SHOW' : 'SKIP'),
+      info: () => st().startup
+        ? 'The PC starts up like it\'s 1993, then waits at C:\\>.'
+        : 'Press the power button and go straight to this menu.',
+      cycle: () => { st().startup = !st().startup; changed(); },
+    },
+    {
+      label: 'Scanlines', value: () => onOff(st().scanlines),
+      info: () => 'The fine dark lines of an old CRT screen.',
+      cycle: () => { st().scanlines = !st().scanlines; changed(); },
+    },
+  ];
+  return {
+    title: 'SETTINGS',
+    body: () => ['ENTER or ←→ to change.'],
+    items: () => [
+      ...items(),
+      ...(app.device ? [{
+        label: 'Key buzz', value: () => onOff(st().vibrate),
+        info: () => 'A tiny vibration when you press a key.',
+        cycle: () => { st().vibrate = !st().vibrate; changed(); },
+      } satisfies Item] : []),
+      back(app),
+    ],
+  };
+}
+
+// ── USER ────────────────────────────────────────────────────────────────
+function userPage(app: App): Page {
+  return {
+    title: 'USER',
+    body: () => [
+      `Name: ${app.profile.name}`,
+      '',
+      'Your progress is saved on this device. To move it to another device, export a save code here and import it there.',
+      'Online accounts are planned for later.',
+    ],
+    items: () => [
+      { label: 'Change name', act: () => app.menu.open(namePage(app)), info: () => 'Up to 12 letters or numbers.' },
+      {
+        label: 'Export save code',
+        info: () => 'Copies a code holding your whole save to the clipboard.',
+        act: async () => {
+          const code = exportCode(app.profile, app.run());
+          const ok = await app.copy(code);
+          app.menu.open(message(app, 'EXPORT', ok
+            ? ['Save code copied to the clipboard.', '', 'Paste it somewhere safe, or into IMPORT on your other device.']
+            : ['Could not reach the clipboard. Your code:', '', code]));
+        },
+      },
+      {
+        label: 'Import save code',
+        info: () => 'Reads a save code from the clipboard and loads it.',
+        act: async () => {
+          const text = await app.paste();
+          const data = text ? importCode(text) : null;
+          if (!data) {
+            app.menu.open(message(app, 'IMPORT', ['No save code found on the clipboard.', '', 'Copy the code (it starts with LKD1-) and try again.']));
+            return;
+          }
+          app.menu.open(confirm(app, 'IMPORT', [
+            `Found a save for ${data.p.name}: ${chaptersDone(data.p)} of ${LAST_CHAPTER} chapters escaped.`,
+            '', 'This replaces everything on this device. Load it?',
+          ], () => {
+            app.importData(data.p, data.r);
+            app.menu.open(message(app, 'IMPORT', ['Save loaded.'], () => app.menu.back()), true);
+          }));
+        },
+      },
+      {
+        label: 'Erase all data',
+        info: () => 'Wipes progress, records, settings and notes.',
+        act: () => app.menu.open(confirm(app, 'ERASE ALL DATA', [
+          'This erases every save, record, setting and note on this device.', '', 'It cannot be undone. Are you sure?',
+        ], () => app.eraseAll())),
+      },
+      back(app),
+    ],
+  };
+}
+
+function namePage(app: App): Page {
+  return {
+    title: 'CHANGE NAME',
+    body: () => ['Type a name, then press ENTER.'],
+    input: {
+      label: 'Name:', max: 12, value: app.profile.name, allowed: /^[A-Z0-9 ]$/,
+      done: (v) => {
+        if (v) { app.profile.name = v; app.saveProfile(); }
+        app.menu.back();
+      },
+    },
+    items: () => [],
+  };
+}
+
+// ── HELP / ABOUT ────────────────────────────────────────────────────────
+export function helpPage(app: App, n = 1): Page {
+  const pages: string[][] = [
+    [
+      `${B.game} is a text adventure. You read where you are, then type what to do.`,
+      '',
+      'Rooms are bigger than they first look. Walk around with N, S, E, W, UP and DOWN to find things.',
+      '',
+      'EXAMINE everything. SEARCH things. TAKE what you can. USE X ON Y.',
+      '',
+      'Every answer is somewhere in the game. You never need to look anything up.',
+    ],
+    [
+      'IN THE GAME',
+      '  HELP ....... list of commands',
+      '  HINT ....... a nudge (costs rank)',
+      '  MENU ....... back to this menu',
+      '  INVENTORY .. what you carry (I)',
+      '',
+      'IN MENUS',
+      '  ↑↓ or tap to choose, ENTER to pick, ESC to go back, numbers jump straight to an item.',
+      '',
+      'Your game saves after every move.',
+    ],
+  ];
+  return {
+    title: `HELP  ${n}/${pages.length}`,
+    body: () => pages[n - 1],
+    items: () => [
+      ...(n < pages.length ? [{ label: 'Next page', act: () => app.menu.open(helpPage(app, n + 1), true) }] : []),
+      ...(n > 1 ? [{ label: 'Previous page', act: () => app.menu.open(helpPage(app, n - 1), true) }] : []),
+      back(app),
+    ],
+  };
+}
+
+function aboutPage(app: App): Page {
+  return {
+    title: 'ABOUT',
+    body: () => [
+      `${B.game}  version ${B.version}`,
+      `${B.tagline[0].toUpperCase()}${B.tagline.slice(1)}. ${B.slogan}`,
+      '',
+      `Published by ${B.publisher}.`,
+      `© ${new Date().getFullYear()} ${B.owner}. All rights reserved.`,
+      '',
+      'Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0.',
+      '',
+      'This machine has more on its hard drive than you might think.',
+    ],
+    items: () => [back(app)],
+  };
+}

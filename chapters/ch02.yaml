@@ -1,0 +1,699 @@
+# CHAPTER 2: THE YARD
+#
+# Stairwell (hub) -> boiler room (rag + fuse-box wiring = power)
+#   -> warden's office (wall safe = gate key, window = searchlight pattern)
+#   -> yard (sneak past the searchlight, unlock the gate).
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 2
+title: THE YARD
+blurb: Get the power on. Get past the light.
+par: 70
+
+# Chapter 2 begins on the stairwell landing, with everything chapter 1 opened
+# still open (so walking back west makes sense).
+start:
+  room: stairs
+  flags: [lit, brick, spoonTaken, ventOpen, seenWall, seenDesk, quizDone, doorOpen, plateSolved, exitOpen]
+
+intro:
+  - You step through the door from the corridor. It does not close behind you.
+  - The cell is behind you now. Somewhere above, a siren winds down.
+
+items:
+  rag:
+    name: an oily rag
+    aliases: [rag, cloth]
+    desc: A thick, oil-black rag. Folded over a few times, it would keep the heat off your hand.
+  key:
+    name: a brass key
+    aliases: [key, tag]
+    desc: "A heavy brass key on a cardboard tag. The tag says: YARD GATE."
+
+words:
+  panel: [panel, light, button, lock, release]
+  glass: [glass, window, frosted]
+  pipes: [pipes, pipe]
+  rag: [rag, cloth, hook, something]
+  furnace: [furnace, window, fire, door]
+  fuse: [box, fuse, fusebox, cover, wires, wiring, wire, panel, ticking, relay]
+  fire_door: [door, bar, fire, exit]
+  desk: [desk, drawer, note, sticky]
+  painting: [painting, picture, frame, lighthouse, wall]
+  safe: [safe, lamps, lamp, buttons, dial]
+  window: [window, yard, outside, light, searchlight, beam, fence, tower, bars]
+  beam: [light, searchlight, beam, tower, yard]
+  crates: [crates, crate, box, boxes]
+  truck: [truck, van, cab]
+  gate: [gate, padlock, lock, chain, key]
+  # The rooms of chapter 1 that you can still walk back into.
+  equipment: [equipment, monitors, dust]
+  computer: [computer, terminal, screen, pc, machine, monitor, keyboard]
+  keypad: [keypad, pad, buttons, panel]
+  plate: [plate, picture, tiles, tile, puzzle, door, brass]
+
+snippets:
+  # Chapter 1 rooms, still reachable
+  override_digits:
+    - title: "OVERRIDE DIGITS:  4 - 3 - 6"
+  plate_riddle:
+    - say: "Words are engraved around the finished picture:"
+    - gap: true
+    - title:
+        - "   I HAVE A HEAD AND A TAIL"
+        - "   BUT NO BODY."
+        - "   SPEAK MY NAME."
+
+  # The door at the top of the stairs
+  open_office:
+    - if: "!officeSeen"
+      say: You press RELEASE. Clunk. The door swings inward.
+    - set: officeSeen
+    - go: office
+  try_door:
+    - if: powerOn
+      run: open_office
+    - if: "!powerOn"
+      say: The door will not move. The lock has no power, so it stays locked.
+
+  # The fuse box
+  open_box:
+    - set: fuseOpen
+    - say: You wrap the oily rag round your hand and yank the cover open.
+    - say: Inside, the wiring has been twisted out of place. The ticking is a relay, trying and failing.
+  wires_start:
+    - say: The wires are twisted out of place. Turn each piece until the power gets through.
+    - puzzle: wires
+
+  # The office
+  step_outside:
+    - say: You lean on the push bar. Cold night air. You step out.
+    - reset: light
+    - go: yard_door
+  take_key:
+    - if: has:key
+      say: You already have the key.
+    - if: "!has:key"
+      say: "Inside is a heavy brass key on a tag: YARD GATE. (Taken.)"
+    - give: key
+  describe_safe:
+    - if: "safeOpen & has:key"
+      say: The open safe is empty now.
+    - if: "safeOpen & !has:key"
+      say: The safe is open. There is a key inside.
+    - if: "!safeOpen"
+      say: A small wall safe with number buttons, and three little lamps.
+    - if: "!safeOpen"
+      say: "A brass plate on the door:"
+    - if: "!safeOpen"
+      title:
+        - "   ■ = RIGHT NUMBER, RIGHT PLACE"
+        - "   ○ = RIGHT NUMBER, WRONG PLACE"
+        - "   · = WRONG NUMBER"
+    - if: "!safeOpen"
+      dim: (Type ENTER and three digits, like ENTER 123.)
+  watch_beam:
+    - say: Below is the yard. Right under this window is the fire exit door.
+    - say: "Straight out from it: a stack of crates, then a parked truck, then a gate in the fence."
+    - say: "A searchlight on a tower sweeps the yard. You watch it go round:"
+    - gap: true
+    - title:
+        - "   CRATES - TRUCK - GATE - TOWER - TOWER -"
+        - "   CRATES - TRUCK - GATE - TOWER - TOWER -"
+    - gap: true
+    - say: It always rests on the tower for a moment before it starts again.
+
+  # The yard
+  slip_inside:
+    - say: You slip back inside.
+    - go: office
+  escape:
+    - say: The brass key turns. The padlock drops into the dirt.
+    - say: You slip through the gate and run, and run, down the dark road.
+    - say: Behind you, the searchlight sweeps over an empty yard.
+    - mode: won
+
+rulesets:
+  # In the yard you can always stand still and watch the beam.
+  yard_wait:
+    rules:
+      - verbs: [wait]
+        say: You hold still and watch.
+
+puzzles:
+  # The fuse box wiring: 4 x 3 pieces. I = straight, L = corner.
+  # Power comes in on the left of the top row; the lock is right of the bottom row.
+  wires:
+    type: wires
+    title: " FUSE BOX - LOCK SUPPLY "
+    tiles:
+      - LLIL
+      - LLII
+      - LILL
+    done_text: POWER RESTORED.
+    step_back: fuse box
+    if: "room:boiler_fuse & !powerOn"
+    onSolved:
+      - set: powerOn
+      - gap: true
+      - say: The last wire turns into place. A fat blue spark - then the relay stops ticking
+      - say: and settles into a steady hum. Far above, up the stairs, something goes CLUNK.
+
+  # The warden's wall safe. The sticky note on the desk says: no number twice,
+  # odd numbers only. Each try lights a lamp under every digit.
+  safe:
+    type: lamps
+    code: "915"
+    bad_length: The safe has three digits.
+    right:
+      - set: safeOpen
+      - say: All three lamps glow solid. The handle turns. The safe swings open.
+      - run: take_key
+    wrong:
+      - say: The handle will not turn.
+
+  # The yard searchlight. Every command you type in the yard moves the beam
+  # one step along this loop. You are caught if it lands on the spot you are
+  # in. (You can learn the pattern from the office window first.)
+  light:
+    type: patrol
+    cycle: [crates, truck, gate, tower, tower]
+    start: 4
+    says:
+      crates: The searchlight beam lands on the crates.
+      truck: The searchlight beam slides onto the truck.
+      gate: The searchlight beam sweeps across the gate.
+      tower: The searchlight beam swings up and rests on the tower.
+    area: [yard_door, yard_crates, yard_truck, yard_gate]
+    watch:
+      yard_crates: crates
+      yard_truck: truck
+      yard_gate: gate
+    spotted:
+      - alert: " SPOTTED! A SIREN WHOOPS. "
+      - say: Blinded, you sprint back to the shadow of the doorway.
+      - move: yard_door
+
+rooms:
+  # ── The stairwell (hub) ──
+  stairs:
+    area: STAIRWELL
+    look:
+      - title: Stairwell
+      - say: A bare bulb buzzes over a concrete landing.
+      - say: Stairs climb up into the dark. Others lead down, and heat rolls up them.
+    rules:
+      - nouns: [bulb, light]
+        say: A single bulb in a wire cage. It flickers whenever something below rumbles.
+      - verbs: [go]
+        nouns: [stairs, steps]
+        say: Up or down?
+    exits:
+      up: stairs_top
+      north: stairs_top
+      down: boiler
+      south: boiler
+      west: corridor
+    blocked: Concrete walls.
+
+  stairs_top:
+    area: STAIRWELL
+    look:
+      - title: Top of the stairs
+      - say: The stairs end at a steel door with a frosted glass panel.
+      - if: powerOn
+        say: The light on the panel beside it now glows green.
+      - if: "!powerOn"
+        say: Beside it is a small panel. It is completely dark.
+    rules:
+      - nouns: [$panel]
+        verbs: [use, enter, open]
+        if: powerOn
+        run: open_office
+      - nouns: [$panel]
+        if: powerOn
+        say: An electric lock. Green light, and a button marked RELEASE.
+      - nouns: [$panel]
+        say: "An electric lock. No light, no hum. Stencilled on it: RELEASE - NEEDS MAINS POWER."
+      - nouns: [$glass]
+        say: Frosted. You can make out the glow of a desk lamp on the other side, nothing more.
+      # Ways of trying the door: GO NORTH / UP / DOOR / OFFICE, or OPEN / USE DOOR.
+      - verbs: [go]
+        dir: [north, up]
+        run: try_door
+      - verbs: [go]
+        nouns: [door, office]
+        run: try_door
+      - verbs: [open, use]
+        nouns: [door]
+        run: try_door
+      - nouns: [door]
+        say: Heavy steel, with an electric lock beside it.
+    exits:
+      down: stairs
+      south: stairs
+
+  # ── The boiler room ──
+  boiler:
+    area: BOILER ROOM
+    look:
+      - title: Boiler room
+      - say: The air is thick and hot. Pipes knock and groan overhead.
+      - say: A red glow comes from the north. Somewhere to the east, something ticks.
+    rules:
+      - nouns: [$pipes]
+        say: Old iron pipes, painted red once. Too hot to touch.
+    exits:
+      north: boiler_furnace
+      east: boiler_fuse
+      up: stairs
+      south: stairs
+    blocked: Hot pipes block that way.
+
+  boiler_furnace:
+    area: BOILER ROOM
+    look:
+      - title: Boiler room, furnace
+      - say: A huge iron furnace roars behind a little window of red light.
+      - if: ragTaken
+        say: An empty hook sticks out of the wall beside it.
+      - if: "!ragTaken"
+        say: Something dark hangs from a hook on the wall beside it.
+    rules:
+      - nouns: [$rag]
+        if: ragTaken
+        say: Just an empty hook.
+      - nouns: [$rag]
+        verbs: [take, search, use]
+        do:
+          - set: ragTaken
+          - give: rag
+          - say: You lift a thick, oily rag off the hook. (Taken.)
+      - nouns: [$rag]
+        say: An oily rag, black with grease, hanging on a hook.
+      - nouns: [$furnace]
+        verbs: [open, use, go]
+        say: You reach for the furnace door and the heat slaps your hand away. No.
+      - nouns: [$furnace]
+        say: Through the little window, coal glows orange-white. It is keeping this whole place alive.
+      - verbs: [search]
+        if: ragTaken
+        say: Coal dust and heat. Nothing else.
+      - verbs: [search]
+        say: Coal dust and heat. There is a rag on the hook.
+    exits:
+      south: boiler
+      east: boiler_fuse
+    blocked: The furnace is in the way.
+
+  boiler_fuse:
+    area: BOILER ROOM
+    onEnter:
+      - set: seenFuse
+    look:
+      - title: Boiler room, east wall
+      - if: powerOn
+        say: The fuse box hums happily. Its wiring is whole again.
+      - if: "!powerOn & fuseOpen"
+        say: The fuse box hangs open. Inside, the wiring is a mess.
+      - if: "!powerOn & !fuseOpen"
+        say: A grey metal box ticks on the wall, right beside a roaring pipe. A cable runs up toward the stairs.
+    rules:
+      - nouns: [cable]
+        say: A thick cable runs from the box, up the wall, toward the stairwell.
+      - either: [$fuse]
+        if: powerOn
+        say: The fuse box hums. Power is flowing.
+      - either: [$fuse]
+        if: fuseOpen
+        run: wires_start
+      # The cover is scorching. You need the rag: named in the command, or just "open".
+      - either: [[$fuse], [rag, cloth]]
+        verbs: [open, use, take, search]
+        if: has:rag
+        run: open_box
+      - either: [$fuse]
+        verbs: [open]
+        if: has:rag
+        run: open_box
+      - either: [$fuse]
+        verbs: [open, use, take, search]
+        do:
+          - say: You grab the cover. It is scorching! You snatch your hand back.
+          - if: has:rag
+            say: (Maybe wrap something round your hand?)
+          - if: "!has:rag"
+            say: You need something to protect your hand.
+      - either: [$fuse]
+        say:
+          - A metal fuse box, warning stickers peeling off it. One label says LOCK SUPPLY.
+          - It sits right next to a hot pipe. Even the air near it is scorching.
+    exits:
+      west: boiler
+      north: boiler_furnace
+    blocked: Pipes and wall.
+
+  # ── The warden's office ──
+  office:
+    area: WARDEN'S OFFICE
+    look:
+      - title: Warden's office, by the door
+      - say: A carpet. A desk lamp left on. Someone left in a hurry.
+      - say: A desk stands to the west. Grey light comes through a window to the east.
+      - say: In the north wall is a door with a push bar.
+    rules:
+      - nouns: [lamp, carpet]
+        say: Nothing useful. Just signs that someone else got out before you.
+      - nouns: [$fire_door]
+        verbs: [examine]
+        say: "A fire exit. Sticker: KEEP CLEAR. It leads outside."
+      - nouns: [$fire_door]
+        verbs: [open, use, go]
+        run: step_outside
+      - verbs: [go]
+        dir: [north]
+        run: step_outside
+    exits:
+      west: office_desk
+      east: office_window
+      south: stairs_top
+
+  office_desk:
+    area: WARDEN'S OFFICE
+    look:
+      - title: Warden's office, desk
+      - say: A heavy wooden desk with one drawer. Behind it, on the wall, hangs a painting.
+      - if: safeSeen
+        say: The painting is swung aside, showing a small wall safe.
+    rules:
+      - nouns: [$desk]
+        verbs: [examine, search, open, take, use]
+        do:
+          - say: "In the drawer, a yellow sticky note in angry capitals:"
+          - gap: true
+          - title:
+              - "   SAFE: NO NUMBER USED TWICE."
+              - "   ODD NUMBERS ONLY."
+              - "   AND STOP WRITING IT DOWN!  - W"
+      - nouns: [$painting]
+        verbs: [examine, search, take, open, use]
+        do:
+          - if: "!safeSeen"
+            say: A gloomy painting of a lighthouse. It hangs crooked. You swing it aside...
+          - set: safeSeen
+          - run: describe_safe
+      - nouns: [$safe]
+        if: "!safeSeen"
+        say: What safe?
+      - nouns: [$safe]
+        verbs: [open, take]
+        if: safeOpen
+        run: take_key
+      - nouns: [$safe]
+        run: describe_safe
+      # ENTER and three digits (see the `safe` puzzle).
+      - verbs: [enter]
+        if: "safeSeen & safeOpen"
+        say: The safe is already open.
+      - verbs: [enter]
+        if: safeSeen
+        puzzle: safe
+      - verbs: [take]
+        nouns: [key]
+        if: safeOpen
+        run: take_key
+    exits:
+      east: office
+      south: office
+    blocked: Bookshelves full of dull ledgers.
+
+  office_window:
+    area: WARDEN'S OFFICE
+    look:
+      - title: Warden's office, window
+      - say: A barred window looks down on a floodlit yard and a high fence.
+    rules:
+      - nouns: [$window]
+        run: watch_beam
+      - verbs: [wait]
+        run: watch_beam
+    exits:
+      west: office
+      south: office
+    blocked: The window and the wall.
+
+  # ── The yard (searchlight): every command here moves the beam on ──
+  yard_door:
+    area: THE YARD
+    look:
+      - title: The yard, by the fire exit
+      - say: "You crouch in the shadow of the doorway. North across the yard: crates, a truck, the gate."
+    rules:
+      - verbs: [go]
+        dir: [south]
+        run: slip_inside
+      - verbs: [go]
+        nouns: [door, inside, office]
+        run: slip_inside
+      - verbs: [wait]
+        say: You hold still in the shadows and watch the beam.
+      - verbs: [examine]
+        nouns: [$beam]
+        say: You hold still in the shadows and watch the beam.
+    exits:
+      north: yard_crates
+    blocked: The fence and the floodlights. Not that way.
+
+  yard_crates:
+    area: THE YARD
+    look:
+      - title: The yard, behind the crates
+      - say: You press yourself against a stack of wooden crates. The truck is north.
+    rules:
+      - nouns: [$crates]
+        say: "Stamped: PROPERTY OF THE STATE. Nailed shut."
+      - include: yard_wait
+    exits:
+      north: yard_truck
+      south: yard_door
+    blocked: The fence and the floodlights. Not that way.
+
+  yard_truck:
+    area: THE YARD
+    look:
+      - title: The yard, by the truck
+      - say: You flatten against the side of an old truck. The gate is north.
+    rules:
+      - nouns: [$truck]
+        say: No keys, flat tyres. It is not going anywhere, but it is cover.
+      - include: yard_wait
+    exits:
+      north: yard_gate
+      south: yard_crates
+    blocked: The fence and the floodlights. Not that way.
+
+  yard_gate:
+    area: THE YARD
+    look:
+      - title: The yard, at the gate
+      - say: A chain-link gate in the high fence, shut with a heavy padlock. Beyond it, a dark road.
+    rules:
+      - either: [$gate]
+        verbs: [examine]
+        say: A big padlock. The keyhole is brass.
+      - either: [$gate]
+        verbs: [open, use, take, go]
+        if: "!has:key"
+        say: The padlock will not budge. You need its key.
+      - either: [$gate]
+        verbs: [open, use, take, go]
+        run: escape
+      - verbs: [go]
+        dir: [north]
+        if: "!has:key"
+        say: The padlock will not budge. You need its key.
+      - verbs: [go]
+        dir: [north]
+        run: escape
+      - include: yard_wait
+    exits:
+      south: yard_truck
+    blocked: The fence and the floodlights. Not that way.
+
+  # ── Chapter 1's rooms, still there behind you (west of the stairwell) ──
+  corridor:
+    area: CORRIDOR
+    look:
+      - title: Corridor
+      - say: The door at the end stands open. Stairs lie beyond it, to the east.
+    rules:
+      - verbs: [answer]
+        say: The speaker has nothing more to say.
+      - nouns: [door, stairs]
+        verbs: [go, open]
+        go: stairs
+      - nouns: [$plate]
+        verbs: [examine, search, use, open, go, take]
+        run: plate_riddle
+      - nouns: [speaker, grille, grill]
+        say: A brass grille. It is listening.
+    exits:
+      east: stairs
+      west: control_door
+
+  control_door:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, east side
+      - say: The blast door stands open. A corridor lies beyond, to the east.
+    rules:
+      - nouns: [$keypad]
+        verbs: [examine, use, search]
+        say: "A keypad. Ten worn buttons and a red display: [_ _ _ _]. Four digits."
+      - verbs: [enter]
+        say: The door is already open.
+      - nouns: [door, blast door]
+        verbs: [go, open]
+        go: corridor
+      - nouns: [door, blast door]
+        say: Open. The corridor is east.
+    exits:
+      east: corridor
+      west: control
+
+  control:
+    area: CONTROL ROOM
+    look:
+      - title: Control room
+      - say: You stand among dead equipment, everything furred with dust.
+      - say: A faint green glow comes from the west. To the east, something large and metal.
+      - say: The vent you fell from is far out of reach above.
+    rules:
+      - nouns: [$equipment]
+        say: Racks of dead monitors and switches. None of it works.
+      - verbs: [go]
+        dir: [up]
+        say: The vent is too high to reach. There's no going back.
+      - verbs: [go]
+        nouns: [vent, duct]
+        say: The vent is too high to reach. There's no going back.
+    exits:
+      west: control_desk
+      east: control_door
+
+  control_desk:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, west side
+      - say: A beige computer sits on a desk, still humming, its screen glowing green.
+      - say: On the wall above it hangs a round clock.
+    rules:
+      - nouns: [clock]
+        say: The clock has stopped. Its hands are frozen at 3:15.
+      - nouns: [desk, drawer, drawers]
+        say: The drawers are empty except for dust and a dead spider.
+      - nouns: [$computer]
+        verbs: [examine]
+        say: 'An ancient beige box. The screen reads:  C:\> SECURITY.EXE   READY'
+      - nouns: [$computer]
+        verbs: [use, open, go, enter]
+        do:
+          - sys: "SECURITY.EXE: OVERRIDE ALREADY ISSUED."
+          - run: override_digits
+    exits:
+      east: control
+    blocked: Just walls and dead equipment that way.
+
+# ── Hints ───────────────────────────────────────────────────────────────
+# The first stage whose "if" holds is the one the player is in. Never rename
+# an id once the chapter is released.
+hints:
+  # (Still in chapter 1's control rooms.)
+  - id: keypad
+    if: "room:control*"
+    lines:
+      - The machine gave you three digits. The note in your pocket explains the fourth.
+      - "Count the letters in the riddle answer that freed the note: F-O-O-T-S-T-E-P-S."
+      - "The keypad is EAST of the landing. Type: ENTER 4369"
+  # No power yet.
+  - id: wires
+    if: "!powerOn & fuseOpen"
+    lines:
+      - The fuse box wiring is scrambled. EXAMINE WIRES to work on it.
+      - Tap a piece of wire to turn it. Lit wire shows the power getting through.
+      - Power comes in top left and has to reach the lock bottom right. It goes down, right, up, then all the way along the top and down the right side.
+  - id: fuse-hot
+    if: "!powerOn & seenFuse"
+    lines:
+      - The fuse box is too hot to touch with bare hands. Something to wrap your hand in?
+      - Go NORTH in the boiler room, to the furnace. Look at what hangs nearby.
+      - TAKE RAG at the furnace, then OPEN FUSE BOX.
+  - id: stairs
+    if: "!powerOn"
+    lines:
+      - The door at the top of the stairs has no power. Find out where the power went. Go DOWN.
+      - In the boiler room, walk around. Something ticks on the EAST wall.
+  # Power is on, no key yet.
+  - id: yard-nokey
+    if: "!has:key & room:yard*"
+    lines:
+      - The gate is padlocked. The key is somewhere in the office.
+      - Go back in (SOUTH from the door) and look behind the painting in the office.
+  - id: safe
+    if: "!has:key & room:office*"
+    lines:
+      - The painting behind the desk hides something. EXAMINE PAINTING.
+      - The sticky note in the desk drawer narrows the safe code down. SEARCH DESK.
+      - Try any three odd numbers, like ENTER 135. The lamps tell you which ones are right.
+      - The code is 915.
+  # You have the key.
+  - id: yard
+    if: "room:yard*"
+    lines:
+      - Watch the searchlight. WAIT by the door and see where the beam goes each time.
+      - The beam goes crates, truck, gate, then rests on the tower for two turns. Step in right behind it.
+      - WAIT until the beam is on the crates. Then go N, N, N and UNLOCK GATE.
+  - id: fire-exit
+    if: "room:office*"
+    lines:
+      - You have the gate key. The fire exit is NORTH of the office door.
+      - Before you go out, look through the WINDOW to the EAST and watch the searchlight.
+  # Everywhere else: the power is on and the way ahead is the office.
+  - id: office
+    lines:
+      - The power is back. The door at the top of the stairs will open now. Go UP from the stairwell.
+      - "Walk around the office: WEST to the desk, EAST to the window."
+
+# ── Proof the chapter can be finished ───────────────────────────────────
+solution:
+  - down
+  - e
+  - open fuse box
+  - n
+  - take rag
+  - e
+  - open fuse box
+  - examine wires
+  - solve: wires
+  - w
+  - up
+  - up
+  - open door
+  - e
+  - look out window
+  - w
+  - w
+  - search desk
+  - examine painting
+  - enter 135
+  - enter 915
+  - e
+  - n
+  - wait
+  - n
+  - n
+  - n
+  - unlock gate

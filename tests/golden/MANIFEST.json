@@ -1,0 +1,19 @@
+{
+  "note": "sha256 of each golden file (line endings normalised to LF). The golden files were recorded from the original hand-written engine and are the acceptance oracle for the chapter-data engine. Changing one on purpose means editing this manifest by hand in the same change: GOLDEN=overwrite never touches it.",
+  "files": {
+    "ch1-hints.json": "165f26773490970148fe192524a076547a77b696a0f6ba702d62c64ea7556efb",
+    "ch1-messy.json": "65e77adff6a8be1698fb60a6239c884f9b7ed7760856e963bea6b4c8e7f18858",
+    "ch1-optimal.json": "5fa0f8ea1e07cba1506f128b7c40544362530d5af58cdef2170beb72c4f9720a",
+    "ch2-hints.json": "c691ef3dd92259deec10720ef7eb08bf909117c760afbbe1495d6b699a2a3e11",
+    "ch2-messy.json": "e4fc1abdcb8d6e35e3f0fc763af98b53e54e6962f2f700eae9cd218f5aed6f50",
+    "ch2-optimal.json": "6ead828c8c07770c4dc96a4566a5cf02061ba2bac726038bacb6615b2be0fdc1",
+    "restored-duct_step3.json": "7cc5e249e6cf26f9ab5ab19c1496a531f1f8c8005312f07380543a714da18807",
+    "restored-fuse_open.json": "1e9f2ff40b8c68b18d26b676f3676065f218632730cea701e0792c2210149fed",
+    "restored-no_chapter.json": "a8db9315ac1edfc4e1e512659bd8c88e709b0c52b0fbc15e962f0ef2721c3fa0",
+    "restored-quiz_1.json": "cb2d4676b53a48de17ada405bf2ff438eba87659e6dca968b3eaaf1703002378",
+    "restored-yard_beam0.json": "3e43101bae9ea0ac76278092c3093f877d7310bb4c4b71161762186e3a17fccf",
+    "restored-yard_beam2.json": "fc7ff8c1dfe66ea998fa0219def576da3eadb6fb7cf4dcfc45a635de114175d4",
+    "sweep-ch1.json": "fea1fd00c2b51a983b6ce15d7b503aa46acd0ced23e0325c6676b1c60d839a26",
+    "sweep-ch2.json": "944af419a8e3b41a54d9530295d29ef9c3f49a513fd598e5587f7dd5ada69c99"
+  }
+}

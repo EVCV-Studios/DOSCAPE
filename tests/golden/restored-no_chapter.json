@@ -1,0 +1,12 @@
+{
+  "init": {"state":{"v":1,"room":"cell_wall","inv":["matches"],"flags":{"lit":true,"seenWall":true},"mode":"play","mazeStep":0,"quizIndex":0,"moves":5,"hints":1,"hintLevel":{},"sound":true,"finished":false},"status":"CELL | MOVES 5","prompt":">","intro":[["sys","SESSION RESTORED."],["text",""],["title","Cell, west wall"],["text","The wall here is covered in scratches, top to bottom."]]},
+  "steps": [
+    {"c":"#intro","l":[["sys","SESSION RESTORED."],["text",""],["title","Cell, west wall"],["text","The wall here is covered in scratches, top to bottom."]],"s":{},"a":"CELL | MOVES 5","p":">"},
+    {"c":"look","l":[["title","Cell, west wall"],["text","The wall here is covered in scratches, top to bottom."]],"s":{"moves":6},"a":"CELL | MOVES 6","p":">"},
+    {"c":"say footsteps","l":[["text","\"Footsteps,\" you say aloud."],["text","A click inside the wall. A brick grinds outward and drops to the floor."],["text","Tucked in the hollow behind it is a folded note. (Taken.)"]],"s":{"inv":["matches","note"],"flags":{"lit":true,"seenWall":true,"brick":true},"moves":7},"a":"CELL | MOVES 7","p":">"},
+    {"c":"n","l":[["text",""],["title","Cell, north end"],["text","A metal bunk is bolted to the wall, a thin mattress and pillow on top."],["text","Something is set into the wall high above the bunk."]],"s":{"room":"cell_bunk","moves":8},"a":"CELL | MOVES 8","p":">"},
+    {"c":"search bunk","l":[["text","You squeeze the lumpy pillow. Something hard is stuffed inside."],["text","You pull out a bent teaspoon. Its handle has been filed flat. (Taken.)"]],"s":{"inv":["matches","note","spoon"],"flags":{"lit":true,"seenWall":true,"brick":true,"spoonTaken":true},"moves":9},"a":"CELL | MOVES 9","p":">"},
+    {"c":"status","l":[["text","Bad command or file name."]],"s":{"moves":10},"a":"CELL | MOVES 10","p":">"}
+  ],
+  "final": {"state":{"v":1,"room":"cell_bunk","inv":["matches","note","spoon"],"flags":{"lit":true,"seenWall":true,"brick":true,"spoonTaken":true},"mode":"play","mazeStep":0,"quizIndex":0,"moves":10,"hints":1,"hintLevel":{},"sound":true,"finished":false},"stage":"vent","rank":"LOCKSMITH"}
+}
