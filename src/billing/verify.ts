@@ -40,6 +40,20 @@ let sessionProvider: () => Session | null = () => null;
 /** Called once by the account code when LOCKNET sign-in exists. */
 export const setSessionProvider = (fn: () => Session | null) => { sessionProvider = fn; };
 
+/**
+ * A claim id made from the transaction itself, so asking again after a lost reply is the same claim
+ * (the server then hands a hint pack's tokens over again instead of refusing them). 32 hex characters.
+ */
+export async function claimIdFor(platform: Platform, transaction: string): Promise<string> {
+  const data = new TextEncoder().encode(`${platform}:${transaction}`);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Headers for a JSON call, with the LOCKNET login when there is one (the server attaches the purchase to it). */
+const jsonHeaders = (s: Session | null): Record<string, string> =>
+  s ? { 'content-type': 'application/json', authorization: `Bearer ${s.token}` } : { 'content-type': 'application/json' };
+
 /** Take a server's grants and keep only what the game understands. Returns null if it is not grants at all. */
 export function sanitizeGrants(g: unknown): Grants | null {
   if (!g || typeof g !== 'object') return null;
@@ -100,11 +114,13 @@ export class Verifier {
 
   /** Ask the server to check one transaction with Apple, Google or Stripe and say what it is worth. */
   async verifyPurchase(a: { platform: Platform; productId: string; transaction: string }): Promise<Verified> {
-    const accountId = this.session?.accountId;
+    const s = this.session;
+    const accountId = s?.accountId;
+    const claimId = await claimIdFor(a.platform, a.transaction);
     const { status, body } = await this.call('/v1/purchases/verify', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ platform: a.platform, productId: a.productId, transaction: a.transaction, ...(accountId ? { accountId } : {}) }),
+      headers: jsonHeaders(s),
+      body: JSON.stringify({ platform: a.platform, productId: a.productId, transaction: a.transaction, claimId, ...(accountId ? { accountId } : {}) }),
     });
     if (status >= 400 && status < 500) Verifier.rejected(status, body);
     if (status !== 200 || !body || body.ok !== true) throw new VerifyUnreachable(`server error (${status})`);
@@ -115,10 +131,11 @@ export class Verifier {
 
   /** Ask the server for a Stripe Checkout Session; returns the page to send the player to. */
   async createCheckout(productId: string, returnUrl: string): Promise<string> {
-    const accountId = this.session?.accountId;
+    const s = this.session;
+    const accountId = s?.accountId;
     const { status, body } = await this.call('/v1/stripe/checkout', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: jsonHeaders(s),
       body: JSON.stringify({ productId, returnUrl, ...(accountId ? { accountId } : {}) }),
     });
     if (status >= 400 && status < 500) Verifier.rejected(status, body);

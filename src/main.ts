@@ -28,7 +28,8 @@ import { applyGrants, effectiveBootScreen, effectiveClicks, effectiveCrt, effect
 import { BRAND, spaced } from './brand';
 import { locknet } from './locknet';
 import type { Challenge } from './locknet/api';
-import { clearSession, loadSession } from './locknet/session';
+import { clearSession, loadSession, loggedIn, session as locknetSession } from './locknet/session';
+import { setSessionProvider } from './billing/verify';
 import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
@@ -98,6 +99,11 @@ async function load() {
     }
   } catch { run = null; }
   await Promise.all([loadSession(), loadWeekly()]); // LOCKNET: the login and the weekly run, if any
+  // Purchases made while logged in to LOCKNET are attached to that account (and come back on any device).
+  setSessionProvider(() => {
+    const s = locknetSession();
+    return s && loggedIn() ? { accountId: s.accountId, token: s.token } : null;
+  });
   try {
     const d = JSON.parse((await getItem(DAILY_KEY)) ?? 'null') as State | null;
     savedDaily = d && d.v === 1 && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
