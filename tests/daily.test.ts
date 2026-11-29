@@ -3,7 +3,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  DAILY_EPOCH, DAILY_KINDS, dayNumber, dateOfDay, todayNumber, dailyKind, dailyData, dailySeed, dayOfRun, startDaily, loadDaily,
+  DAILY_EPOCH, resolveEpoch, DAILY_KINDS, dayNumber, dateOfDay, todayNumber, dailyKind, dailyData, dailySeed, dayOfRun, startDaily, loadDaily,
   dailyCard, dailyBlocks, barOf, clock, recordDaily, streakLine,
 } from '../src/daily';
 import { finishTurn } from '../src/session';
@@ -24,6 +24,14 @@ const play = (s: State, cmds: Cmd[], now = 1000) => {
   return lines;
 };
 const solutionOf = (day: number) => dailyData(day).solution as Cmd[];
+
+describe('the daily epoch launch setting', () => {
+  it('takes a valid YYYY-MM-DD from the build, and falls back otherwise', () => {
+    expect(resolveEpoch('2027-01-15', 'X')).toBe('2027-01-15');
+    for (const bad of [undefined, '', 'tomorrow', '2027-1-5', '2027-02-30', '2027-13-01', '20270115', 5]) expect(resolveEpoch(bad, 'X')).toBe('X');
+    expect(resolveEpoch(undefined)).toBe('2026-07-01');
+  });
+});
 
 describe('day numbers', () => {
   it('count from the fixed epoch, which is day 1', () => {
