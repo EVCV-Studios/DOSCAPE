@@ -63,6 +63,6 @@ jobs:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-          # The signing repo is shared with TardiGeddon (same Apple team).
-          MATCH_GIT_URL: ${{ vars.MATCH_GIT_URL || 'https://github.com/EVCV/tardigeddon-signing.git' }}
+          # The signing repo is shared by every EVCV Studios app (same Apple team).
+          MATCH_GIT_URL: ${{ vars.MATCH_GIT_URL || 'https://github.com/EVCV-Studios/apple-signing.git' }}
         run: bundle exec fastlane beta

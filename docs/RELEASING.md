@@ -19,26 +19,31 @@ number, so it goes up by itself.
 
 ## The keys (GitHub secrets)
 
-**github.com/EVCV/DOSCAPE → Settings → Secrets and variables → Actions → New
-repository secret.** The values are the same ones TardiGeddon uses: GitHub
-never shows a secret's value, so copy them from the password manager, not
-from TardiGeddon's settings page.
+The shared store keys are **organisation secrets** of `EVCV-Studios`
+(**github.com/EVCV-Studios → Settings → Secrets and variables → Actions →
+New organization secret**, repository access: *Selected repositories*, with
+DOSCAPE ticked). DOSCAPE's own Android upload key goes in **repository
+secrets** (**github.com/EVCV-Studios/DOSCAPE → Settings → Secrets and
+variables → Actions → New repository secret**). GitHub never shows a
+secret's value, so copy them from the password manager. The plan behind this
+is in `docs/GITHUB-ORGANISATION.md`.
 
-| Secret | Same as TardiGeddon? |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | Yes (the same upload key is allowed for several apps) |
-| `ANDROID_KEYSTORE_PASSWORD` | Yes |
-| `ANDROID_KEY_ALIAS` | Yes (`upload`) |
-| `ANDROID_KEY_PASSWORD` | Yes |
-| `PLAY_SERVICE_ACCOUNT_JSON` | Yes, after giving it access to DOSCAPE (below) |
-| `ASC_KEY_ID` | Yes (the App Store Connect key is for the whole team) |
-| `ASC_ISSUER_ID` | Yes |
-| `ASC_KEY_P8_BASE64` | Yes |
-| `MATCH_PASSWORD` | Yes (the signing repo `EVCV/tardigeddon-signing` is shared) |
-| `MATCH_GIT_BASIC_AUTHORIZATION` | Yes, if the token can still reach `tardigeddon-signing` |
+| Secret | Where | Value |
+|---|---|---|
+| `PLAY_SERVICE_ACCOUNT_JSON` | Organisation | the `play-releases` service account's key, after giving it access to DOSCAPE (below) |
+| `ASC_KEY_ID` | Organisation | the App Store Connect key "GitHub Actions (EVCV-Studios)" (for the whole team) |
+| `ASC_ISSUER_ID` | Organisation | the team's Issuer ID |
+| `ASC_KEY_P8_BASE64` | Organisation | that key's `.p8` file, base64 |
+| `MATCH_PASSWORD` | Organisation | the signing repo's password (the signing repo `EVCV-Studios/apple-signing` is shared) |
+| `MATCH_GIT_BASIC_AUTHORIZATION` | Organisation | TardiGeddon's, a token made for EVCV-Studios that can reach `apple-signing` |
+| `ANDROID_KEYSTORE_BASE64` | DOSCAPE | A new upload key for DOSCAPE (below) |
+| `ANDROID_KEYSTORE_PASSWORD` | DOSCAPE | Its password |
+| `ANDROID_KEY_ALIAS` | DOSCAPE | `upload` |
+| `ANDROID_KEY_PASSWORD` | DOSCAPE | Its key password |
 
-If you'd rather use a separate Android upload key for DOSCAPE, make one as in
-TardiGeddon's `docs/GOOGLE_PLAY.md` §1 (name it `doscape-upload.jks`).
+Make DOSCAPE's upload key as in TardiGeddon's `docs/GOOGLE_PLAY.md` §1 (name
+it `doscape-upload.jks`, keep it and its passwords in the password manager),
+then `base64 -w0 doscape-upload.jks` gives `ANDROID_KEYSTORE_BASE64`.
 
 ## Google Play (once)
 
@@ -61,8 +66,8 @@ From then on, every merge to `main` uploads to internal testing by itself.
 2. appstoreconnect.apple.com → **Apps → + → New App**: iOS, name `DOSCAPE`,
    English (U.K.), bundle ID `com.evcvstudios.doscape`, SKU `doscape-ios`.
 3. **Actions → iOS TestFlight → Run workflow** (branch `main`). The first run
-   makes DOSCAPE's signing profile and saves it to the signing repo, next to
-   TardiGeddon's.
+   makes DOSCAPE's signing profile and saves it to `EVCV-Studios/apple-signing`,
+   next to TardiGeddon's.
 4. App Store Connect → DOSCAPE → **TestFlight → Internal Testing → +**: add
    yourself, then install from the TestFlight app.
 
