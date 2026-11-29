@@ -15,6 +15,8 @@ par: 70
 
 # Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one and is
 # exactly the chapter as it was first written. A run plays one of them.
+# The facts carried over from chapter 1 (screws, clock_hour, code) are chapter 1's values for the
+# same layout: a player who continues from chapter 1 plays the same letter here (tests/variants.test.ts checks it).
 #   A: the rag hangs by the furnace; safe 915; the light goes crates, truck, gate, tower, tower
 #   B: the rag is behind the pipes;  safe 357; the light rests on the tower for three turns
 #   C: the rag is by the fuse box;   safe 791; the light wanders: crates, tower, truck, tower, tower, gate
@@ -22,6 +24,9 @@ par: 70
 variants:
   A:
     values:
+      screws: "4"
+      clock_hour: "3"
+      code: "4369"
       safe_code: "915"
       tiles: [LLIL, LLII, LILL]
       wires_hint: Power comes in top left and has to reach the lock bottom right. It goes down, right, up, then all the way along the top and down the right side.
@@ -38,6 +43,9 @@ variants:
   B:
     flags: [ragMoved, ragAtPipes]
     values:
+      screws: "5"
+      clock_hour: "7"
+      code: "5769"
       safe_code: "357"
       tiles: [IIIL, LLLI, LLLL]
       wires_hint: Power comes in top left and has to reach the lock bottom right. Run it all the way along the top row, then down the right side.
@@ -54,6 +62,9 @@ variants:
   C:
     flags: [ragMoved, ragAtFuse]
     values:
+      screws: "3"
+      clock_hour: "9"
+      code: "3969"
       safe_code: "791"
       tiles: [LILI, ILLL, LIII]
       wires_hint: Power comes in top left and has to reach the lock bottom right. Take it straight down the left side first, then along the bottom row.
@@ -115,7 +126,7 @@ words:
 snippets:
   # Chapter 1 rooms, still reachable
   override_digits:
-    - title: "OVERRIDE DIGITS:  4 - 3 - 6"
+    - title: "OVERRIDE DIGITS:  {screws} - {clock_hour} - 6"
   plate_riddle:
     - say: "Words are engraved around the finished picture:"
     - gap: true
@@ -672,7 +683,7 @@ rooms:
       - say: On the wall above it hangs a round clock.
     rules:
       - nouns: [clock]
-        say: The clock has stopped. Its hands are frozen at 3:15.
+        say: The clock has stopped. Its hands are frozen at {clock_hour}:15.
       - nouns: [desk, drawer, drawers]
         say: The drawers are empty except for dust and a dead spider.
       - nouns: [$computer]
@@ -697,7 +708,7 @@ hints:
     lines:
       - The machine gave you three digits. The note in your pocket explains the fourth.
       - "Count the letters in the riddle answer that freed the note: F-O-O-T-S-T-E-P-S."
-      - "The keypad is EAST of the landing. Type: ENTER 4369"
+      - "The keypad is EAST of the landing. Type: ENTER {code}"
   # No power yet.
   - id: wires
     if: "!powerOn & fuseOpen"

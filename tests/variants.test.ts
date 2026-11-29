@@ -9,7 +9,7 @@ import path from 'node:path';
 import { makeRng, rngFor, hashText } from '../src/engine/rng';
 import { variantIndex, variantLetter, resolveVariant, allVariants, variantProblems, stripSolutions } from '../src/engine/variants';
 import { validateChapter } from '../src/engine/validate';
-import { registerChapter, startChapter, chapterOf, layoutsOf, layoutOf, getChapter } from '../src/engine/chapters';
+import { registerChapter, startChapter, continuationSeed, chapterOf, layoutsOf, layoutOf, getChapter } from '../src/engine/chapters';
 import { step, solvePuzzle, intro, repairRun, rankFor, type State } from '../src/engine/game';
 import { transcript, format, type Cmd, type Transcript } from './golden/harness';
 
@@ -372,6 +372,50 @@ describe('chapters 1 and 2 have real layouts', () => {
     expect(orders.size).toBe(1);
     // Classic runs ask them as written.
     expect(asked(0)[0]).toMatch(/SCREWS/);
+  });
+});
+
+// ── Chapter 2 carries chapter 1's layout on ─────────────────────────────
+
+describe('chapter 2 follows chapter 1\'s layout', () => {
+  const v = (n: number) => CHAPTERS.find((c) => c.chapter === n)!.variants as Record<string, { values: Record<string, unknown> }>;
+  const CARRIED = ['screws', 'clock_hour', 'code'];
+
+  it('has, for each layout, the same carried-over facts as chapter 1\'s same layout', () => {
+    const one = v(1), two = v(2);
+    expect(Object.keys(two)).toEqual(Object.keys(one));
+    for (const letter of Object.keys(one)) {
+      for (const k of CARRIED) expect(two[letter].values[k], `${k} in layout ${letter}`).toBe(one[letter].values[k]);
+    }
+  });
+
+  it('shows those facts in the carried-over rooms (clock, override digits, keypad hint) in every layout', () => {
+    const one = v(1);
+    Object.keys(one).forEach((letter, i) => {
+      const ch = getChapter(2, i)!;
+      expect(ch.variant.name).toBe(letter);
+      const { screws, clock_hour, code } = one[letter].values as Record<string, string>;
+      const text = JSON.stringify([ch.rooms, ch.snippets, ch.hints]);
+      expect(text).toContain(`frozen at ${clock_hour}:15`);
+      expect(text).toContain(`OVERRIDE DIGITS:  ${screws} - ${clock_hour} - 6`);
+      expect(text).toContain(`ENTER ${code}`);
+    });
+  });
+
+  it('continues with the same layout letter, a fresh seed, and CLASSIC stays CLASSIC', () => {
+    for (const seed of [1, 2, 3, 4, 5, 999_999_997, 1_234_567_890]) {
+      for (const rand of [0, 0.25, 0.5, 0.999999]) {
+        const next = continuationSeed({ chapter: 1, seed }, 2, rand);
+        expect(next).toBeGreaterThan(0);
+        expect(Number.isInteger(next)).toBe(true);
+        expect(next % 3).toBe(seed % 3);
+        expect(layoutOf({ chapter: 2, seed: next })).toBe(layoutOf({ chapter: 1, seed }));
+      }
+    }
+    expect(continuationSeed({ chapter: 1, seed: 7 }, 2, 0.1)).not.toBe(continuationSeed({ chapter: 1, seed: 7 }, 2, 0.9));
+    expect(continuationSeed({ chapter: 1, seed: 0 }, 2, 0.5)).toBe(0);
+    expect(continuationSeed({ chapter: 1 }, 2, 0.5)).toBe(0); // an old save
+    expect(layoutOf({ chapter: 2, seed: continuationSeed({ chapter: 1, seed: 0 }, 2, 0.5) })).toBe('A');
   });
 });
 

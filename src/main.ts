@@ -1,6 +1,6 @@
 import './style.css';
 import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
+import { startChapter, continuationSeed, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep } from './sound';
@@ -455,9 +455,11 @@ async function enterGame() {
   focus();
 }
 
-function beginChapter(n: number, classic = false) {
+function beginChapter(n: number, classic = false, after?: State) {
   // A random layout, unless CLASSIC (seed 0, layout A, puzzles scrambled by chance as they always were).
-  run = startChapter(n, Date.now(), classic ? 0 : 1 + Math.floor(Math.random() * 2_000_000_000));
+  // Carrying on from a finished chapter (`after`) keeps its layout, so what it told you is still true.
+  const seed = classic ? 0 : after ? continuationSeed(after, n, Math.random()) : 1 + Math.floor(Math.random() * 2_000_000_000);
+  run = startChapter(n, Date.now(), seed);
   run.sound = profile.settings.sound;
   noteStarted(profile, n);
   saveRun();
@@ -479,7 +481,7 @@ function continueGame() {
   if (run.chapter === DAILY_CHAPTER) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
-    if (ch < LAST_CHAPTER) beginChapter(ch + 1);
+    if (ch < LAST_CHAPTER) beginChapter(ch + 1, false, run);
     else { showMenu(); menu.open(insertDiskPage(app, diskOf(ch) + 1)); }
   } else void enterGame();
 }
