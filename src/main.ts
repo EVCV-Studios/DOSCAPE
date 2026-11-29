@@ -468,7 +468,7 @@ function beginChapter(n: number, classic = false) {
 function beginDaily(day = todayNumber(Date.now())) {
   if (run && run.chapter !== DAILY_CHAPTER) stash = run;
   // The same day left unfinished (closed, reloaded, or MENU) carries on where it was.
-  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day); run = savedDaily; }
+  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day, day === todayNumber(Date.now())); run = savedDaily; }
   else run = startDaily(day);
   run.sound = profile.settings.sound;
   void enterGame();

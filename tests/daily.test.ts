@@ -152,6 +152,21 @@ describe('every daily puzzle is a checked, solvable chapter', () => {
     expect(loadDaily(8).title).toBe('DAILY DISK #8');
   });
 
+  it('says "Today\'s puzzle" for today and names the number and date for an archive day', () => {
+    const now = Date.parse('2026-11-29T12:00:00Z');
+    const today = todayNumber(now);
+    const textOf = (s: State) => intro(s).map((l) => l.text).join('\n');
+    expect(textOf(startDaily(today, now))).toContain("Today's puzzle is ");
+    const past = today - 1; // 2026-11-28
+    const old = textOf(startDaily(past, now));
+    expect(old).not.toContain("Today's puzzle");
+    expect(old).toContain(`Daily disk #${past} (2026-11-28) is `);
+    expect(old).toContain('Everyone in the world had the same one.');
+    // the intro wording is the only difference
+    const a = dailyData(past, true), b = dailyData(past, false);
+    expect({ ...a, intro: 0 }).toEqual({ ...b, intro: 0 });
+  });
+
   it('keeps a wrong guess from changing anything it should not', () => {
     const day = 1; // lamps
     expect(dailyKind(day)).toBe('lamps');
