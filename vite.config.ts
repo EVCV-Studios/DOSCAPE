@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig, configDefaults } from 'vitest/config';
 import { parse as parseYaml } from 'yaml';
 import { BRAND } from './src/brand.ts';
 import { validateChapter, formatIssues } from './src/engine/validate.ts';
@@ -22,7 +23,7 @@ function brandHtml(): Plugin {
  * checks it on the way: a broken chapter stops the build with a message that
  * says which file, where in it, and what is wrong.
  */
-function chapterYaml(): Plugin {
+export function chapterYaml(): Plugin {
   // Each chapter carries its own solution, for the play-through tests. The
   // released game leaves it out, so nobody can read the answers in the files.
   let release = false;
@@ -105,4 +106,6 @@ function dosName(file: string, ext: string) {
 
 export default defineConfig({
   plugins: [chapterYaml(), brandHtml(), loaderManifest()],
+  // server/ is its own project (LOCKNET): its tests run in the Workers runtime, with cd server && npm test.
+  test: { exclude: [...configDefaults.exclude, 'server/**'] },
 });
