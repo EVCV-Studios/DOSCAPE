@@ -6,7 +6,7 @@
 // The service account needs access to the app in Play Console (Users and permissions > Invite
 // new users > "View financial data" and "Manage orders and subscriptions").
 
-import type { Ctx } from './env';
+import type { Ctx, Deps, Env } from './env';
 import { HttpError, isPlainObject, ok, readJson } from './http';
 import { fromB64, timingSafeEqualText, toB64u, utf8 } from './crypto';
 import { productById, type Product } from './catalog';
@@ -22,7 +22,7 @@ const PLAY = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applic
 
 interface ServiceAccount { client_email: string; private_key: string }
 
-function serviceAccount(ctx: Ctx): ServiceAccount {
+function serviceAccount(ctx: Pick<Ctx, 'env'>): ServiceAccount {
   try {
     const sa = JSON.parse(ctx.env.GOOGLE_SERVICE_ACCOUNT_JSON ?? '');
     if (isPlainObject(sa) && typeof sa.client_email === 'string' && typeof sa.private_key === 'string') return sa as unknown as ServiceAccount;
@@ -44,7 +44,7 @@ async function signJwt(sa: ServiceAccount, now: number): Promise<string> {
 let cached: { email: string; token: string; expires: number } | null = null;
 export const resetGoogleTokenCache = () => { cached = null; };
 
-async function accessToken(ctx: Ctx): Promise<string> {
+async function accessToken(ctx: Pick<Ctx, 'env' | 'deps'>): Promise<string> {
   const sa = serviceAccount(ctx);
   const now = ctx.deps.now();
   if (cached && cached.email === sa.client_email && cached.expires - 60_000 > now) return cached.token;
@@ -60,7 +60,7 @@ async function accessToken(ctx: Ctx): Promise<string> {
 }
 
 /** Call the Play API. Returns the JSON, or null for 404 (an unknown token). Other failures are 502. */
-async function play(ctx: Ctx, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Json | null> {
+async function play(ctx: Pick<Ctx, 'env' | 'deps'>, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Json | null> {
   const res = await ctx.deps.fetch(`${PLAY}/${path}`, {
     method,
     headers: { Authorization: `Bearer ${await accessToken(ctx)}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -76,7 +76,7 @@ async function play(ctx: Ctx, method: 'GET' | 'POST', path: string, body?: unkno
 // ── Purchase tokens ───────────────────────────────────────────────────────
 
 const TOKEN_RE = /^[A-Za-z0-9._-]{10,2000}$/;
-const pkg = (ctx: Ctx) => encodeURIComponent(ctx.env.GOOGLE_PACKAGE_NAME);
+const pkg = (ctx: Pick<Ctx, 'env'>) => encodeURIComponent(ctx.env.GOOGLE_PACKAGE_NAME);
 
 /** Subscription states in which the player still has access until the expiry time. */
 const ENTITLED = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_CANCELED', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'];
@@ -97,15 +97,38 @@ function fromSubscription(ctx: Ctx, token: string, data: Json, wantProduct?: str
   };
 }
 
-/** Best effort: Google refunds a purchase that is not acknowledged within 3 days. Consumables are consumed, which acknowledges. */
-async function settle(ctx: Ctx, product: Product, token: string, acknowledged: boolean): Promise<void> {
+/**
+ * Acknowledge (or, for a consumable, consume) a purchase with Google, and note that it is done.
+ * Google refunds a purchase that is not acknowledged within 3 days, so this is not optional. It runs only after
+ * the purchase is safely recorded; if it fails, the purchase stays unsettled and is tried again (by the player's next
+ * check, or by the daily job: see settleBacklog). Returns whether it is settled.
+ */
+async function settleGoogle(c: Pick<Ctx, 'env' | 'deps'>, product: Product, token: string, acknowledged: boolean): Promise<boolean> {
   try {
-    if (product.kind === 'consumable') await play(ctx, 'POST', `${pkg(ctx)}/purchases/products/${product.id}/tokens/${token}:consume`, {});
-    else if (!acknowledged && product.kind === 'subscription') await play(ctx, 'POST', `${pkg(ctx)}/purchases/subscriptions/${product.id}/tokens/${token}:acknowledge`, {});
-    else if (!acknowledged) await play(ctx, 'POST', `${pkg(ctx)}/purchases/products/${product.id}/tokens/${token}:acknowledge`, {});
+    const base = `${pkg(c)}/purchases`;
+    if (product.kind === 'consumable') await play(c, 'POST', `${base}/products/${product.id}/tokens/${token}:consume`, {});
+    else if (!acknowledged && product.kind === 'subscription') await play(c, 'POST', `${base}/subscriptions/${product.id}/tokens/${token}:acknowledge`, {});
+    else if (!acknowledged) await play(c, 'POST', `${base}/products/${product.id}/tokens/${token}:acknowledge`, {});
+    await c.env.LOCKNET_DB.prepare(`UPDATE purchases SET settled_at = ? WHERE platform = 'google' AND transaction_id = ?`).bind(c.deps.now(), token).run();
+    return true;
   } catch (e) {
-    console.error('google settle failed', (e as HttpError).code ?? 'error'); // never the token
+    console.error('google settle failed', e instanceof HttpError ? e.code : 'error'); // never the token
+    return false;
   }
+}
+
+/** The daily job: try again for purchases from the last 3 days that Google has not been told about. */
+export async function settleBacklog(env: Env, deps: Deps): Promise<number> {
+  const c = { env, deps };
+  const { results } = await env.LOCKNET_DB.prepare(
+    `SELECT transaction_id, product_id FROM purchases WHERE platform = 'google' AND settled_at IS NULL AND status = 'active' AND created_at > ? ORDER BY id LIMIT 50`,
+  ).bind(deps.now() - 3 * 86_400_000).all<{ transaction_id: string; product_id: string }>();
+  let done = 0;
+  for (const r of results) {
+    const product = productById(r.product_id);
+    if (product && (await settleGoogle(c, product, r.transaction_id, false))) done++;
+  }
+  return done;
 }
 
 /** For POST /v1/purchases/verify: `token` is the Play purchaseToken. */
@@ -116,18 +139,20 @@ export async function verifyGooglePurchase(ctx: Ctx, productId: string, token: s
     const data = await play(ctx, 'GET', `${pkg(ctx)}/purchases/subscriptionsv2/tokens/${token}`);
     if (!data) throw new HttpError(404, 'unknown_transaction');
     const v = fromSubscription(ctx, token, data, productId);
-    await settle(ctx, product, token, data.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED');
-    return v;
+    const acked = data.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED';
+    return { ...v, settle: async () => { await settleGoogle(ctx, product, token, acked); } };
   }
   const data = await play(ctx, 'GET', `${pkg(ctx)}/purchases/products/${productId}/tokens/${token}`);
   if (!data) throw new HttpError(404, 'unknown_transaction');
-  if (data.purchaseState === 2) throw new HttpError(402, 'not_paid'); // pending
+  // Only a purchase Google says is purchased (0) is granted. 2 is pending, 1 cancelled or refunded; anything else is not trusted.
+  if (data.purchaseState === 2) throw new HttpError(402, 'not_paid');
+  if (data.purchaseState !== 0 && data.purchaseState !== 1) throw new HttpError(502, 'google_error');
   const v: Verified = {
     platform: 'google', transactionId: token, productId, expiresAt: null,
-    revoked: data.purchaseState === 1, // cancelled or refunded
+    revoked: data.purchaseState === 1,
     test: data.purchaseType === 0,
   };
-  if (!v.revoked) await settle(ctx, product, token, data.acknowledgementState === 1);
+  if (!v.revoked) { const acked = data.acknowledgementState === 1; v.settle = async () => { await settleGoogle(ctx, product, token, acked); }; }
   return v;
 }
 

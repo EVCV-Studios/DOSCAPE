@@ -17,7 +17,7 @@ import { getSave, putSave } from './save';
 import { getEntitlements, verifyPurchase } from './purchases';
 import { createCheckout, stripeWebhook } from './stripe';
 import { appleNotification } from './apple';
-import { googleRtdn } from './google';
+import { googleRtdn, settleBacklog } from './google';
 import { getCurrent, getLeaderboard, oldestKeptWeek, postScore } from './challenge';
 
 type Handler = (ctx: Ctx) => Promise<Response>;
@@ -85,6 +85,7 @@ export function createApp(overrides: Partial<Deps> = {}) {
     },
     async scheduled(_event: ScheduledController, env: Env): Promise<void> {
       await cleanup(env, deps.now());
+      await settleBacklog(env, deps); // Google purchases that could not be acknowledged yet (it refunds them after 3 days)
     },
   };
 }

@@ -5,14 +5,19 @@
 // Rules:
 //   * (platform, transaction_id) is unique, so a replayed receipt grants nothing new.
 //   * A consumable's tokens are handed to a client once (delivered_at); after that a replay says 0.
-//     For accounts, GET /v1/entitlements reports the total bought.
+//     A client may send its own `claim` id with the check: if the reply was lost, asking again with the
+//     same claim id repeats the hand-over. For accounts, GET /v1/entitlements reports the total bought.
 //   * A subscription is one row whose expiry moves on. A receipt can only ever extend it; a
-//     notification (renewal, refund, expiry) is what changes it.
-//   * A refund or revocation is permanent for that transaction.
+//     notification or the store's own API (renewal, refund, expiry) is what changes it.
+//   * A refund or revocation is permanent for that transaction. Updates are written as SQL that cannot
+//     un-revoke or shorten by accident (MAX, never a blind overwrite of the status), so two requests at
+//     once cannot undo each other.
+//   * A purchase can be attached to an account by the buyer's login. Deleting the account detaches it
+//     (it holds no personal data); whoever holds the receipt can then claim it again.
 
 import type { Ctx } from './env';
 import { HttpError } from './http';
-import { grantedIds, productById, releasedIds, type Plan } from './catalog';
+import { grantedIds, productById, releasedIds, type Plan, type Product } from './catalog';
 
 export type Platform = 'apple' | 'google' | 'stripe';
 export const PLATFORMS: readonly Platform[] = ['apple', 'google', 'stripe'];
@@ -29,6 +34,10 @@ export interface Verified {
   revoked: boolean;
   /** A sandbox / test-mode purchase. */
   test: boolean;
+  /** A second id to find it by later (Stripe: the payment intent). */
+  ref?: string | null;
+  /** Work to do once the purchase is safely recorded (Google: acknowledge or consume it). */
+  settle?: () => Promise<void>;
 }
 
 export interface Grants {
@@ -37,23 +46,35 @@ export interface Grants {
   tokens: number;
 }
 
-interface Row {
+/** What GET /v1/entitlements says: the grants, and what the account bought but no longer has (refunded). */
+export interface Entitlements extends Grants { revoked: string[] }
+
+export interface Row {
   id: number; platform: string; transaction_id: string; product_id: string; kind: string;
   account_id: string | null; granted: string; tokens: number; plan: string | null;
-  expires_at: number | null; status: string; delivered_at: number | null;
+  expires_at: number | null; status: string; delivered_at: number | null; delivered_claim: string | null;
 }
 
-const COLUMNS = 'id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, delivered_at';
+const COLUMNS = 'id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, delivered_at, delivered_claim';
 
-export const getPurchase = (ctx: Ctx, platform: Platform, transactionId: string) =>
+export const getPurchase = (ctx: Pick<Ctx, 'env'>, platform: Platform, transactionId: string) =>
   ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE platform = ? AND transaction_id = ?`)
     .bind(platform, transactionId).first<Row>();
+
+export type Key = { transactionId: string } | { ref: string };
+
+const find = (ctx: Pick<Ctx, 'env'>, platform: Platform, key: Key) =>
+  'transactionId' in key
+    ? getPurchase(ctx, platform, key.transactionId)
+    : ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE platform = ? AND ref = ? ORDER BY id LIMIT 1`).bind(platform, key.ref).first<Row>();
 
 export interface RecordOptions {
   /** Hand the consumable's tokens to the caller (true for /verify, false for webhooks and notifications). */
   deliver: boolean;
   /** The platform's word is final, even if it shortens a subscription (Google's API, Stripe subscription data). */
   authoritative?: boolean;
+  /** The caller's own id for this hand-over: asking again with it repeats the tokens (the reply may have been lost). */
+  claim?: string;
 }
 
 export interface Recorded {
@@ -63,6 +84,46 @@ export interface Recorded {
   replay: boolean;
   /** It belongs to the caller's account now. */
   attached: boolean;
+}
+
+async function insertRow(ctx: Pick<Ctx, 'env'>, v: Verified, product: Product, accountId: string | null, now: number): Promise<void> {
+  await ctx.env.LOCKNET_DB.prepare(
+    `INSERT INTO purchases (platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, ref, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12) ON CONFLICT (platform, transaction_id) DO NOTHING`,
+  ).bind(
+    v.platform, v.transactionId, product.id, product.kind, accountId,
+    JSON.stringify(grantedIds(product, releasedIds(ctx.env))), product.tokens ?? 0, product.plan ?? null,
+    product.kind === 'subscription' ? v.expiresAt : null, v.revoked ? 'revoked' : 'active', v.ref ?? null, now,
+  ).run();
+}
+
+/**
+ * Change an existing row in ways that cannot be undone by a request running at the same moment:
+ * a revocation sets 'revoked' (nothing ever sets 'active' again), and a verified expiry only ever moves
+ * forward unless the platform's word is final.
+ */
+async function patchRow(
+  ctx: Pick<Ctx, 'env' | 'deps'>, id: number, change: { expiresAt?: number | null; revoked?: boolean; authoritative?: boolean; productId?: string },
+): Promise<void> {
+  const db = ctx.env.LOCKNET_DB;
+  const now = ctx.deps.now();
+  const steps: D1PreparedStatement[] = [];
+  if (change.expiresAt !== undefined && change.expiresAt !== null) {
+    steps.push(change.authoritative
+      ? db.prepare(`UPDATE purchases SET expires_at = ?1, updated_at = ?2 WHERE id = ?3 AND kind = 'subscription'`).bind(change.expiresAt, now, id)
+      : db.prepare(`UPDATE purchases SET expires_at = MAX(COALESCE(expires_at, 0), ?1), updated_at = ?2 WHERE id = ?3 AND kind = 'subscription'`).bind(change.expiresAt, now, id));
+  }
+  const product = productById(change.productId);
+  if (product?.kind === 'subscription') {
+    steps.push(db.prepare(`UPDATE purchases SET product_id = ?1, plan = ?2, updated_at = ?3 WHERE id = ?4 AND kind = 'subscription'`).bind(product.id, product.plan ?? null, now, id));
+  }
+  if (change.revoked) {
+    steps.push(db.prepare(
+      `UPDATE purchases SET status = 'revoked', updated_at = ?1,
+         expires_at = CASE WHEN kind = 'subscription' THEN MIN(COALESCE(expires_at, ?1), ?1) ELSE expires_at END WHERE id = ?2`,
+    ).bind(now, id));
+  }
+  if (steps.length) await db.batch(steps);
 }
 
 /** Record a verified purchase (or bring an existing one up to date) and say what it grants. */
@@ -76,34 +137,21 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
   let row = await getPurchase(ctx, v.platform, v.transactionId);
   const replay = !!row;
   if (!row) {
-    const granted = JSON.stringify(grantedIds(product, releasedIds(ctx.env)));
-    await db.prepare(
-      `INSERT INTO purchases (platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, created_at, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11) ON CONFLICT (platform, transaction_id) DO NOTHING`,
-    ).bind(
-      v.platform, v.transactionId, product.id, product.kind, accountId, granted, product.tokens ?? 0, product.plan ?? null,
-      product.kind === 'subscription' ? v.expiresAt : null, v.revoked ? 'revoked' : 'active', now,
-    ).run();
+    await insertRow(ctx, v, product, accountId, now);
     // Read it back: if two requests raced, this is whichever one won.
     row = await getPurchase(ctx, v.platform, v.transactionId);
     if (!row) throw new HttpError(500, 'internal');
   }
-  if (row.product_id !== product.id) throw new HttpError(409, 'product_mismatch');
+  // One transaction, one product. (A subscription may change plan: then both are subscriptions.)
+  if (row.product_id !== product.id && !(row.kind === 'subscription' && product.kind === 'subscription')) throw new HttpError(409, 'product_mismatch');
 
   // Bring an existing purchase up to date.
   if (replay) {
-    let expires = row.expires_at;
-    if (row.kind === 'subscription' && v.expiresAt !== null) {
-      expires = opts.authoritative ? v.expiresAt : Math.max(row.expires_at ?? 0, v.expiresAt);
-    }
-    const status = v.revoked ? 'revoked' : row.status; // a refund cannot be undone by an old receipt
-    if (expires !== row.expires_at || status !== row.status) {
-      await db.prepare('UPDATE purchases SET expires_at = ?, status = ?, updated_at = ? WHERE id = ?').bind(expires, status, now, row.id).run();
-      row = { ...row, expires_at: expires, status };
-    }
+    await patchRow(ctx, row.id, { expiresAt: v.expiresAt, revoked: v.revoked, authoritative: opts.authoritative });
+    row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
   }
 
-  // Attach to the account. A purchase belongs to one account for good.
+  // Attach to the account.
   if (accountId && row.account_id === null) {
     await db.prepare('UPDATE purchases SET account_id = ?, updated_at = ? WHERE id = ? AND account_id IS NULL').bind(accountId, now, row.id).run();
     row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
@@ -111,11 +159,16 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
   if (accountId && row.account_id !== accountId) throw new HttpError(409, 'receipt_claimed');
   if (row.status !== 'active') throw new HttpError(403, 'purchase_revoked');
 
-  // Consumables: the tokens go to a client once.
+  // Consumables: the tokens go to a client once (or again, to the same claim if the reply was lost).
   let tokens = 0;
-  if (opts.deliver && row.tokens > 0 && row.delivered_at === null) {
-    const r = await db.prepare('UPDATE purchases SET delivered_at = ? WHERE id = ? AND delivered_at IS NULL').bind(now, row.id).run();
-    if (r.meta.changes === 1) tokens = row.tokens;
+  if (opts.deliver && row.tokens > 0) {
+    if (row.delivered_at === null) {
+      const r = await db.prepare('UPDATE purchases SET delivered_at = ?, delivered_claim = ? WHERE id = ? AND delivered_at IS NULL')
+        .bind(now, opts.claim ?? null, row.id).run();
+      if (r.meta.changes === 1) tokens = row.tokens;
+    } else if (opts.claim && row.delivered_claim === opts.claim) {
+      tokens = row.tokens;
+    }
   }
   const member = row.kind === 'subscription' && row.expires_at !== null && row.expires_at > now
     ? { plan: (row.plan === 'yearly' ? 'yearly' : 'monthly') as Plan, until: row.expires_at }
@@ -129,38 +182,44 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
 }
 
 /**
- * A notification about a purchase we already know (renewal, refund, expiry, ...). Unknown
- * transactions are ignored: the player's own /verify call will create them. Returns whether it was known.
+ * A notification about a purchase we know (renewal, refund, expiry, ...), found by its transaction id or
+ * by `ref`. Returns whether it was known. A revocation for a purchase we have not seen is the caller's to
+ * keep (see `tombstone`).
  */
 export async function updatePurchase(
-  ctx: Ctx, platform: Platform, transactionId: string,
-  change: { expiresAt?: number | null; revoked?: boolean; authoritative?: boolean },
+  ctx: Pick<Ctx, 'env' | 'deps'>, platform: Platform, key: string | Key,
+  change: { expiresAt?: number | null; revoked?: boolean; authoritative?: boolean; productId?: string },
 ): Promise<boolean> {
-  const row = await getPurchase(ctx, platform, transactionId);
+  const row = await find(ctx, platform, typeof key === 'string' ? { transactionId: key } : key);
   if (!row) return false;
-  const now = ctx.deps.now();
-  let expires = row.expires_at;
-  if (row.kind === 'subscription' && change.expiresAt !== undefined && change.expiresAt !== null) {
-    expires = change.authoritative ? change.expiresAt : Math.max(row.expires_at ?? 0, change.expiresAt);
-  }
-  const status = change.revoked ? 'revoked' : row.status;
-  if (change.revoked && row.kind === 'subscription') expires = Math.min(expires ?? now, now);
-  if (expires !== row.expires_at || status !== row.status) {
-    await ctx.env.LOCKNET_DB.prepare('UPDATE purchases SET expires_at = ?, status = ?, updated_at = ? WHERE id = ?').bind(expires, status, now, row.id).run();
-  }
+  await patchRow(ctx, row.id, change);
   return true;
 }
 
+/**
+ * Remember a refund for a purchase we never saw (its notification came before the player's own check),
+ * so the receipt cannot be used afterwards.
+ */
+export async function tombstone(ctx: Ctx, v: Verified): Promise<void> {
+  const product = productById(v.productId);
+  if (product) await insertRow(ctx, { ...v, revoked: true }, product, null, ctx.deps.now());
+}
+
 /** What an account owns: from its purchases only. `tokens` is the total bought (the server does not see them being spent). */
-export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Grants> {
+export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Entitlements> {
   const now = ctx.deps.now();
   const { results } = await ctx.env.LOCKNET_DB.prepare(
-    `SELECT kind, granted, tokens, plan, expires_at FROM purchases WHERE account_id = ? AND status = 'active'`,
-  ).bind(accountId).all<{ kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null }>();
+    `SELECT kind, granted, tokens, plan, expires_at, status FROM purchases WHERE account_id = ?`,
+  ).bind(accountId).all<{ kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null; status: string }>();
   const owned = new Set<string>();
+  const gone = new Set<string>();
   let tokens = 0;
   let member: Grants['member'] = null;
   for (const r of results) {
+    if (r.status !== 'active') {
+      if (r.kind === 'non_consumable') for (const id of JSON.parse(r.granted) as string[]) gone.add(id);
+      continue;
+    }
     if (r.kind === 'subscription') {
       if (r.expires_at !== null && r.expires_at > now && (!member || r.expires_at > member.until)) {
         member = { plan: r.plan === 'yearly' ? 'yearly' : 'monthly', until: r.expires_at };
@@ -168,5 +227,6 @@ export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Gran
     } else if (r.kind === 'consumable') tokens += r.tokens;
     else for (const id of JSON.parse(r.granted) as string[]) owned.add(id);
   }
-  return { owned: [...owned].sort(), member, tokens };
+  // Refunded, and not owned through another purchase (the Box Set refunded but the disk bought on its own stays).
+  return { owned: [...owned].sort(), member, tokens, revoked: [...gone].filter((id) => !owned.has(id)).sort() };
 }

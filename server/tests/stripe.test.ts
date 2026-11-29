@@ -252,7 +252,7 @@ describe('POST /v1/purchases/verify (Stripe)', () => {
     expect(r.json).toMatchObject({ ok: true, attached: true });
     await verify(w, { productId: 'hints_50', transaction: 'cs_test_second00001' }, token);
     const ent = await w.get('/v1/entitlements', { token });
-    expect(ent.json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 50 });
+    expect(ent.json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 50, revoked: [] });
     // The same receipt on another device without a login still gets the disk (it is theirs), and tokens only once.
     expect((await verify(w, { productId: 'disk02' })).json.grants.owned).toEqual(['disk02']);
   });
@@ -475,6 +475,7 @@ describe('POST /v1/stripe/webhook', () => {
       const w = new World();
       const end = w.clock.now + 10 * DAY;
       const token = await member(w, end);
+      stripe(w, { ['/subscriptions/' + SUB]: subscription({ status: 'active', cancel_at_period_end: true, current_period_end: sec(end) }) });
       await webhook(w, 'customer.subscription.updated', subscription({ status: 'active', cancel_at_period_end: true, current_period_end: sec(end) }));
       expect((await status(w, token)).until).toBe(sec(end) * 1000); // still a member until the period ends
       w.advance(11 * DAY);
@@ -490,16 +491,46 @@ describe('POST /v1/stripe/webhook', () => {
       expect(await status(w, token)).toBeNull();
     });
 
-    it('subscription.updated can move the end date, and a dead status ends it', async () => {
+    it('subscription.updated moves the end date to what Stripe says now, and a dead status ends it', async () => {
       const w = new World();
       const token = await member(w, w.clock.now + 30 * DAY);
       const later = w.clock.now + 60 * DAY;
-      await webhook(w, 'customer.subscription.updated', subscription({ status: 'active', current_period_end: sec(later) }));
+      const now = (over: Record<string, unknown>) => stripe(w, { ['/subscriptions/' + SUB]: subscription(over) });
+      now({ status: 'active', current_period_end: sec(later) });
+      await webhook(w, 'customer.subscription.updated', subscription({ id: SUB }));
       expect((await status(w, token)).until).toBe(sec(later) * 1000);
-      await webhook(w, 'customer.subscription.updated', subscription({ status: 'past_due', current_period_end: sec(later) }));
+      now({ status: 'past_due', current_period_end: sec(later) });
+      await webhook(w, 'customer.subscription.updated', subscription({ id: SUB }));
       expect((await status(w, token)).until).toBe(sec(later) * 1000); // still within the paid period
-      await webhook(w, 'customer.subscription.updated', subscription({ status: 'unpaid', current_period_end: sec(later) }));
+      now({ status: 'unpaid', current_period_end: sec(later) });
+      await webhook(w, 'customer.subscription.updated', subscription({ id: SUB }));
       expect(await status(w, token)).toBeNull();
+    });
+
+    it('a late, old subscription.updated does not shorten access: the event is only a nudge, Stripe is asked for the truth', async () => {
+      const w = new World();
+      const token = await member(w, w.clock.now + 30 * DAY);
+      const renewed = w.clock.now + 60 * DAY;
+      stripe(w, { ['/subscriptions/' + SUB]: subscription({ status: 'active', current_period_end: sec(renewed) }) });
+      // The event carries a snapshot from before the renewal (an end date 5 days out) ...
+      await webhook(w, 'customer.subscription.updated', subscription({ status: 'active', current_period_end: sec(w.clock.now + 5 * DAY) }));
+      // ... but the membership follows the subscription as it is now.
+      expect((await status(w, token)).until).toBe(sec(renewed) * 1000);
+      expect(w.outbound.some((c) => c.url.endsWith('/subscriptions/' + SUB))).toBe(true);
+    });
+
+    it('follows a plan change on the same subscription (monthly to yearly) by its price', async () => {
+      const w = new World();
+      const token = await member(w, w.clock.now + 30 * DAY);
+      stripe(w, { ['/subscriptions/' + SUB]: subscription({ status: 'active', current_period_end: sec(w.clock.now + 365 * DAY), items: { data: [{ price: { id: 'price_yearly' } }] } }) });
+      await webhook(w, 'customer.subscription.updated', subscription({}));
+      expect(await status(w, token)).toEqual({ plan: 'yearly', until: sec(w.clock.now + 365 * DAY) * 1000 });
+    });
+
+    it('ignores an update for a subscription it never saw without asking Stripe anything', async () => {
+      const w = new World();
+      await webhook(w, 'customer.subscription.updated', subscription({ id: 'sub_unknown' }));
+      expect(w.outbound).toHaveLength(0);
     });
 
     it('ignores subscriptions it never saw, and a subscription whose membership has run out stops counting', async () => {
@@ -510,6 +541,82 @@ describe('POST /v1/stripe/webhook', () => {
       w.advance(6 * DAY);
       expect(await status(w, token)).toBeNull();
     });
+  });
+});
+
+describe('refunds and lost replies (Stripe)', () => {
+  const verifyWith = (w: World, productId = 'disk02', token?: string, extra: Record<string, unknown> = {}) =>
+    w.post('/v1/purchases/verify', { platform: 'stripe', productId, transaction: SID, ...extra }, { token });
+  const intent = 'pi_3AbCdEfGhIjKlMnO';
+
+  async function bought(w: World, productId: string, token: string) {
+    stripe(w, { ['/checkout/sessions/' + SID]: session({ metadata: { productId }, payment_intent: intent }) });
+    return verifyWith(w, productId, token);
+  }
+
+  it('a refunded one-off purchase is taken away, and the entitlements say what was refunded', async () => {
+    const w = new World();
+    const { token } = await w.signup('ALICE');
+    await bought(w, 'disk02', token);
+    expect((await w.get('/v1/entitlements', { token })).json).toMatchObject({ owned: ['disk02'], revoked: [] });
+    expect((await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: true })).status).toBe(200);
+    expect((await w.get('/v1/entitlements', { token })).json).toMatchObject({ owned: [], revoked: ['disk02'] });
+    const again = await verifyWith(w, 'disk02', token);
+    expect([again.status, again.json.error]).toEqual([403, 'purchase_revoked']);
+  });
+
+  it('a part refund changes nothing; a dispute takes the purchase back; refunded hint tokens leave the total', async () => {
+    const w = new World();
+    const { token } = await w.signup('ALICE');
+    await bought(w, 'hints_50', token);
+    await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: false, amount_refunded: 50 });
+    expect((await w.get('/v1/entitlements', { token })).json.tokens).toBe(50);
+    await webhook(w, 'charge.dispute.created', { id: 'dp_1', payment_intent: intent });
+    expect((await w.get('/v1/entitlements', { token })).json.tokens).toBe(0);
+  });
+
+  it('refuses a purchase that Stripe already shows as refunded when the player first checks it', async () => {
+    const w = new World();
+    stripe(w, { ['/checkout/sessions/' + SID]: session({ metadata: { productId: 'disk02' }, payment_intent: { id: intent, latest_charge: { id: 'ch_1', refunded: true, disputed: false } } }) });
+    const r = await verifyWith(w);
+    expect([r.status, r.json.error]).toEqual([403, 'purchase_revoked']);
+    // The check asked Stripe for the charge.
+    expect(w.outbound[0].url).toContain('expand[]=payment_intent.latest_charge');
+  });
+
+  it('a refund for something it never saw is ignored', async () => {
+    const w = new World();
+    expect((await webhook(w, 'charge.refunded', { payment_intent: 'pi_unknown', refunded: true })).status).toBe(200);
+  });
+
+  it('the Box Set refunded takes back what only it gave, not a disk that was also bought on its own', async () => {
+    const w = new World();
+    const { token } = await w.signup('ALICE');
+    stripe(w, {
+      ['/checkout/sessions/' + SID]: session({ metadata: { productId: 'boxset' }, payment_intent: intent }),
+      '/checkout/sessions/cs_test_disk000001': session({ id: 'cs_test_disk000001', metadata: { productId: 'disk02' }, payment_intent: 'pi_other0000001' }),
+    });
+    await verifyWith(w, 'boxset', token);
+    await w.post('/v1/purchases/verify', { platform: 'stripe', productId: 'disk02', transaction: 'cs_test_disk000001' }, { token });
+    await webhook(w, 'charge.refunded', { payment_intent: intent, refunded: true });
+    const ent = (await w.get('/v1/entitlements', { token })).json;
+    expect(ent.owned).toEqual(['disk02']);
+    expect(ent.revoked).toEqual(['boxset', 'disk03', 'pack01']);
+  });
+
+  it('repeats the tokens of a hint pack to the same claim id if the reply was lost, and to nobody else', async () => {
+    const w = new World();
+    stripe(w, { ['/checkout/sessions/' + SID]: session() });
+    const claim = 'claim-1234567890abcdef';
+    const first = await verifyWith(w, 'hints_10', undefined, { claimId: claim });
+    expect(first.json.grants.tokens).toBe(10);
+    // The reply never arrived: the game asks again with the same claim id.
+    expect((await verifyWith(w, 'hints_10', undefined, { claimId: claim })).json.grants.tokens).toBe(10);
+    // Anyone without that claim id gets nothing, and so does a different claim.
+    expect((await verifyWith(w, 'hints_10')).json.grants.tokens).toBe(0);
+    expect((await verifyWith(w, 'hints_10', undefined, { claimId: 'another-claim-1234567890' })).json.grants.tokens).toBe(0);
+    expect(await w.db.prepare('SELECT COUNT(*) AS n, SUM(tokens) AS t FROM purchases').first<{ n: number; t: number }>()).toEqual({ n: 1, t: 10 });
+    for (const bad of ['short', 'has spaces in it!!', 'x'.repeat(65), 12345678]) expect((await verifyWith(w, 'hints_10', undefined, { claimId: bad })).json.error, String(bad)).toBe('bad_claim');
   });
 });
 

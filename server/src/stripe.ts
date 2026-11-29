@@ -13,7 +13,7 @@ import { fromHex, hmacSha256, timingSafeEqual } from './crypto';
 import { productById } from './catalog';
 import { sessionOf } from './auth';
 import { rateLimit, LIMITS } from './ratelimit';
-import { recordPurchase, updatePurchase, type Verified } from './ledger';
+import { getPurchase, recordPurchase, updatePurchase, type Verified } from './ledger';
 
 const API = 'https://api.stripe.com/v1';
 /** How far a webhook's timestamp may be from now (seconds). Stripe's own default. */
@@ -146,7 +146,13 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   const test = session.livemode === false;
 
   if (mode === 'payment') {
-    return { platform: 'stripe', transactionId: session.id, productId: product.id, expiresAt: null, revoked: false, test };
+    // The payment intent is how a later refund or dispute finds this purchase. If the session came with the charge
+    // expanded (a verify call), a purchase that was already refunded or disputed is not granted.
+    const pi = session.payment_intent;
+    const intent = typeof pi === 'string' ? pi : isPlainObject(pi) && typeof pi.id === 'string' ? pi.id : null;
+    const charge = isPlainObject(pi) && isPlainObject(pi.latest_charge) ? pi.latest_charge : null;
+    const gone = !!charge && (charge.refunded === true || charge.disputed === true);
+    return { platform: 'stripe', transactionId: session.id, productId: product.id, expiresAt: null, revoked: gone, test, ref: intent };
   }
   let sub = session.subscription;
   const subId = typeof sub === 'string' ? sub : isPlainObject(sub) && typeof sub.id === 'string' ? sub.id : null;
@@ -162,7 +168,7 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
 /** For POST /v1/purchases/verify: `sessionId` is the Checkout Session id the player came back with. */
 export async function verifyStripeSession(ctx: Ctx, productId: string, sessionId: string): Promise<Verified> {
   if (!/^cs_(test|live)_[A-Za-z0-9]{8,200}$/.test(sessionId)) throw new HttpError(400, 'bad_transaction');
-  const session = await stripeCall(ctx, 'GET', `/checkout/sessions/${sessionId}?expand[]=subscription`);
+  const session = await stripeCall(ctx, 'GET', `/checkout/sessions/${sessionId}?expand[]=subscription&expand[]=payment_intent.latest_charge`);
   const v = await fromSession(ctx, session);
   if (!v) throw new HttpError(402, 'not_paid');
   if (v.productId !== productId) throw new HttpError(400, 'product_mismatch');
@@ -177,6 +183,15 @@ async function knownAccount(ctx: Ctx, id: string | null): Promise<string | null>
   if (!id || !/^[0-9a-f]{32}$/.test(id)) return null;
   const row = await ctx.env.LOCKNET_DB.prepare('SELECT id FROM accounts WHERE id = ?').bind(id).first<{ id: string }>();
   return row ? row.id : null;
+}
+
+/** The product a Stripe price id belongs to (STRIPE_PRICES, the other way round). */
+function productForPrice(ctx: Ctx, priceId: string): string | undefined {
+  try {
+    const prices = JSON.parse(ctx.env.STRIPE_PRICES || '{}');
+    if (isPlainObject(prices)) return Object.keys(prices).find((id) => prices[id] === priceId);
+  } catch { /* misconfigured */ }
+  return undefined;
 }
 
 async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
@@ -202,11 +217,26 @@ async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
     }
     case 'customer.subscription.updated': {
       const subId = str(obj.id);
-      if (!subId) return;
-      const end = periodEndMs(obj);
-      const dead = DEAD_STATUSES.includes(String(obj.status));
-      const expiresAt = dead ? now : end;
-      if (expiresAt !== null) await updatePurchase(ctx, 'stripe', subId, { expiresAt, authoritative: true });
+      if (!subId || !/^sub_[A-Za-z0-9]+$/.test(subId) || !(await getPurchase(ctx, 'stripe', subId))) return;
+      // Events can arrive late and out of order, so an old "updated" must never shorten access that a renewal
+      // has since extended: ask Stripe for the subscription as it is now, and use that.
+      const cur = await stripeCall(ctx, 'GET', `/subscriptions/${subId}`);
+      const dead = DEAD_STATUSES.includes(String(cur.status));
+      const expiresAt = dead ? now : periodEndMs(cur);
+      // A plan change (monthly to yearly in Stripe's customer portal) keeps the subscription id: follow it by price.
+      const items = isPlainObject(cur.items) && Array.isArray(cur.items.data) ? cur.items.data : [];
+      const priceId = items.length && isPlainObject(items[0]) && isPlainObject(items[0].price) ? str(items[0].price.id) : null;
+      const productId = priceId ? productForPrice(ctx, priceId) : undefined;
+      if (expiresAt !== null) await updatePurchase(ctx, 'stripe', subId, { expiresAt, authoritative: true, productId });
+      return;
+    }
+    case 'charge.refunded':
+    case 'charge.dispute.created': {
+      // A one-off purchase that was refunded or disputed: take it back. (A part refund leaves it alone.)
+      const charge = type === 'charge.refunded' ? obj : null;
+      const full = type === 'charge.dispute.created' || charge?.refunded === true;
+      const intent = str(obj.payment_intent);
+      if (full && intent) await updatePurchase(ctx, 'stripe', { ref: intent }, { revoked: true });
       return;
     }
     case 'customer.subscription.deleted': {

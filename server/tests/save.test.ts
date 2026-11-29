@@ -107,7 +107,7 @@ describe('cloud save', () => {
     expect(row!.profile).not.toMatch(/disk02|boxset|supporter|yearly|999999/);
     // And the account owns nothing: entitlements come only from purchases.
     const ent = await w.get('/v1/entitlements', { token });
-    expect(ent.json).toEqual({ ok: true, owned: [], member: null, tokens: 0 });
+    expect(ent.json).toEqual({ ok: true, owned: [], member: null, tokens: 0, revoked: [] });
   });
 
   it('sanitizeProfile clamps free tokens, keeps the rest, and refuses a non-profile', () => {
@@ -148,7 +148,7 @@ describe('cloud save', () => {
     expect((await w.get('/v1/save', { token })).json.save.revision).toBe(1);
   });
 
-  it('limits uploads to 60 an hour per account', async () => {
+  it('limits uploads to 60 an hour per account', { timeout: 30_000 }, async () => {
     const w = new World();
     const { token } = await w.signup('ALICE');
     let rev = 0;

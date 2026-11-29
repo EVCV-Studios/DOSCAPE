@@ -1,9 +1,10 @@
 // The weekly challenge: one chapter and one seed for everybody each ISO week (UTC), a score
 // the server checks by playing the transcript itself, and a top-50 leaderboard.
 //
-// Ranking: fewest moves, then fewest hints, then shortest time. Moves and hints come from the
-// server's own replay of the transcript, so they cannot be faked. Time is the player's own clock:
-// it is only bounds-checked (see MIN_MS_PER_MOVE), so it is the last tie-breaker.
+// Ranking: fewest moves, then fewest hints, then whoever posted that score first (the server's clock).
+// Moves and hints come from the server's own replay of the transcript, so they cannot be faked. The
+// time the player reports is their own clock: it is only bounds-checked (see MIN_MS_PER_MOVE) and
+// shown, never used to rank, because nothing could stop a made-up one winning a tie.
 
 import type { Ctx } from './env';
 import { HttpError, ok, readJson } from './http';
@@ -82,7 +83,7 @@ const wholeNumber = (v: unknown, min: number, max: number): v is number =>
 export async function postScore(ctx: Ctx): Promise<Response> {
   const s = await requireSession(ctx);
   await rateLimit(ctx, LIMITS.score, s.accountId);
-  const body = await readJson(ctx.req, 96 * 1024);
+  const body = await readJson(ctx.req, 200 * 1024); // 1500 commands of up to 120 characters
   const now = ctx.deps.now();
   const current = currentChallenge(now);
 
@@ -100,19 +101,19 @@ export async function postScore(ctx: Ctx): Promise<Response> {
   if (played.moves !== moves || played.hints !== hints) throw new HttpError(422, 'transcript_mismatch');
 
   const db = ctx.env.LOCKNET_DB;
-  // One best score per account: a new run only replaces the old one if it is better.
+  // One best score per account: a new run only replaces the old one if it has fewer moves, or the same moves and fewer hints.
   const r = await db.prepare(
     `INSERT INTO challenge_scores (week, account_id, moves, hints, time_ms, submitted_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
      ON CONFLICT (week, account_id) DO UPDATE SET
        moves = excluded.moves, hints = excluded.hints, time_ms = excluded.time_ms, submitted_at = excluded.submitted_at
-     WHERE (excluded.moves, excluded.hints, excluded.time_ms) < (challenge_scores.moves, challenge_scores.hints, challenge_scores.time_ms)`,
+     WHERE (excluded.moves, excluded.hints) < (challenge_scores.moves, challenge_scores.hints)`,
   ).bind(current.week, s.accountId, played.moves, played.hints, timeMs, now).run();
   const best = await db.prepare('SELECT moves, hints, time_ms, submitted_at FROM challenge_scores WHERE week = ? AND account_id = ?')
     .bind(current.week, s.accountId).first<{ moves: number; hints: number; time_ms: number; submitted_at: number }>();
   if (!best) throw new HttpError(500, 'internal');
   const ahead = await db.prepare(
-    'SELECT COUNT(*) AS n FROM challenge_scores WHERE week = ?1 AND (moves, hints, time_ms, submitted_at) < (?2, ?3, ?4, ?5)',
-  ).bind(current.week, best.moves, best.hints, best.time_ms, best.submitted_at).first<{ n: number }>();
+    'SELECT COUNT(*) AS n FROM challenge_scores WHERE week = ?1 AND (moves, hints, submitted_at) < (?2, ?3, ?4)',
+  ).bind(current.week, best.moves, best.hints, best.submitted_at).first<{ n: number }>();
   return ok({
     week: current.week,
     improved: r.meta.changes === 1,
@@ -130,7 +131,7 @@ export async function getLeaderboard(ctx: Ctx): Promise<Response> {
   const { results } = await ctx.env.LOCKNET_DB.prepare(
     `SELECT a.handle AS handle, s.moves AS moves, s.hints AS hints, s.time_ms AS time_ms
        FROM challenge_scores s JOIN accounts a ON a.id = s.account_id
-      WHERE s.week = ? ORDER BY s.moves, s.hints, s.time_ms, s.submitted_at LIMIT ?`,
+      WHERE s.week = ? ORDER BY s.moves, s.hints, s.submitted_at LIMIT ?`,
   ).bind(challenge.week, LEADERBOARD_SIZE).all<{ handle: string; moves: number; hints: number; time_ms: number }>();
   return ok({
     week: challenge.week, chapter: challenge.chapter,

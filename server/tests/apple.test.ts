@@ -108,7 +108,7 @@ describe('Apple: verifying a signed transaction', () => {
     const { token, accountId } = await w.signup('ALICE');
     const r = await verify(w, await jws(tx()), 'disk02', token, { accountId });
     expect(r.json.attached).toBe(true);
-    expect((await w.get('/v1/entitlements', { token })).json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 0 });
+    expect((await w.get('/v1/entitlements', { token })).json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 0, revoked: [] });
   });
 });
 
@@ -260,5 +260,32 @@ describe('Apple: server notifications v2', () => {
     const w = new World();
     const r = await w.post('/v1/apple/notifications', { signedPayload: await jws({ notificationType: 'DID_RENEW', data: { bundleId: 'com.someone.else' } }) });
     expect([r.status, r.json.error]).toEqual([400, 'bundle_mismatch']);
+  });
+
+  it('remembers a refund that arrives BEFORE the player checks the receipt, so the old receipt cannot be used afterwards', async () => {
+    const w = new World();
+    // The refund notification for a transaction we never saw ...
+    const r = await note(w, 'REFUND', await jws(tx({ revocationDate: T0 + 1000 })));
+    expect(r.json).toMatchObject({ ok: true, known: false });
+    // ... then the player's game sends the receipt it had from before the refund (no revocationDate in it).
+    const later = await verify(w, await jws(tx()), 'disk02');
+    expect([later.status, later.json.error]).toEqual([403, 'purchase_revoked']);
+    const row = await w.db.prepare('SELECT status, account_id FROM purchases').first<{ status: string; account_id: string | null }>();
+    expect(row).toEqual({ status: 'revoked', account_id: null });
+  });
+
+  it('a refund and a check at the same moment: the purchase ends up revoked either way round', async () => {
+    const w = new World();
+    const { token, accountId } = await w.signup('ALICE');
+    await verify(w, await jws(tx()), 'disk02', token, { accountId });
+    const [refund] = await Promise.all([
+      note(w, 'REFUND', await jws(tx({ revocationDate: T0 + 1000 }))),
+      verify(w, await jws(tx()), 'disk02', token),
+      verify(w, await jws(tx()), 'disk02', token),
+    ]);
+    expect(refund.status).toBe(200);
+    expect((await w.db.prepare('SELECT status FROM purchases').first<{ status: string }>())!.status).toBe('revoked');
+    expect((await status(w, token)).owned).toEqual([]);
+    expect((await status(w, token)).revoked).toEqual(['disk02']);
   });
 });

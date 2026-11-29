@@ -53,14 +53,19 @@ CREATE TABLE purchases (
   expires_at      INTEGER,                    -- subscriptions only
   status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked')),
   delivered_at    INTEGER,                    -- when /v1/purchases/verify first handed the tokens to a client
+  delivered_claim TEXT,                       -- the client's own claim id for that hand-over (lets a lost reply be repeated)
+  ref             TEXT,                       -- a second id to find the purchase by (Stripe: the payment intent, for refunds)
+  settled_at      INTEGER,                    -- Google: when the purchase was acknowledged or consumed with Google
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL,
   UNIQUE (platform, transaction_id)
 );
 CREATE INDEX purchases_account ON purchases (account_id);
+CREATE INDEX purchases_ref ON purchases (platform, ref);
 
 -- Weekly challenge: the best score of each account for each ISO week.
--- Ranking: fewest moves, then fewest hints, then shortest time.
+-- Ranking: fewest moves, then fewest hints, then whoever posted it first (the server's clock).
+-- time_ms is the player's own clock: shown, bounds-checked, never used to rank.
 CREATE TABLE challenge_scores (
   week          TEXT NOT NULL,               -- e.g. 2026-W48
   account_id    TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -70,7 +75,7 @@ CREATE TABLE challenge_scores (
   submitted_at  INTEGER NOT NULL,
   PRIMARY KEY (week, account_id)
 );
-CREATE INDEX challenge_rank ON challenge_scores (week, moves, hints, time_ms);
+CREATE INDEX challenge_rank ON challenge_scores (week, moves, hints, submitted_at);
 
 -- Short-lived counters for rate limits. `key` is a SHA-256 of what is being limited (an IP address
 -- and a handle, say), never the raw value. Rows older than their window are deleted daily.

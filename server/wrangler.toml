@@ -29,10 +29,10 @@ migrations_dir = "migrations"
 # Browser origins allowed to call the API (CORS and Stripe return URLs), comma separated.
 # capacitor://localhost and https://localhost are the iOS and Android apps.
 ALLOWED_ORIGINS = "https://play.example.com,capacitor://localhost,https://localhost"
-# "true" accepts sandbox/test purchases (Apple Sandbox and Xcode, Google test purchases, Stripe test mode):
-# fine while developing. Set it to "false" for the live service, or free test purchases would grant real
-# things. (Apple's App Review tests with sandbox purchases: switch it on for the review, then off again.)
-ACCEPT_TEST_PURCHASES = "true"
+# "true" accepts sandbox/test purchases (Apple Sandbox and Xcode, Google test purchases, Stripe test mode).
+# Off by default: with real provider credentials, free test purchases would grant real things. Turn it on only
+# while developing (.dev.vars does it locally) or for Apple App Review (which tests with sandbox purchases).
+ACCEPT_TEST_PURCHASES = "false"
 # Apple: the app's bundle id (App Store Connect).
 APPLE_BUNDLE_ID = "com.example.doscape"
 # Apple: base64 of the DER file AppleRootCA-G3.cer (download it from apple.com/certificateauthority).

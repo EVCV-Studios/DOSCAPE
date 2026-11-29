@@ -1,6 +1,9 @@
 # Local development secrets. Copy this file to .dev.vars (which git ignores) and fill it in.
 # `wrangler dev` reads .dev.vars. In production, set each with `wrangler secret put NAME`.
 
+# Accept sandbox and test purchases while developing (wrangler.toml has this off).
+ACCEPT_TEST_PURCHASES=true
+
 # Stripe: use TEST mode keys while developing.
 STRIPE_SECRET_KEY=sk_test_replace_me
 STRIPE_WEBHOOK_SECRET=whsec_replace_me

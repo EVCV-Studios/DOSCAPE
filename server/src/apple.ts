@@ -17,7 +17,7 @@ import type { Ctx, Env } from './env';
 import { HttpError, isPlainObject, ok, readJson } from './http';
 import { fromB64, fromB64u, fromUtf8, timingSafeEqual, utf8 } from './crypto';
 import { productById } from './catalog';
-import { updatePurchase, type Verified } from './ledger';
+import { tombstone, updatePurchase, type Verified } from './ledger';
 
 type Json = Record<string, unknown>;
 
@@ -238,5 +238,7 @@ export async function appleNotification(ctx: Ctx): Promise<Response> {
   }
   const revoked = v.revoked || type === 'REFUND' || type === 'REVOKE';
   const known = await updatePurchase(ctx, 'apple', v.transactionId, { expiresAt: v.expiresAt, revoked });
+  // A refund that comes before the player's own check: remember it, so the receipt cannot be used afterwards.
+  if (!known && revoked) await tombstone(ctx, v);
   return ok({ received: true, known });
 }

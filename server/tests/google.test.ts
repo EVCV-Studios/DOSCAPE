@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { World, jsonReply, T0, DAY, HOUR } from './helpers';
 import { fromB64u, toB64, toB64u, utf8 } from '../src/crypto';
-import { resetGoogleTokenCache } from '../src/google';
+import { resetGoogleTokenCache, settleBacklog } from '../src/google';
 
 const PKG = 'com.test.doscape';
 const TOKEN = 'abcdefghijklmnop.AO-J1OyTestPurchaseToken_0123456789';
@@ -68,6 +68,8 @@ const subscription = (productId: string, expiry: number, over: Record<string, un
 
 const verify = (w: World, productId: string, transaction = TOKEN, token?: string, extra: Record<string, unknown> = {}) =>
   w.post('/v1/purchases/verify', { platform: 'google', productId, transaction, ...extra }, { token });
+/** What the daily job is given: the world's clock, and its fake Google (every call recorded). */
+const jobDeps = (w: World) => ({ now: () => w.clock.now, fetch: async (u: string, i?: RequestInit) => { w.outbound.push({ url: u, init: i }); return w.outside(u, i); } });
 const world = (over = {}) => new World({ GOOGLE_SERVICE_ACCOUNT_JSON: serviceAccountJson, ...over });
 
 describe('Google: signing in as the service account', () => {
@@ -182,6 +184,81 @@ describe('Google: one-time products', () => {
     const { token, accountId } = await w.signup('ALICE');
     expect((await verify(w, 'disk02', TOKEN, token, { accountId })).json.attached).toBe(true);
     expect((await w.get('/v1/entitlements', { token })).json.owned).toEqual(['disk02']);
+  });
+});
+
+describe('Google: settling with Google only once the purchase is safely recorded', () => {
+  it('does not acknowledge or consume anything that is refused (a test purchase on a live service, or another account\'s receipt)', async () => {
+    const strict = world({ ACCEPT_TEST_PURCHASES: 'false' });
+    const g = fakeGoogle(strict);
+    g.products[TOKEN] = purchased({ purchaseType: 0 });
+    expect((await verify(strict, 'hints_10')).status).toBe(400);
+    expect(g.calls.some((c) => c.path.includes(':consume') || c.path.includes(':acknowledge'))).toBe(false);
+
+    const w = world();
+    const g2 = fakeGoogle(w);
+    const a = await w.signup('ALICE');
+    const b = await w.signup('BOBBY');
+    g2.products[TOKEN2] = purchased();
+    expect((await verify(w, 'disk02', TOKEN2, a.token)).status).toBe(200);
+    const before = g2.calls.length;
+    g2.products[TOKEN2] = purchased({ acknowledgementState: 0 });
+    expect((await verify(w, 'disk02', TOKEN2, b.token)).json.error).toBe('receipt_claimed');
+    expect(g2.calls.slice(before).some((c) => c.path.includes(':acknowledge'))).toBe(false);
+  });
+
+  it('records the purchase even when Google cannot be told yet, and tries again later: on the next check, and in the daily job', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    // Google answers the lookup but fails the acknowledge call.
+    const ok = w.outside;
+    let broken = true;
+    w.outside = (url, init) => (broken && url.endsWith(':acknowledge') ? jsonReply({ error: 'backend' }, 503) : ok(url, init));
+    const r = await verify(w, 'disk02');
+    expect(r.status).toBe(200); // the player has what they paid for
+    expect(r.json.grants.owned).toEqual(['disk02']);
+    const unsettled = () => w.db.prepare('SELECT settled_at FROM purchases').first<{ settled_at: number | null }>();
+    expect((await unsettled())!.settled_at).toBeNull();
+
+    // The daily job retries; Google is still down: still unsettled.
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(0);
+    expect((await unsettled())!.settled_at).toBeNull();
+    // Google comes back: the job settles it.
+    broken = false;
+    w.advance(DAY);
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(1);
+    expect((await unsettled())!.settled_at).toBe(w.clock.now);
+    expect(w.outbound.filter((c) => c.url.endsWith(':acknowledge')).length).toBe(3); // the check, the job while Google was down, the job when it was up
+    // Nothing left to do.
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(0);
+  });
+
+  it('the daily job leaves alone what is settled, refunded or older than the 3 days Google allows', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    await verify(w, 'disk02'); // settled at once
+    g.products[TOKEN2] = purchased({ acknowledgementState: 0 });
+    const now = w.clock.now;
+    await w.db.batch([
+      w.db.prepare("INSERT INTO purchases (platform, transaction_id, product_id, kind, granted, status, created_at, updated_at) VALUES ('google', 'oldtoken.aaaaaaaaaaaa', 'disk02', 'non_consumable', '[]', 'active', ?, ?)").bind(now - 4 * DAY, now - 4 * DAY),
+      w.db.prepare("INSERT INTO purchases (platform, transaction_id, product_id, kind, granted, status, created_at, updated_at) VALUES ('google', 'refunded.aaaaaaaaaa', 'disk03', 'non_consumable', '[]', 'revoked', ?, ?)").bind(now - DAY, now - DAY),
+    ]);
+    const before = g.calls.length;
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(0);
+    expect(g.calls.length).toBe(before); // not one call to Google
+  });
+
+  it('grants only a purchase that Google says is purchased: a missing or odd state is not trusted', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    for (const state of [undefined, 3, -1, '0', null]) {
+      g.products[TOKEN] = { acknowledgementState: 0, purchaseState: state };
+      const r = await verify(w, 'disk02');
+      expect([r.status, r.json.error], String(state)).toEqual([502, 'google_error']);
+    }
+    expect((await w.db.prepare('SELECT COUNT(*) AS n FROM purchases').first<{ n: number }>())!.n).toBe(0);
   });
 });
 

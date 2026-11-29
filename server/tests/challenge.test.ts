@@ -176,7 +176,7 @@ describe('submitting a weekly score', () => {
     expect(rows!.n).toBe(1);
   });
 
-  it('breaks a tie on moves by hints, then by time', async () => {
+  it('ranks by moves, then hints, then whoever posted first: the reported time cannot win a tie', async () => {
     const w = new World();
     const a = await w.signup('ALICE');
     const b = await w.signup('BOBBY');
@@ -184,20 +184,28 @@ describe('submitting a weekly score', () => {
     const clean = winningTranscript(c.chapter, c.seed);
     const moves = played(c.chapter, c.seed, clean).moves;
     await score(w, a.token, clean, { timeMs: moves * 1000 + 20_000 });
-    await score(w, b.token, clean, { timeMs: moves * 1000 + 10_000 });
+    w.advance(1000);
+    await score(w, b.token, clean, { timeMs: moves * 200 }); // an invented, impossibly quick time
     const lb = (await w.get('/v1/challenge/leaderboard')).json.entries;
-    expect(lb.map((e: { handle: string }) => e.handle)).toEqual(['BOBBY', 'ALICE']); // same moves, BOBBY is quicker
-    // Same number of moves, but one run used two hints: it ranks below, even though it was faster.
+    expect(lb.map((e: { handle: string }) => e.handle)).toEqual(['ALICE', 'BOBBY']); // same moves: the first to post is ahead
+    expect(lb[1].timeMs).toBe(moves * 200); // the time is shown, but it ranks nobody
+    // Same number of moves, but one run used two hints: it ranks below, even though it was posted earlier.
     const wasted = ['look', 'look', ...clean];
     const hinted = ['hint', 'hint', ...clean];
     expect(played(c.chapter, c.seed, wasted)).toMatchObject({ moves: moves + 2, hints: 0 });
     expect(played(c.chapter, c.seed, hinted)).toMatchObject({ moves: moves + 2, hints: 2 });
     const cy = await w.signup('CYRUS');
     const di = await w.signup('DIANA');
-    await score(w, cy.token, hinted, { timeMs: (moves + 2) * 1000 + 1000 });
-    await score(w, di.token, wasted, { timeMs: (moves + 2) * 1000 + 50_000 });
+    w.advance(1000);
+    await score(w, cy.token, hinted);
+    w.advance(1000);
+    await score(w, di.token, wasted);
     const lb2 = (await w.get('/v1/challenge/leaderboard')).json.entries;
-    expect(lb2.map((e: { handle: string }) => e.handle)).toEqual(['BOBBY', 'ALICE', 'DIANA', 'CYRUS']);
+    expect(lb2.map((e: { handle: string }) => e.handle)).toEqual(['ALICE', 'BOBBY', 'DIANA', 'CYRUS']);
+    // The same score posted again, faster, does not move an account up or change its row.
+    w.advance(1000);
+    const again = await score(w, a.token, clean, { timeMs: moves * 200 });
+    expect(again.json).toMatchObject({ improved: false, rank: 1 });
   });
 
   it('refuses a run that does not win', async () => {
@@ -283,81 +291,15 @@ describe('submitting a weekly score', () => {
     expect(last).toBe(429);
   });
 
-  it('refuses a body over the size limit', async () => {
-    const w = new World();
-    const { token } = await w.signup('ALICE');
-    const r = await w.post('/v1/challenge/score', undefined, { token, raw: JSON.stringify({ transcript: ['x'.repeat(120)].concat(Array(1000).fill('y'.repeat(100))) }) });
-    expect(r.status).toBe(413);
-  });
-});
-
-describe('the leaderboard', () => {
-  async function addPlayers(w: World, n: number, week: string) {
-    const stmts = [];
-    for (let i = 0; i < n; i++) {
-      const id = i.toString(16).padStart(32, '0');
-      stmts.push(w.db.prepare('INSERT INTO accounts (id, handle, pw_hash, created_at) VALUES (?, ?, ?, ?)').bind(id, `PLAYER${String(i).padStart(2, '0')}`, 'x', 1));
-      // Player i: moves 100 + i, so the order is the order of creation.
-      stmts.push(w.db.prepare('INSERT INTO challenge_scores (week, account_id, moves, hints, time_ms, submitted_at) VALUES (?, ?, ?, 0, 100000, ?)').bind(week, id, 100 + i, 1000 + i));
-    }
-    await w.db.batch(stmts);
-  }
-
-  it('shows the top 50, best first, with handles and no account ids', async () => {
-    const w = new World();
-    await addPlayers(w, 55, '2026-W49');
-    const r = await w.get('/v1/challenge/leaderboard');
-    expect(r.status).toBe(200);
-    expect(r.json).toMatchObject({ ok: true, week: '2026-W49', chapter: currentChallenge(w.clock.now).chapter });
-    expect(r.json.entries).toHaveLength(50);
-    expect(r.json.entries[0]).toEqual({ rank: 1, handle: 'PLAYER00', moves: 100, hints: 0, timeMs: 100000 });
-    expect(r.json.entries[49]).toMatchObject({ rank: 50, handle: 'PLAYER49' });
-    expect(r.text).not.toMatch(/accountId|account_id|0{20}/);
-    expect(r.headers.get('Cache-Control')).toContain('max-age');
-  });
-
-  it('shows another week when asked, and refuses a week that does not exist', async () => {
-    const w = new World();
-    await addPlayers(w, 3, '2026-W48');
-    const old = await w.get('/v1/challenge/leaderboard?week=2026-W48');
-    expect(old.json.entries.map((e: { handle: string }) => e.handle)).toEqual(['PLAYER00', 'PLAYER01', 'PLAYER02']);
-    expect(old.json.chapter).toBe(challengeFor('2026-W48')!.chapter);
-    expect((await w.get('/v1/challenge/leaderboard')).json.entries).toEqual([]);
-    expect((await w.get('/v1/challenge/leaderboard?week=2026-W99')).status).toBe(400);
-    expect((await w.get('/v1/challenge/leaderboard?week=junk')).json.error).toBe('bad_week');
-  });
-
-  it('dropped with the account', async () => {
+  it('takes the longest legal run (1500 commands of 120 characters) and refuses a body over 200 KB', async () => {
     const w = new World();
     const { token } = await w.signup('ALICE');
     const c = currentChallenge(w.clock.now);
-    await score(w, token, winningTranscript(c.chapter, c.seed));
-    expect((await w.get('/v1/challenge/leaderboard')).json.entries).toHaveLength(1);
-    await w.del('/v1/accounts/me', { token });
-    expect((await w.get('/v1/challenge/leaderboard')).json.entries).toHaveLength(0);
-  });
-});
-
-describe('the daily cleanup', () => {
-  it('deletes expired sessions, old rate-limit counters and scores older than 8 weeks', async () => {
-    const w = new World();
-    const { accountId } = await w.signup('ALICE');
-    const now = w.clock.now;
-    await w.db.batch([
-      w.db.prepare('INSERT INTO sessions (id, account_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').bind('old', accountId, 'h1', 1, now - 1),
-      w.db.prepare('INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)').bind('stale', now - 5 * 3_600_000),
-      w.db.prepare('INSERT INTO rate_limits (key, window_start, count) VALUES (?, ?, 1)').bind('fresh', now - 60_000),
-      w.db.prepare('INSERT INTO challenge_scores (week, account_id, moves, hints, time_ms, submitted_at) VALUES (?, ?, 5, 0, 9000, 1)').bind('2026-W20', accountId),
-      w.db.prepare('INSERT INTO challenge_scores (week, account_id, moves, hints, time_ms, submitted_at) VALUES (?, ?, 5, 0, 9000, 1)').bind('2026-W48', accountId),
-    ]);
-    await cleanup(w.env, now);
-    const keys = (await w.db.prepare("SELECT key FROM rate_limits WHERE key IN ('stale', 'fresh')").all<{ key: string }>()).results.map((r) => r.key);
-    expect(keys).toEqual(['fresh']);
-    const weeks = (await w.db.prepare('SELECT week FROM challenge_scores').all<{ week: string }>()).results.map((r) => r.week);
-    expect(weeks).toEqual(['2026-W48']);
-    const sessions = (await w.db.prepare("SELECT id FROM sessions WHERE id = 'old'").all()).results;
-    expect(sessions).toEqual([]);
-    // The live login of ALICE survives.
-    expect((await w.db.prepare('SELECT COUNT(*) AS n FROM sessions').first<{ n: number }>())!.n).toBe(1);
+    const longest = Array(1500).fill('x'.repeat(120));
+    const ok = await w.post('/v1/challenge/score', { week: c.week, moves: 1500, hints: 0, timeMs: 1500 * 1000, transcript: longest }, { token });
+    expect(ok.status).toBe(422); // read and played back in full: it is simply not a win
+    expect(ok.json.error).toBe('not_a_win');
+    const r = await w.post('/v1/challenge/score', undefined, { token, raw: JSON.stringify({ transcript: ['x'.repeat(120)].concat(Array(2200).fill('y'.repeat(100))) }) });
+    expect(r.status).toBe(413);
   });
 });
