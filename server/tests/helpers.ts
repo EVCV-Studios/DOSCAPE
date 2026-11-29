@@ -43,7 +43,7 @@ export const freshIp = () => `203.0.113.${(nextIp++ % 250) + 1}`;
 
 /** Empty every table (a second part of a test that wants a clean slate). */
 export async function clearDb(): Promise<void> {
-  await baseEnv.LOCKNET_DB.batch(['challenge_scores', 'purchases', 'saves', 'sessions', 'rate_limits', 'accounts'].map((t) => baseEnv.LOCKNET_DB.prepare('DELETE FROM ' + t)));
+  await baseEnv.LOCKNET_DB.batch(['challenge_scores', 'purchases', 'refund_tombstones', 'saves', 'sessions', 'rate_limits', 'accounts'].map((t) => baseEnv.LOCKNET_DB.prepare('DELETE FROM ' + t)));
 }
 
 export class World {

@@ -68,6 +68,9 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId}` 
 - **Refunds and revocations.** Apple `REFUND`/`REVOKE` (also when the notice arrives *before* the player's own check: it is remembered, so the old receipt is refused afterwards),
   Google voided purchases, Stripe `charge.refunded` (full refunds) and `charge.dispute.created`, and the end of a subscription all mark the purchase revoked. A revoked purchase stays
   revoked (the updates are written so two requests at once cannot undo it). `GET /v1/entitlements` lists what was refunded in `revoked`.
+  **A refund can arrive before the purchase it is about** (Stripe sends `charge.refunded` and `checkout.session.completed` independently, in either order): the refund is
+  remembered by its payment intent in `refund_tombstones` (migration `0002`; a payment id and a time, no personal data), and a purchase recorded later with that
+  payment intent is born revoked, whether it comes from the webhook or from the player's own check.
 - **Google purchases are acknowledged (or consumed) only after they are recorded.** If Google cannot be told, the purchase is still granted and the daily job tries again (Google refunds
   an unacknowledged purchase after 3 days). A purchase is marked settled (`settled_at`) **only** when Google accepted the call (2xx) or its own lookup says the work is already done
   (acknowledged, or consumed). A refused call (400, 404, 5xx) leaves it in the queue; the job looks the purchase up first, so a token Google no longer answers for is never marked settled.

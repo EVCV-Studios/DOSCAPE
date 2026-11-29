@@ -14,7 +14,7 @@ import { fromHex, hmacSha256, timingSafeEqual } from './crypto';
 import { productById } from './catalog';
 import { sessionOf } from './auth';
 import { rateLimit, LIMITS } from './ratelimit';
-import { getPurchase, recordPurchase, updatePurchase, type Verified } from './ledger';
+import { getPurchase, recordPurchase, revokeByRef, updatePurchase, type Verified } from './ledger';
 import { checkoutReturnUrls } from './returnUrls';
 
 const API = 'https://api.stripe.com/v1';
@@ -234,10 +234,11 @@ async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
     case 'charge.refunded':
     case 'charge.dispute.created': {
       // A one-off purchase that was refunded or disputed: take it back. (A part refund leaves it alone.)
+      // If the purchase is not recorded yet, the refund is kept, and the purchase is born revoked when it comes (see revokeByRef).
       const charge = type === 'charge.refunded' ? obj : null;
       const full = type === 'charge.dispute.created' || charge?.refunded === true;
       const intent = str(obj.payment_intent);
-      if (full && intent) await updatePurchase(ctx, 'stripe', { ref: intent }, { revoked: true });
+      if (full && intent) await revokeByRef(ctx, 'stripe', intent);
       return;
     }
     case 'customer.subscription.deleted': {

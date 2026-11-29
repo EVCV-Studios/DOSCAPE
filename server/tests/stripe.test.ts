@@ -596,9 +596,74 @@ describe('refunds and lost replies (Stripe)', () => {
     expect(w.outbound[0].url).toContain('expand[]=payment_intent.latest_charge');
   });
 
-  it('a refund for something it never saw is ignored', async () => {
+  it('a refund for something it never saw is acknowledged (and remembered: see the next tests)', async () => {
     const w = new World();
     expect((await webhook(w, 'charge.refunded', { payment_intent: 'pi_unknown', refunded: true })).status).toBe(200);
+  });
+
+  describe('a refund that arrives before the purchase it is about', () => {
+    // Stripe sends charge.refunded and checkout.session.completed independently: either may come first.
+    const paid = (productId: string, accountId?: string) =>
+      session({ metadata: { productId, ...(accountId ? { accountId } : {}) }, client_reference_id: accountId ?? null, payment_intent: intent });
+    const owned = async (w: World, token: string) => (await w.get('/v1/entitlements', { token })).json;
+    const rows = (w: World) => w.db.prepare('SELECT status, tokens FROM purchases').all<{ status: string; tokens: number }>().then((r) => r.results);
+
+    it('a later completion cannot grant it: the purchase is recorded already revoked', async () => {
+      const w = new World();
+      const { token, accountId } = await w.signup('ALICE');
+      expect((await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: true })).status).toBe(200);
+      const done = await webhook(w, 'checkout.session.completed', paid('disk02', accountId));
+      expect(done.status).toBe(200); // acknowledged, so Stripe stops resending it
+      expect(await owned(w, token)).toMatchObject({ owned: [], revoked: ['disk02'] });
+      expect(await rows(w)).toEqual([{ status: 'revoked', tokens: 0 }]);
+      // And the receipt does not work afterwards either.
+      stripe(w, { ['/checkout/sessions/' + SID]: session({ metadata: { productId: 'disk02' }, payment_intent: intent }) });
+      const r = await verifyWith(w, 'disk02', token);
+      expect([r.status, r.json.error]).toEqual([403, 'purchase_revoked']);
+    });
+
+    it('the same for a dispute, a hint pack (no tokens), and a session that arrives by async payment', async () => {
+      const w = new World();
+      const { token, accountId } = await w.signup('ALICE');
+      await webhook(w, 'charge.dispute.created', { id: 'dp_1', payment_intent: intent });
+      await webhook(w, 'checkout.session.async_payment_succeeded', paid('hints_50', accountId));
+      expect(await owned(w, token)).toMatchObject({ tokens: 0 });
+      expect(await rows(w)).toEqual([{ status: 'revoked', tokens: 50 }]);
+    });
+
+    it('the player\'s own check cannot grant it either, even if Stripe\'s charge is not expanded in that reply', async () => {
+      const w = new World();
+      await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: true });
+      stripe(w, { ['/checkout/sessions/' + SID]: session({ metadata: { productId: 'hints_10' }, payment_intent: intent }) }); // no latest_charge in it
+      const r = await verifyWith(w, 'hints_10', undefined, { claimId: 'claim-1234567890abcdef' });
+      expect([r.status, r.json.error]).toEqual([403, 'purchase_revoked']);
+    });
+
+    it('a part refund leaves nothing behind, and one purchase\'s refund never touches another\'s', async () => {
+      const w = new World();
+      await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: false, amount_refunded: 50 });
+      await webhook(w, 'charge.refunded', { id: 'ch_2', payment_intent: 'pi_somebodyelse01', refunded: true });
+      await webhook(w, 'checkout.session.completed', paid('disk02'));
+      expect(await rows(w)).toEqual([{ status: 'active', tokens: 0 }]);
+    });
+
+    it('a refund that arrives after the completion still works, and sending the refund twice changes nothing', async () => {
+      const w = new World();
+      const { token, accountId } = await w.signup('ALICE');
+      await webhook(w, 'checkout.session.completed', paid('disk02', accountId));
+      expect((await owned(w, token)).owned).toEqual(['disk02']);
+      await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: true });
+      await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: true });
+      expect(await owned(w, token)).toMatchObject({ owned: [], revoked: ['disk02'] });
+      expect((await w.db.prepare('SELECT COUNT(*) AS n FROM refund_tombstones').first<{ n: number }>())!.n).toBe(1);
+    });
+
+    it('the tombstone is a payment reference and a time, nothing about a person', async () => {
+      const w = new World();
+      await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: intent, refunded: true, billing_details: { name: 'A Person', email: 'a@example.com' } });
+      const row = await w.db.prepare('SELECT * FROM refund_tombstones').first<Record<string, unknown>>();
+      expect(row).toEqual({ platform: 'stripe', ref: intent, created_at: w.clock.now });
+    });
   });
 
   it('the Box Set refunded takes back what only it gave, not a disk that was also bought on its own', async () => {

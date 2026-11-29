@@ -151,6 +151,12 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
     row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
   }
 
+  // A refund that came before this purchase was recorded (see revokeByRef): born revoked.
+  if (v.ref && row.status === 'active' && (await refundedBefore(ctx, v.platform, v.ref))) {
+    await patchRow(ctx, row.id, { revoked: true });
+    row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
+  }
+
   // Attach to the account.
   if (accountId && row.account_id === null) {
     await db.prepare('UPDATE purchases SET account_id = ?, updated_at = ? WHERE id = ? AND account_id IS NULL').bind(accountId, now, row.id).run();
@@ -194,6 +200,23 @@ export async function updatePurchase(
   if (!row) return false;
   await patchRow(ctx, row.id, change);
   return true;
+}
+
+const refundedBefore = async (ctx: Pick<Ctx, 'env'>, platform: Platform, ref: string): Promise<boolean> =>
+  !!(await ctx.env.LOCKNET_DB.prepare('SELECT 1 AS x FROM refund_tombstones WHERE platform = ? AND ref = ?').bind(platform, ref).first());
+
+/**
+ * A refund or dispute, found by the payment reference (Stripe: the payment intent). The purchase is revoked if we
+ * know it; and the refund is ALWAYS remembered, because the purchase may be recorded afterwards (Stripe sends
+ * charge.refunded and checkout.session.completed independently, in either order): recordPurchase finds the
+ * reference here and records that purchase as revoked, so a refund that came first is not forgotten.
+ * The order matters for two requests at the same moment: the refund is written down BEFORE the purchase is
+ * looked for, and recordPurchase writes the purchase BEFORE it looks here, so at least one of them sees the other.
+ */
+export async function revokeByRef(ctx: Pick<Ctx, 'env' | 'deps'>, platform: Platform, ref: string): Promise<boolean> {
+  await ctx.env.LOCKNET_DB.prepare('INSERT INTO refund_tombstones (platform, ref, created_at) VALUES (?, ?, ?) ON CONFLICT (platform, ref) DO NOTHING')
+    .bind(platform, ref, ctx.deps.now()).run();
+  return updatePurchase(ctx, platform, { ref }, { revoked: true });
 }
 
 /**
