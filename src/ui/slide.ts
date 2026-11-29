@@ -44,6 +44,8 @@ interface Opts {
   onSolved(): void;
   onClose(): void;
   sound(kind: 'key' | 'enter' | 'title'): void;
+  /** A seeded random source, so a run with a seed always scrambles the same way. Default: Math.random. */
+  rnd?: () => number;
 }
 
 let saved: number[] | null = null; // keep progress if they step away
@@ -52,7 +54,7 @@ let savedFor: SlideCfg | null = null;
 export function openSlide(root: HTMLElement, cfg: SlideCfg, opts: Opts) {
   if (savedFor !== cfg) saved = null;
   savedFor = cfg;
-  const board = saved ?? shuffled();
+  const board = saved ?? shuffled(80, opts.rnd);
   let moves = 0;
   root.replaceChildren();
   root.hidden = false;

@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { validateChapter, assertChapter, ChapterError, TOP_KEYS, MATCH_KEYS, ALL_OPS } from '../src/engine/validate';
 import { KINDS } from '../src/engine/kinds';
-import { CHAPTER_META, LAST_CHAPTER, getChapter, startChapter } from '../src/engine/chapters';
+import { CHAPTER_META, LAST_CHAPTER, chapterOf, getChapter, startChapter } from '../src/engine/chapters';
+import { allVariants, variantLetter } from '../src/engine/variants';
 import { step, solvePuzzle, stage, NOPE, type State } from '../src/engine/game';
 import { reachableRooms, obtainableItems, referencedItems } from '../src/engine/analyse';
 
@@ -41,53 +42,64 @@ describe('the chapter files', () => {
         expect(raw).not.toMatch(/^\s*!!|!<|\bfunction\s*\(|=>\s*[{(]|\beval\s*\(/m);
       });
 
-      it('can be finished with its own solution', () => {
-        expect(Array.isArray(data.solution) && data.solution.length > 0, 'add a solution: list to the chapter').toBe(true);
-        const s = startChapter(data.chapter, 0);
-        for (const c of data.solution as (string | { solve: string })[]) {
-          if (typeof c === 'string') {
-            const lines = step(s, c, 1000);
-            const only = lines.length === 1 ? lines[0].text : '';
-            expect(NOPE.includes(only), `the game did not understand "${c}" in ${s.room}`).toBe(false);
-          } else {
-            solvePuzzle(s, c.solve);
+      // A chapter with `variants:` has one plain chapter per layout. Every layout is played to the
+      // end with its own solution, so the checker proves each one can be finished. Layout A is
+      // played from a run with no seed (the classic run), the others from a seed that picks them.
+      const layouts = allVariants(data);
+      layouts.forEach((layout, i) => {
+        const name = i === 0 ? '' : ` (layout ${variantLetter(i)})`;
+        const solution = layout.solution as (string | { solve: string })[];
+        const start = () => startChapter(data.chapter, 0, i === 0 ? undefined : i);
+        const play = (s: State, list: (string | { solve: string })[]) => list.forEach((c) => (typeof c === 'string' ? step(s, c, 1000) : solvePuzzle(s, c.solve)));
+
+        it(`can be finished with its own solution${name}`, () => {
+          expect(Array.isArray(solution) && solution.length > 0, 'add a solution: list to the chapter').toBe(true);
+          const s = start();
+          for (const c of solution) {
+            if (typeof c === 'string') {
+              const lines = step(s, c, 1000);
+              const only = lines.length === 1 ? lines[0].text : '';
+              expect(NOPE.includes(only), `the game did not understand "${c}" in ${s.room}`).toBe(false);
+            } else {
+              solvePuzzle(s, c.solve);
+            }
           }
-        }
-        expect(s.mode).toBe('won');
-      });
+          expect(s.mode).toBe('won');
+        });
 
-      it('has hints for every stage along the solution', () => {
-        const ch = getChapter(data.chapter)!;
-        const s = startChapter(data.chapter, 0);
-        for (const c of data.solution as (string | { solve: string })[]) {
-          const has = ch.hints.some((h) => h.id === stage(s) && h.lines.length > 0);
-          expect(has, `no hints for stage "${stage(s)}" in ${s.room}`).toBe(true);
-          if (typeof c === 'string') step(s, c, 1000); else solvePuzzle(s, c.solve);
-        }
-      });
+        it(`has hints for every stage along the solution${name}`, () => {
+          const ch = chapterOf(start())!;
+          const s = start();
+          for (const c of solution) {
+            const has = ch.hints.some((h) => h.id === stage(s) && h.lines.length > 0);
+            expect(has, `no hints for stage "${stage(s)}" in ${s.room}`).toBe(true);
+            play(s, [c]);
+          }
+        });
 
-      it('has every room reachable from the start', () => {
-        const ch = getChapter(data.chapter)!;
-        const reachable = reachableRooms(ch);
-        const lost = Object.keys(ch.rooms).filter((r) => !reachable.has(r));
-        expect(lost, `rooms the player can never get to: ${lost.join(', ')}`).toEqual([]);
-      });
+        it(`has every room reachable from the start${name}`, () => {
+          const ch = chapterOf(start())!;
+          const reachable = reachableRooms(ch);
+          const lost = Object.keys(ch.rooms).filter((r) => !reachable.has(r));
+          expect(lost, `rooms the player can never get to: ${lost.join(', ')}`).toEqual([]);
+        });
 
-      it('has every item it mentions obtainable', () => {
-        const ch = getChapter(data.chapter)!;
-        const have = obtainableItems(ch);
-        const missing = [...referencedItems(ch)].filter((i) => !have.has(i));
-        expect(missing, `items the player can never get: ${missing.join(', ')}`).toEqual([]);
-      });
+        it(`has every item it mentions obtainable${name}`, () => {
+          const ch = chapterOf(start())!;
+          const have = obtainableItems(ch);
+          const missing = [...referencedItems(ch)].filter((it) => !have.has(it));
+          expect(missing, `items the player can never get: ${missing.join(', ')}`).toEqual([]);
+        });
 
-      it('plays back to the same place from a saved game', () => {
-        // Save halfway through the solution, reload from JSON, finish: same ending.
-        const half = Math.floor((data.solution as unknown[]).length / 2);
-        const s = startChapter(data.chapter, 0);
-        (data.solution as (string | { solve: string })[]).slice(0, half).forEach((c) => (typeof c === 'string' ? step(s, c, 1000) : solvePuzzle(s, c.solve)));
-        const reloaded = JSON.parse(JSON.stringify(s)) as State;
-        (data.solution as (string | { solve: string })[]).slice(half).forEach((c) => (typeof c === 'string' ? step(reloaded, c, 1000) : solvePuzzle(reloaded, c.solve)));
-        expect(reloaded.mode).toBe('won');
+        it(`plays back to the same place from a saved game${name}`, () => {
+          // Save halfway through the solution, reload from JSON, finish: same ending.
+          const half = Math.floor(solution.length / 2);
+          const s = start();
+          play(s, solution.slice(0, half));
+          const reloaded = JSON.parse(JSON.stringify(s)) as State;
+          play(reloaded, solution.slice(half));
+          expect(reloaded.mode).toBe('won');
+        });
       });
     });
   }

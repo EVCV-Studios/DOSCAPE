@@ -43,7 +43,11 @@ function chapterYaml(): Plugin {
       }
       const issues = validateChapter(data, name);
       if (issues.length) this.error(`Chapter file has ${issues.length} problem${issues.length === 1 ? '' : 's'}:\n${formatIssues(issues)}`);
-      if (release) delete (data as { solution?: unknown }).solution;
+      if (release) {
+        const d = data as { solution?: unknown; variants?: Record<string, { solution?: unknown }> };
+        delete d.solution;
+        for (const layout of Object.values(d.variants ?? {})) if (layout && typeof layout === 'object') delete layout.solution;
+      }
       return { code: `export default ${JSON.stringify(data)};`, map: null };
     },
   };

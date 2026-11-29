@@ -6,11 +6,11 @@
 
 import { parse, matches } from './parser';
 import { BRAND as B } from '../brand';
-import { chapterOf, getChapter, startChapter, LAST_CHAPTER } from './chapters';
+import { chapterOf, getChapter, startChapter, layoutOf, DAILY_CHAPTER, LAST_CHAPTER } from './chapters';
 import { handleRoom, makeCtx, roomOf, solveVisual } from './interp';
 import { holds } from './conditions';
 import { quizOf, type VisualPuzzle } from './kinds';
-import { quizInput } from './kinds/quiz';
+import { quizInput, questionsFor } from './kinds/quiz';
 import { Out, type Chapter, type Line, type State } from './types';
 
 export { Out };
@@ -57,6 +57,7 @@ export function repairRun(s: State, ch: Chapter | undefined = chapterOf(s)): voi
   if (!plain(s.flags)) s.flags = {};
   if (!plain(s.hintLevel)) s.hintLevel = {};
   if (!Array.isArray(s.inv)) s.inv = [];
+  if (s.seed !== undefined && !Number.isInteger(s.seed)) delete s.seed; // a damaged seed: back to the classic layout
   if (ch && !Object.hasOwn(ch.rooms, s.room)) s.room = ch.start.room;
 }
 
@@ -112,8 +113,18 @@ export { fmtTime };
 
 export function winScreen(s: State, out: Out) {
   const n = s.chapter ?? 1;
-  const win = getChapter(n)?.win;
+  const ch = chapterOf(s);
+  const win = ch?.win;
   out.gap();
+  if (n === DAILY_CHAPTER) {
+    // The daily disk has no next chapter; the screen adds the result card.
+    out.say(win?.title ?? '*** DAILY DISK SOLVED ***', 'title');
+    out.gap();
+    out.sys(`TIME ......... ${fmtTime(s.finishedAt - s.startedAt)}`);
+    out.sys(`MOVES ........ ${s.moves}`);
+    out.sys(`HINTS USED ... ${s.hints}`);
+    return;
+  }
   out.say(win?.title ?? (n >= LAST_CHAPTER ? '*** YOU ESCAPED ***' : `*** CHAPTER ${n} COMPLETE ***`), 'title');
   for (const line of win?.lines ?? []) out.say(line);
   out.gap();
@@ -121,6 +132,8 @@ export function winScreen(s: State, out: Out) {
   out.sys(`MOVES ........ ${s.moves}`);
   out.sys(`HINTS USED ... ${s.hints}`);
   out.sys(`RANK ......... ${rankFor(s)}`);
+  // Runs that were started with a seed (random or classic) say which layout they played.
+  if (s.seed !== undefined && (ch?.variant.count ?? 1) > 1) out.sys(`LAYOUT ....... ${layoutOf(s)}${s.seed === 0 ? ' (CLASSIC)' : ''}`);
   out.gap();
   out.dim(n < LAST_CHAPTER
     ? `Press ENTER for CHAPTER ${n + 1}: ${getChapter(n + 1)?.title ?? ''}.  (Or type MENU.)`
@@ -139,7 +152,9 @@ export function step(s: State, input: string, now = Date.now()): Line[] {
       out.alert('This wipes your progress. Type RESTART YES to confirm.');
       return out.lines;
     }
-    Object.assign(s, newState(now), { sound: s.sound });
+    // A run with a seed restarts the same chapter and layout; older runs restart chapter 1, as they always did.
+    const fresh = s.seed === undefined ? newState(now) : startChapter(s.chapter ?? 1, now, s.seed);
+    Object.assign(s, fresh, { sound: s.sound });
     out.sys('MEMORY CLEARED. REBOOTING...').gap();
     out.lines.push(...intro(s));
     return out.lines;
@@ -255,13 +270,24 @@ function hint(s: State, out: Out) {
 }
 
 /**
- * Called by the UI when a visual puzzle is finished. If finishing it ends the chapter
+ * Called by the UI when a visual puzzle is finished (and by the tests, to answer a whole quiz). If finishing it ends the chapter
  * (`mode: won` in its onSolved), the win is recorded exactly as it is for a typed command.
  */
 export function solvePuzzle(s: State, id: PuzzleId, now = Date.now()): Line[] {
   const ch = chapterOf(s);
   if (!ch) return [];
   repairRun(s, ch);
+  // `solve: <quiz>` in a chapter's solution: answer every question, in the order this run asks them.
+  const quiz = quizOf(ch);
+  if (quiz && ch.puzzles[id] === (quiz as unknown) && s.mode === 'quiz') {
+    const lines: Line[] = [];
+    for (let guard = 0; s.mode === 'quiz' && guard < 200; guard++) {
+      const q = questionsFor(quiz, s.seed)[s.quizIndex];
+      if (!q) break;
+      lines.push(...step(s, q.a[0], now));
+    }
+    return lines;
+  }
   const lines = solveVisual(s, ch, id, () => {});
   const out = new Out();
   out.lines = lines;

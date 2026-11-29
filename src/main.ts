@@ -1,6 +1,7 @@
 import './style.css';
 import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
 import { startChapter, LAST_CHAPTER } from './engine/chapters';
+import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep } from './sound';
 import * as drives from './drives';
@@ -150,6 +151,7 @@ function openPuzzle(id: PuzzleId) {
   puzzleOpen = true;
   const opts = {
     sound: (k: 'key' | 'enter' | 'title') => snd(k),
+    rnd: run?.seed ? rngFor(run.seed, id).next : undefined, // a seeded run scrambles the same way every time
     onClose: () => {
       puzzleOpen = false;
       void print([{ text: `You step back from the ${cfg.step_back}.`, kind: 'dim' }]).then(focus);

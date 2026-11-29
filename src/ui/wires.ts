@@ -35,6 +35,8 @@ interface Opts {
   onSolved(): void;
   onClose(): void;
   sound(kind: 'key' | 'enter' | 'title'): void;
+  /** A seeded random source, so a run with a seed always scrambles the same way. Default: Math.random. */
+  rnd?: () => number;
 }
 
 let saved: number[] | null = null;
@@ -45,7 +47,7 @@ export function openWires(root: HTMLElement, cfg: WiresCfg, opts: Opts) {
   const wg = wireGrid(cfg);
   if (savedFor !== cfg) saved = null;
   savedFor = cfg;
-  const rots = saved ?? scrambled(wg);
+  const rots = saved ?? scrambled(wg, opts.rnd);
   let turns = 0;
   let cursor = 0;
   root.replaceChildren();
