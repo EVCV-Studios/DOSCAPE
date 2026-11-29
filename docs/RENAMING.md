@@ -32,7 +32,7 @@ If a test says a boot line is too wide, shorten that line in `src/ui/post.ts`.
 | Capacitor app name | `capacitor.config.ts` (`appName`) | Any time |
 | App ID `com.evcvstudios.doscape` | `capacitor.config.ts`, plus the Android and iOS projects | **Before** the first upload to Google Play or the App Store. After that it can never change. |
 | Store listings, Steam, itch.io pages | The store websites | When you set them up |
-| App icons and splash screens | `android/.../res/mipmap-*`, `ios/App/App/Assets.xcassets` | When the art is made |
+| App icons, splash screens, logo, store art | Made by `scripts/make-art.py` (reads the name from `GAME` at its top): `art/`, `public/`, `android/.../res/`, `ios/App/App/Assets.xcassets` | Re-run the script after a rename |
 | Package name `lockdown-exe` | `package.json` | Optional; players never see it |
 
 ## 3. Never change
