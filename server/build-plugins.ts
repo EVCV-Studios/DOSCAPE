@@ -22,6 +22,24 @@ function chapterGlob(): Plugin {
   };
 }
 
+/**
+ * The Worker is private, but a chapter's walkthrough (`solution:`) still has no business in it: the
+ * game's chapterYaml plugin strips it in a build, and this fails the build if one is still there.
+ */
+function noSolutions(): Plugin {
+  return {
+    name: 'locknet-no-solutions',
+    enforce: 'post',
+    apply: 'build',
+    transform(code, id) {
+      if (/\/chapters\/[^/]+\.ya?ml$/.test(id.replaceAll('\\', '/')) && /"solution"\s*:/.test(code)) {
+        this.error(`${id} still has its solution in a Worker build`);
+      }
+      return null;
+    },
+  };
+}
+
 // (The game and the server each have their own copy of Vite installed, so the game's plugin type is
 // the same plugin under a different name: hence the cast.)
-export const enginePlugins = (): Plugin[] => [chapterGlob(), chapterYaml() as unknown as Plugin];
+export const enginePlugins = (): Plugin[] => [chapterGlob(), chapterYaml() as unknown as Plugin, noSolutions()];

@@ -27,3 +27,27 @@ jobs:
         with:
           name: doscape-web
           path: dist/
+
+  # LOCKNET, the optional online service (server/): its own checks, in the Workers runtime.
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # The server bundles the game engine and chapters from the repository root.
+      - run: npm ci
+        working-directory: .
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # (The build itself fails if a chapter's solution would end up in the Worker: server/build-plugins.ts.)
+      - run: npm run build

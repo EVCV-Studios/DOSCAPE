@@ -6,3 +6,5 @@ dist/
 .dev.vars.*
 !.dev.vars.example
 .env
+# A copy of wrangler.toml with the real database_id (see docs/LOCKNET.md). Never commit it.
+wrangler.production.toml
