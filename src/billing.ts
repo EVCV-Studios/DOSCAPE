@@ -76,6 +76,12 @@ export class PreviewBilling implements Billing {
 /** True in development and in builds made with VITE_PREVIEW_BILLING=1: the shop may hand things out free. */
 export const PREVIEW_GRANTS = import.meta.env.DEV || import.meta.env.VITE_PREVIEW_BILLING === '1';
 
+/** Which build this is: 'web', 'ios', 'android', or 'steam' / 'itch' (set VITE_CHANNEL when building those). */
+export const CHANNEL: string = import.meta.env.VITE_CHANNEL ?? 'web';
+
+/** Hint packs are sold on phones and the web only. */
+export const sellsHere = (p: { mobileWebOnly?: boolean }) => !p.mobileWebOnly || ['web', 'ios', 'android'].includes(CHANNEL);
+
 /** Buy something and, if the store says yes, record it in the profile. */
 export async function buy(billing: Billing, profile: Profile, id: string, now = Date.now()): Promise<PurchaseResult> {
   const res = await billing.purchase(id);

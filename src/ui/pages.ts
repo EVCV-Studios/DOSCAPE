@@ -8,12 +8,16 @@ import {
   isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
   type Profile,
 } from '../profile';
-import { storePage } from './storePages';
+import { storePage, badgeLines } from './storePages';
+import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
+import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
+import type { Billing } from '../billing';
 import { BRAND as B } from '../brand';
 
 export interface App {
   menu: Menu;
   profile: Profile;
+  billing: Billing;
   run(): State | null;
   device: boolean;
   continueGame(): void;
@@ -68,7 +72,7 @@ export function mainPage(app: App): Page {
   return {
     title: 'MAIN MENU',
     back: () => {},
-    body: () => [`Logged in as ${app.profile.name}.`],
+    body: () => [`Logged in as ${app.profile.name}.`, ...badgeLines(app.profile)],
     items: () => [
       {
         label: 'Continue', disabled: () => !canContinue(app), act: () => app.continueGame(),
@@ -166,9 +170,13 @@ function settingsPage(app: App): Page {
       cycle: (d) => { st().speed = cycleIn(SPEEDS, st().speed, d); changed(); },
     },
     {
-      label: 'Phosphor', value: () => st().phosphor.toUpperCase(),
-      info: () => 'The colour of your monitor: green, amber or white.',
-      cycle: (d) => { st().phosphor = cycleIn(PHOSPHORS, st().phosphor, d); changed(); },
+      label: 'Phosphor', value: () => themeName(effectivePhosphor(app.profile)),
+      info: () => 'The colour of your monitor. ←→ pick green, amber, white or any you own. ENTER shows them all, with the premium ones.',
+      act: () => app.menu.open(screenPage(app, changed)),
+      cycle: (d) => {
+        const mine = ALL_PHOSPHORS.filter((t) => hasTheme(app.profile, t));
+        st().phosphor = cycleIn(mine, effectivePhosphor(app.profile), d); changed();
+      },
     },
     {
       label: 'Start-up', value: () => (st().startup ? 'SHOW' : 'SKIP'),
@@ -193,6 +201,7 @@ function settingsPage(app: App): Page {
         info: () => 'A tiny vibration when you press a key.',
         cycle: () => { st().vibrate = !st().vibrate; changed(); },
       } satisfies Item] : []),
+      ...cosmeticItems(app, changed),
       back(app),
     ],
   };
@@ -316,6 +325,7 @@ function aboutPage(app: App): Page {
       'Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0.',
       '',
       'This machine has more on its hard drive than you might think.',
+      ...(isSupporter(app.profile) ? ['', `SUPPORTERS: ${app.profile.name}. Thank you for backing ${B.game}.`] : []),
     ],
     items: () => [back(app)],
   };
