@@ -1,6 +1,6 @@
 import './style.css';
 import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, LAST_CHAPTER } from './engine/chapters';
+import { startChapter, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep } from './sound';
@@ -17,7 +17,8 @@ import { diskOf } from './store';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
-import { noteWin } from './session';
+import { finishTurn } from './session';
+import { startDaily, dailyCard, streakLine, todayNumber } from './daily';
 import { BRAND, spaced } from './brand';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
@@ -45,6 +46,8 @@ const device = matchMedia('(pointer: coarse)').matches || new URLSearchParams(lo
 
 let mode: Mode = 'boot';
 let run: State | null = null;
+/** The story run, set aside while the daily disk is played (it comes back when the menu does). */
+let stash: State | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
 let busy = false;
@@ -56,6 +59,7 @@ let setQuick: (q: QuickSet) => void = () => {};
 
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
+  if (run?.chapter === DAILY_CHAPTER) return; // the daily disk never overwrites the story save
   if (run) setItem(RUN_KEY, JSON.stringify(run));
   else removeItem(RUN_KEY);
 }
@@ -162,7 +166,7 @@ function openPuzzle(id: PuzzleId) {
       const was: string = run.mode;
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
-      if (noteWin(profile, run, was)) saveProfile();
+      if (finishTurn(profile, run, was, lines)) saveProfile();
       saveRun();
       void print(lines).then(focus);
     },
@@ -252,6 +256,7 @@ async function boot() {
   // Like a real PC: it stops at the prompt and you start the game yourself.
   addLine('text', `Type ${BRAND.exe} and press ENTER to play.`);
   addLine('dim', 'To skip all this next time: Settings > Start-up.');
+  addLine('dim', streakLine(profile, Date.now()));
   skip = false;
   if (profile.settings.sound) drives.quiet(5);
   toDos(false);
@@ -384,7 +389,15 @@ const setupMenu = createMenu($('setup'), {
 /** Whichever text-mode menu is on screen: the main menu or BIOS SETUP. */
 let activeMenu = menu;
 
+/** Leave the daily disk, if it is what is being played, and bring the story run back. */
+function endDaily() {
+  if (run?.chapter !== DAILY_CHAPTER) return;
+  run = stash;
+  stash = null;
+}
+
 function showMenu() {
+  endDaily();
   mode = 'menu';
   activeMenu = menu;
   if (run) saveRun();
@@ -418,8 +431,9 @@ async function enterGame() {
   focus();
 }
 
-function beginChapter(n: number) {
-  run = startChapter(n);
+function beginChapter(n: number, classic = false) {
+  // A random layout, unless CLASSIC (seed 0, layout A, puzzles scrambled by chance as they always were).
+  run = startChapter(n, Date.now(), classic ? 0 : 1 + Math.floor(Math.random() * 2_000_000_000));
   run.sound = profile.settings.sound;
   noteStarted(profile, n);
   saveRun();
@@ -427,8 +441,16 @@ function beginChapter(n: number) {
   void enterGame();
 }
 
+function beginDaily() {
+  if (run && run.chapter !== DAILY_CHAPTER) stash = run;
+  run = startDaily(todayNumber(Date.now()));
+  run.sound = profile.settings.sound;
+  void enterGame();
+}
+
 function continueGame() {
   if (!run) return;
+  if (run.chapter === DAILY_CHAPTER) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
     if (ch < LAST_CHAPTER) beginChapter(ch + 1);
@@ -478,6 +500,15 @@ async function runGame(text: string) {
   if (!run) return;
   const cmd = text.trim();
   if (cmd.toLowerCase() === 'menu') { showMenu(); return; }
+  // The daily disk's result card can be copied.
+  if (run.mode === 'won' && run.chapter === DAILY_CHAPTER && cmd.toLowerCase() === 'copy') {
+    const card = dailyCard(run);
+    addLine('text');
+    addLine('echo', `${ps.textContent}${cmd}`);
+    if (await app.copy(card)) await print([{ text: 'RESULT COPIED TO THE CLIPBOARD.', kind: 'sys' }]);
+    else await print([{ text: 'CLIPBOARD NOT AVAILABLE. COPY THE RESULT FROM THE SCREEN:', kind: 'sys' }, { text: card, kind: 'title' }]);
+    return;
+  }
   // Chapter finished: ENTER (or anything) moves on.
   if (run.mode === 'won') { continueGame(); return; }
   if (!cmd) return;
@@ -487,7 +518,7 @@ async function runGame(text: string) {
   const was: string = run.mode;
   const lines = step(run, cmd);
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
-  if (noteWin(profile, run, was)) saveProfile();
+  if (finishTurn(profile, run, was, lines)) saveProfile();
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
   snd(bad ? 'error' : 'enter');
@@ -539,6 +570,7 @@ const app: App = {
   device,
   continueGame,
   startChapter: beginChapter,
+  startDaily: beginDaily,
   toDos,
   saveProfile,
   applySettings,

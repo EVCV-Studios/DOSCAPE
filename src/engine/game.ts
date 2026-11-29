@@ -86,7 +86,7 @@ export function intro(s: State): Line[] {
     look();
     return out.lines;
   }
-  out.sys(`CHAPTER ${ch.n}: ${ch.title}`).gap();
+  out.sys(ch.n === DAILY_CHAPTER ? ch.title : `CHAPTER ${ch.n}: ${ch.title}`).gap();
   for (const line of ch.intro) out.say(line);
   out.gap();
   look();

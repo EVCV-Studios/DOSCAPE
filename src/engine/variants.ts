@@ -168,3 +168,18 @@ export function resolveVariant(d: Data, index: number, problems: VariantProblem[
 export function allVariants(d: Data): Data[] {
   return Array.from({ length: variantCount(d) }, (_, i) => resolveVariant(d, i));
 }
+
+/**
+ * For the released game: take out every layout's `solution:` and the values only those solutions used
+ * (a list of commands to fetch an item, say), so the shipped files do not hold a walkthrough. Changes `d` in place.
+ */
+export function stripSolutions(d: Data): void {
+  delete d.solution;
+  if (!isObj(d.variants)) return;
+  for (const layout of Object.values(d.variants)) if (isObj(layout)) delete layout.solution;
+  const used = usedNames(d);
+  for (const layout of Object.values(d.variants)) {
+    if (!isObj(layout) || !isObj(layout.values)) continue;
+    for (const k of Object.keys(layout.values)) if (!used.has(k)) delete layout.values[k];
+  }
+}

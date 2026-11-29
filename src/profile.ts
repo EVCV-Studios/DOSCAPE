@@ -3,7 +3,8 @@
 // so replaying a chapter never wipes your records.
 
 import { RANKS, rankFor, type Rank, type State } from './engine/game';
-import { LAST_CHAPTER } from './engine/chapters';
+import { LAST_CHAPTER, layoutOf } from './engine/chapters';
+import { newStreak, fixStreak, fixDailyResult, type Streak, type DailyResult } from './streak';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
 export type Phosphor = 'green' | 'amber' | 'white';
@@ -38,6 +39,8 @@ export interface ChapterRecord {
   bestMoves: number;
   fewestHints: number;
   bestRank: Rank;
+  /** The layouts (variants, "A", "B"...) of this chapter that have been cleared. Older records have none: a cleared chapter counts as A. */
+  layouts?: string[];
 }
 
 export interface Profile {
@@ -50,6 +53,10 @@ export interface Profile {
   notes: string;
   /** Store products bought (disk02, pack01...). */
   owned: string[];
+  /** The daily disk streak (see streak.ts). */
+  streak: Streak;
+  /** The latest daily disk that was scored, or null. */
+  daily: DailyResult | null;
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
@@ -62,6 +69,7 @@ export function newProfile(now = Date.now()): Profile {
     v: 1, name: 'PLAYER', created: now,
     settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS } },
     chapters: {}, secrets: [], notes: '', owned: [],
+    streak: newStreak(), daily: null,
   };
 }
 
@@ -76,8 +84,13 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     secrets: Array.isArray(p.secrets) ? p.secrets : [],
     notes: typeof p.notes === 'string' ? p.notes : '',
     owned: Array.isArray(p.owned) ? p.owned.filter((x) => typeof x === 'string') : [],
+    streak: fixStreak(p.streak),
+    daily: fixDailyResult(p.daily),
   };
 }
+
+/** The layouts of a chapter the player has cleared (a chapter cleared before layouts existed was cleared as A). */
+export const layoutsCleared = (r: ChapterRecord | undefined): string[] => r?.layouts ?? (r?.done ? ['A'] : []);
 
 export const isUnlocked = (p: Profile, n: number) => n === 1 || !!p.chapters[n - 1]?.done;
 
@@ -93,6 +106,7 @@ export function recordWin(p: Profile, s: State) {
   const r = p.chapters[n] ?? { plays: 1, done: false, bestTimeMs: 0, bestMoves: 0, fewestHints: 0, bestRank: 'LUCKY' as Rank };
   const time = Math.max(0, s.finishedAt - s.startedAt);
   const rank = rankFor(s);
+  r.layouts = [...new Set([...layoutsCleared(r), layoutOf(s)])].sort();
   if (!r.done) {
     Object.assign(r, { done: true, bestTimeMs: time, bestMoves: s.moves, fewestHints: s.hints, bestRank: rank });
   } else {

@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeRng, rngFor, hashText } from '../src/engine/rng';
-import { variantIndex, variantLetter, resolveVariant, allVariants, variantProblems } from '../src/engine/variants';
+import { variantIndex, variantLetter, resolveVariant, allVariants, variantProblems, stripSolutions } from '../src/engine/variants';
 import { validateChapter } from '../src/engine/validate';
 import { registerChapter, startChapter, chapterOf, layoutsOf, layoutOf, getChapter } from '../src/engine/chapters';
 import { step, solvePuzzle, intro, repairRun, rankFor, type State } from '../src/engine/game';
@@ -340,6 +340,17 @@ describe('chapters 1 and 2 have real layouts', () => {
       });
     });
   }
+
+  it('ships without a walkthrough: the released data loses every solution and the values only they used, and still checks out', () => {
+    for (const data of CHAPTERS) {
+      const release = structuredClone(data);
+      stripSolutions(release);
+      expect(release.solution).toBeUndefined();
+      expect(JSON.stringify(release)).not.toMatch(/fetch_|route_cmds|beam_waits/);
+      expect(validateChapter(release, 'release.yaml')).toEqual([]);
+      expect(allVariants(release)).toHaveLength(allVariants(data).length);
+    }
+  });
 
   it('asks the chapter 1 quiz in a different order for different seeds, but renumbered', () => {
     const asked = (seed: number) => {
