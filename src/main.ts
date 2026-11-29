@@ -5,6 +5,7 @@ import { dosStep, promptOf } from './engine/dos';
 import { beep } from './sound';
 import * as drives from './drives';
 import { postSteps } from './ui/post';
+import { skinSteps } from './ui/bootSkins';
 import { setupMain } from './ui/setup';
 import { openSlide } from './ui/slide';
 import { openWires } from './ui/wires';
@@ -17,6 +18,8 @@ import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
 import { noteWin } from './session';
+import { PreviewBilling, type Ledger, type Receipt } from './billing';
+import { effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
@@ -76,12 +79,13 @@ async function load() {
 // ── Look and sound ──────────────────────────────────────────────────────
 function applySettings() {
   const st = profile.settings;
-  document.documentElement.dataset.phosphor = st.phosphor;
+  document.documentElement.dataset.phosphor = effectivePhosphor(profile);
+  document.body.classList.toggle('crtfx', effectiveCrt(profile));
   document.body.classList.toggle('noscan', !st.scanlines);
   if (run) run.sound = st.sound;
   if (!st.sound) drives.quiet(0.3);
 }
-const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k); };
+const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
 
 // ── Screen output ───────────────────────────────────────────────────────
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -291,7 +295,7 @@ async function post(): Promise<boolean> {
   const pace = bios.quickPost ? 0.35 : 1;
   const wait = (ms: number) => bootWait(ms * pace);
   const { cols, rows } = screenSize();
-  for (const st of postSteps(cols, bios)) {
+  for (const st of skinSteps(postSteps(cols, bios), effectiveBootScreen(profile))) {
     if (wantSetup) return runSetup();
     if ('line' in st) {
       for (const part of st.line.split('\n')) {
@@ -483,7 +487,7 @@ async function runGame(text: string) {
   addLine('echo', `${ps.textContent}${cmd}`);
   run.sound = profile.settings.sound;
   const was: string = run.mode;
-  const lines = step(run, cmd);
+  const lines = step(run, cmd, Date.now(), { hintGate: hintGate(profile, Date.now(), saveProfile) });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   if (noteWin(profile, run, was)) saveProfile();
   saveRun();
@@ -530,7 +534,15 @@ async function submit(text: string) {
 }
 
 // ── The app object the menu pages talk to ───────────────────────────────
+/** Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back. */
+const LEDGER_KEY = 'doscape.ledger.v1';
+const ledger: Ledger = {
+  async load() { try { const r = JSON.parse((await getItem(LEDGER_KEY)) ?? '[]'); return Array.isArray(r) ? (r as Receipt[]) : []; } catch { return []; } },
+  save(r) { setItem(LEDGER_KEY, JSON.stringify(r)); },
+};
+
 const app: App = {
+  billing: new PreviewBilling(ledger),
   menu,
   get profile() { return profile; },
   run: () => run,
