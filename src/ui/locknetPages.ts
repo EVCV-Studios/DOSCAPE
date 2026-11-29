@@ -33,7 +33,7 @@ function online(app: App, title: string, work: () => Promise<Page>): void {
   let cancelled = false;
   app.menu.open({
     title,
-    body: () => [`CONNECTING TO ${B.net}...`, '', 'ESC to cancel.'],
+    body: () => [`CONNECTING TO ${B.net}...`, '', 'ESC to stop waiting. (The request may still go through.)'],
     items: () => [],
     back: () => { cancelled = true; app.menu.back(); },
   });
@@ -133,8 +133,10 @@ function enter(app: App, handle: string, password: string, create: boolean): voi
     setSession({ token: l.token, handle: l.handle, accountId: l.accountId, expiresAt: l.expiresAt, rev: 0 });
     const lines = [create ? `Welcome to ${B.net}, ${l.handle}.` : `Logged in as ${l.handle}.`];
     try { // what this account has bought comes back with the login
-      const added = applyEntitlements(app.profile, await locknet.getEntitlements());
-      if (added.length) { app.saveProfile(); app.applySettings(); lines.push('', `Purchases restored: ${added.join(', ')}.`); }
+      const { added, removed } = applyEntitlements(app.profile, await locknet.getEntitlements());
+      if (added.length || removed.length) { app.saveProfile(); app.applySettings(); }
+      if (added.length) lines.push('', `Purchases restored: ${added.join(', ')}.`);
+      if (removed.length) lines.push('', `Refunded, so removed: ${removed.join(', ')}.`);
     } catch { /* the login worked; Sync purchases can try again */ }
     lines.push('', 'Use Upload save / Download save to move your game.');
     return message(app, create ? 'ACCOUNT CREATED' : 'LOGGED IN', lines);
@@ -170,9 +172,10 @@ function deletePage(app: App): Page {
 function syncPurchases(app: App): void {
   online(app, 'SYNC PURCHASES', async () => {
     if (!locknet) throw new LocknetError(0, 'offline');
-    const added = applyEntitlements(app.profile, await locknet.getEntitlements());
-    if (added.length) { app.saveProfile(); app.applySettings(); }
-    return message(app, 'PURCHASES', added.length ? ['Restored: ' + added.join(', ') + '.'] : ['Nothing new: this machine already has everything the account bought.']);
+    const { added, removed } = applyEntitlements(app.profile, await locknet.getEntitlements());
+    if (added.length || removed.length) { app.saveProfile(); app.applySettings(); }
+    const lines = [...(added.length ? ['Restored: ' + added.join(', ') + '.'] : []), ...(removed.length ? ['Refunded, so removed: ' + removed.join(', ') + '.'] : [])];
+    return message(app, 'PURCHASES', lines.length ? lines : ['Nothing new: this machine already has everything the account bought.']);
   });
 }
 
@@ -261,7 +264,7 @@ function weeklyPage(app: App, c: Challenge): Page {
         `WEEK ${c.week}   CHAPTER ${c.chapter}: ${title}`,
         `Ends ${stamp(c.endsAt)}.`,
         '',
-        'Everyone plays the same layout. Fewest moves tops the board; ties go to fewest hints, then the quickest time. Hints are free. LOCKNET plays your run back to check it.',
+        'Everyone plays the same layout. Fewest moves tops the board; ties go to fewest hints, then whoever posted first. Hints are free. LOCKNET plays your run back to check it.',
         '',
         `YOUR RUN: ${status}`,
         loggedIn() ? `Logged in as ${session()!.handle}.` : `You need a ${B.net} account to post a score.`,
@@ -273,7 +276,11 @@ function weeklyPage(app: App, c: Challenge): Page {
         {
           label: w && !isWon(w) ? 'Resume your run' : 'Play this week\'s challenge',
           info: () => 'Starts the chapter in this week\'s layout. Your story save is not touched.',
-          act: () => app.startWeekly(c),
+          act: () => {
+            // A finished run that was never posted is replaced by a new attempt: ask first.
+            if (w && isWon(w) && !w.submitted && !w.overflow) app.menu.open(confirm(app, 'WEEKLY CHALLENGE', ['Your finished run has not been posted.', '', 'Starting again throws it away. Post it first, or start again anyway?'], () => { app.menu.back(); app.startWeekly(c); }));
+            else app.startWeekly(c);
+          },
         },
         {
           label: 'Post score', disabled: () => !(w && isWon(w) && !w.submitted),
@@ -322,7 +329,7 @@ export function leaderboardPage(app: App, lb: Leaderboard, at = 0): Page {
         '─── ──────────────── ───── ─────  ───────',
         ...(rows.length ? rows : ['No scores yet. Be the first.']),
         '',
-        `Page ${at + 1} of ${pages}. Fewest moves wins, then hints, then time.`,
+        `Page ${at + 1} of ${pages}. Fewest moves wins, then hints, then who posted first.`,
       ];
     },
     items: () => [

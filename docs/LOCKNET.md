@@ -21,7 +21,7 @@ It is a Cloudflare Worker (the API) with a D1 database (SQLite), in `server/`. T
 | `server/src/` | The Worker: `app.ts` (routes), `accounts.ts`, `save.ts`, `ledger.ts` (the purchase ledger), `purchases.ts`, `stripe.ts`, `apple.ts`, `google.ts`, `challenge.ts`, `replay.ts` |
 | `server/migrations/` | The database schema (`wrangler d1 migrations`) |
 | `server/wrangler.toml` | Worker configuration. **Placeholders only**: no real ids or secrets |
-| `server/tests/` | 147 tests, run in the real Workers runtime against a real local D1 |
+| `server/tests/` | 158 tests, run in the real Workers runtime against a real local D1 |
 | `src/locknet/` | The game's client: `api.ts`, `session.ts`, `sync.ts`, `weekly.ts` |
 | `src/ui/locknetPages.ts` | User > LOCKNET, the weekly challenge and the leaderboard |
 
@@ -57,13 +57,19 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId}` 
 
 - **The product ids are the same on all three** and never change after release (`src/store.ts`, `server/src/catalog.ts`).
 - **Idempotent.** A transaction is recorded once (`platform` + transaction id is unique). Replaying a receipt grants nothing new:
-  a consumable's tokens are handed out by the first `verify` only (the reply to a replay says `tokens: 0`). A subscription is one row
+  a consumable's tokens are handed out by the first `verify` only (the reply to a replay says `tokens: 0`). If that reply may have been lost, send a
+  `claimId` (any 8 to 64 letters, digits, `_` or `-` the game makes up) with the check: asking again with **the same claimId** repeats the tokens, nobody else gets them. A subscription is one row
   whose expiry moves on; Apple and Stripe renewals extend it, an older receipt never shortens it.
 - **Verified without an account.** The reply is the same; the game keeps the purchase on the device.
 - **Attaching to an account needs the login.** A purchase joins an account only when the call carries that account's
   `Authorization: Bearer` token. `accountId` in the body is *checked* against the login (403 `account_mismatch` if they differ), never trusted on its
   own, because an id by itself is not a credential. Without a login the purchase is still verified and returned, with `attached: false`; verifying
-  the same receipt again while logged in attaches it. A purchase belongs to one account for good (409 `receipt_claimed` for another).
+  the same receipt again while logged in attaches it. A purchase belongs to one account (409 `receipt_claimed` for another) until that account is deleted: it is then cut loose, and whoever holds the receipt can claim it again, for example on a new account.
+- **Refunds and revocations.** Apple `REFUND`/`REVOKE` (also when the notice arrives *before* the player's own check: it is remembered, so the old receipt is refused afterwards),
+  Google voided purchases, Stripe `charge.refunded` (full refunds) and `charge.dispute.created`, and the end of a subscription all mark the purchase revoked. A revoked purchase stays
+  revoked (the updates are written so two requests at once cannot undo it). `GET /v1/entitlements` lists what was refunded in `revoked`.
+- **Google purchases are acknowledged (or consumed) only after they are recorded.** If Google cannot be told, the purchase is still granted and the daily job tries again (Google refunds
+  an unacknowledged purchase after 3 days).
 - **Entitlements come only from the purchases table.** `owned`, `member` and paid `tokens` in an uploaded profile are stripped on save, and
   the client never applies them from a downloaded one.
 - `GET /v1/entitlements` `tokens` is the **total bought** with the account. The server cannot see hint tokens being spent (see Open decisions).
@@ -81,8 +87,11 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId}` 
   moves and hints, is refused (422).
 - The quiz shortcut of the engine (which answers every question) is not available to a transcript: `#id` works only for picture puzzles, and
   only where the engine's own conditions let them be solved.
-- **Ranking:** fewest moves, then fewest hints, then shortest time. Moves and hints are verified by the replay. **Time is the player's own
-  clock and cannot be verified**; it is only bounds-checked (at least 200 ms per move, at most 7 days), so it is the last tie-breaker.
+- **Ranking:** fewest moves, then fewest hints, then **whoever posted that score first** (the server's clock). Moves and hints are verified by the replay.
+  **The time the player reports is their own clock and cannot be verified**: it is bounds-checked (at least 200 ms a move, at most 7 days) and shown on the
+  board, but never used to rank, because nothing could stop an invented time winning a tie. A faster time with the same moves and hints does not replace a score.
+- Picture puzzles (`#slide`, `#wires`) cost no moves in the engine, so skipping one in a transcript gains nothing in the verified ranking. The server cannot see the player solve it.
+- A run is replayed from at most 1500 commands of at most 120 characters (the request limit is 200 KB). The game stops recording at that point and says the run is too long to post.
 - One best score per account per week. Old weeks are kept for 8 weeks.
 - Hints cost no tokens in the weekly challenge (the replay has no hint gate).
 
@@ -119,7 +128,7 @@ npx wrangler d1 create locknet            # prints the database_id
 | Name | Meaning |
 |---|---|
 | `ALLOWED_ORIGINS` | Browser origins that may call the API (CORS) and that Stripe may send players back to, comma separated. Your web build's origin, plus `capacitor://localhost` (iOS) and `https://localhost` (Android) |
-| `ACCEPT_TEST_PURCHASES` | `"true"` accepts sandbox and test purchases. Set **`"false"` on the live service**, or free test purchases would grant real things. Apple's App Review uses sandbox purchases: switch it on for the review, then off |
+| `ACCEPT_TEST_PURCHASES` | `"true"` accepts sandbox and test purchases. The checked-in default is **`"false"`**: with real provider credentials, free test purchases would grant real things. `.dev.vars` turns it on for local work. Apple's App Review uses sandbox purchases: switch it on for the review, then off |
 | `APPLE_BUNDLE_ID` | The iOS app's bundle id |
 | `APPLE_ROOT_CA_G3_BASE64` | The Apple Root CA - G3 certificate: download `AppleRootCA-G3.cer` from <https://www.apple.com/certificateauthority/> and base64-encode the file (`base64 -w0 AppleRootCA-G3.cer`). Check its fingerprint against Apple's page. Apple calls fail with 503 until this is set |
 | `GOOGLE_PACKAGE_NAME` | The Android app's package name |
@@ -130,7 +139,7 @@ npx wrangler d1 create locknet            # prints the database_id
 
 | Name | Where it comes from |
 |---|---|
-| `STRIPE_SECRET_KEY` | Stripe dashboard > Developers > API keys. Use a restricted key with write access to Checkout Sessions and read access to Subscriptions |
+| `STRIPE_SECRET_KEY` | Stripe dashboard > Developers > API keys. Use a restricted key with write access to Checkout Sessions and read access to Subscriptions, PaymentIntents and Charges |
 | `STRIPE_WEBHOOK_SECRET` | Stripe dashboard > Webhooks > your endpoint > Signing secret (`whsec_...`) |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | The whole key file of a service account, as one string |
 | `GOOGLE_RTDN_SECRET` | A long random string you make up (`openssl rand -hex 32`); it goes in the Pub/Sub push URL |
@@ -141,7 +150,7 @@ For local work copy `server/.dev.vars.example` to `server/.dev.vars` (git ignore
 
 1. In the Stripe dashboard make one **product and price** per sellable product id: one-off prices for disks, packs, cosmetics and hint packs; recurring prices (monthly, yearly) for `locknet_monthly` and `locknet_yearly`. Put the price ids in `STRIPE_PRICES`.
 2. Add a **webhook endpoint** `https://<your domain>/v1/stripe/webhook` for the events `checkout.session.completed`,
-   `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.updated` and `customer.subscription.deleted`.
+   `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created`.
 3. Flow: the game calls `/v1/stripe/checkout`, sends the player to `url`, Stripe sends them back to `returnUrl?locknet_session=cs_...`, and the game
    calls `/v1/purchases/verify` with that session id. The webhook records the same purchase, so an account gets what it paid for even if the player
    never comes back. Whichever arrives first, the other finds it already recorded.
@@ -229,7 +238,8 @@ independent controllers; the deletion route; a contact address. There is **no pa
 - **No password reset.** A lost password is a lost account. An optional recovery code shown at sign-up would be the BBS-style fix.
 - **Hint tokens do not roam.** The server counts tokens bought, not tokens spent, so unspent paid tokens do not move to a new device with the cloud save (they
   are an entitlement, so they are never in the save). A `POST /v1/tokens/spend` call would make the account the source of truth.
-- **Ranking** is moves, then hints, then time. Time cannot be verified. Ranking by moves alone would be fully verifiable.
+- **Ranking** is moves, then hints, then first to post. A real speed-run board would need a time the server can trust (it cannot see the player's clock). Ranking by reported time instead is a one-line change in `server/src/challenge.ts`, at the price of an unverifiable tie-breaker.
 - **Inactive accounts** are never deleted. Decide a retention rule (for example 24 months without login) and add it to the daily cleanup.
-- **Refunds on Stripe one-off payments** (`charge.refunded`) are not handled; subscription cancellation is.
 - **Apple grace periods** are not applied: access ends at the expiry date Apple reports.
+- **Refunds on a device.** LOCKNET lists refunded products in `GET /v1/entitlements` (`revoked`), and the game removes them when it syncs. A device that never syncs keeps them, and a refunded *membership* runs out on the device's own end date. Apple and Google also take refunded purchases off the store account.
+- **The purchase screens are not connected yet.** The shop (`src/ui/storePages.ts`, `src/billing.ts`) is another piece of work: it must call `/v1/stripe/checkout` and `/v1/purchases/verify` with the login token (and a `claimId` for hint packs), for LOCKNET purchases to exist at all. The service side is done and tested.

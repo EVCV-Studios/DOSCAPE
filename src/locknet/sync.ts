@@ -42,9 +42,14 @@ export const stamp = (ms: number): string => `${new Date(ms).toISOString().slice
 
 /**
  * Put what the account owns (from LOCKNET's purchase records) into the profile: disks and packs
- * are added, a longer membership replaces a shorter one. Never adds hint tokens or takes anything
- * away. Returns the product ids that were new.
+ * are added, a longer membership replaces a shorter one, and what LOCKNET lists as refunded is taken
+ * back out. It never adds hint tokens, and it removes only what the account itself bought and had
+ * refunded: nothing else on this device is touched. Returns the product ids that were added and removed.
  */
-export function applyEntitlements(profile: Profile, ent: Entitlements, now = Date.now()): string[] {
-  return applyRestore(profile, { owned: ent.owned, member: ent.member }, now);
+export function applyEntitlements(profile: Profile, ent: Entitlements, now = Date.now()): { added: string[]; removed: string[] } {
+  const added = applyRestore(profile, { owned: ent.owned, member: ent.member }, now);
+  const refunded = new Set(ent.revoked ?? []);
+  const removed = profile.owned.filter((id) => refunded.has(id) && !ent.owned.includes(id));
+  if (removed.length) profile.owned = profile.owned.filter((id) => !removed.includes(id));
+  return { added, removed };
 }

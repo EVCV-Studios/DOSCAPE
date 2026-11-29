@@ -34,6 +34,8 @@ export interface Entitlements {
   member: { plan: 'monthly' | 'yearly'; until: number } | null;
   /** Total hint tokens bought with this account (the service does not see them being spent). */
   tokens: number;
+  /** Products this account bought and had refunded (and does not own through another purchase). */
+  revoked: string[];
 }
 
 export interface Challenge { week: string; chapter: number; seed: number; startsAt: number; endsAt: number }
@@ -125,18 +127,19 @@ export function createClient(opts: ClientOptions): LocknetClient {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const token = auth ? opts.token?.() : null;
     if (token) headers.Authorization = `Bearer ${token}`;
+    // One time limit for the whole exchange, the body included: a server that answers its headers and then stalls must not hang the menu.
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), timeoutMs);
     let res: Response;
+    let data: Record<string, unknown> | null = null;
     try {
       res = await doFetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal });
+      try { data = (await res.json()) as Record<string, unknown>; } catch (e) { if ((e as Error)?.name === 'AbortError') throw e; /* no body */ }
     } catch (e) {
       throw new LocknetError(0, (e as Error)?.name === 'AbortError' ? 'timeout' : 'offline');
     } finally {
       clearTimeout(timer);
     }
-    let data: Record<string, unknown> | null = null;
-    try { data = (await res.json()) as Record<string, unknown>; } catch { /* no body */ }
     if (res.status === 409 && data?.error === 'conflict') throw new ConflictError((data.save as CloudSave | null) ?? null);
     if (!res.ok || !data || data.ok !== true) {
       throw new LocknetError(res.status, typeof data?.error === 'string' ? data.error : 'bad_response', data ?? undefined);

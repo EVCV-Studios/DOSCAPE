@@ -583,8 +583,8 @@ async function runGame(text: string) {
   // The daily disk is the free daily puzzle: its hints never cost a token.
   // (and in the weekly challenge, whose replay on LOCKNET has no token gate)
   const gate = run.chapter === DAILY_CHAPTER || weekly ? undefined : hintGate(profile, Date.now(), saveProfile);
-  if (weekly) noteCommand(weekly, cmd);
-  const lines = step(run, cmd, Date.now(), { hintGate: gate });
+  const sent = weekly ? noteCommand(weekly, cmd) : cmd; // the weekly challenge records exactly what the engine is given
+  const lines = step(run, sent, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
   if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();

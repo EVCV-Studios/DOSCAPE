@@ -26,6 +26,8 @@ export interface WeeklySave {
   transcript: string[];
   /** The score is on LOCKNET. */
   submitted: boolean;
+  /** The run went on past what LOCKNET will replay (see MAX_TRANSCRIPT): it can no longer be posted. */
+  overflow?: boolean;
   result?: ScoreResult;
 }
 
@@ -42,17 +44,26 @@ export function weeklyFor(c: Challenge, saved: WeeklySave | null, now = Date.now
   return same && !isWon(saved) ? saved : newWeekly(c, now);
 }
 
-/** The service refuses a transcript entry longer than this (nothing in the game needs more). */
+/** The service replays at most this many commands, of at most this many characters each. Same numbers as server/src/replay.ts. */
+export const MAX_TRANSCRIPT = 1500;
 export const MAX_COMMAND_CHARS = 120;
 
-/** Call with every command passed to the engine. */
-export const noteCommand = (w: WeeklySave, cmd: string): void => { w.transcript.push(cmd.slice(0, MAX_COMMAND_CHARS)); };
+/**
+ * Call with every command about to be passed to the engine, and give the engine what it returns: the command cut to
+ * the length LOCKNET will replay, so what is played and what is recorded are the same. A run longer than the service
+ * replays is marked (overflow) and can no longer be posted.
+ */
+export function noteCommand(w: WeeklySave, cmd: string): string {
+  const sent = cmd.slice(0, MAX_COMMAND_CHARS);
+  if (w.transcript.length >= MAX_TRANSCRIPT) w.overflow = true; else w.transcript.push(sent);
+  return sent;
+}
 /** Call when a picture puzzle is finished on screen, before solvePuzzle. */
 export const notePuzzle = (w: WeeklySave, id: string): void => { w.transcript.push(`#${id}`); };
 
 /** What to send for a finished run (null if it is not finished). */
 export function scoreUpload(w: WeeklySave): ScoreUpload | null {
-  if (!isWon(w)) return null;
+  if (!isWon(w) || w.overflow) return null;
   const real = Math.max(0, w.run.finishedAt - w.run.startedAt);
   return {
     week: w.week, moves: w.run.moves, hints: w.run.hints,
@@ -76,6 +87,7 @@ export function tidyWinLines(lines: Line[]): void {
 
 /** Send the finished run to LOCKNET. Returns the lines to show. Never throws. */
 export async function submitWeekly(client: LocknetClient | null, w: WeeklySave): Promise<Line[]> {
+  if (isWon(w) && w.overflow) return [sys(`THIS RUN IS TOO LONG TO POST (OVER ${MAX_TRANSCRIPT} COMMANDS).`), dim('Start it again for a shorter run.')];
   const body = scoreUpload(w);
   if (!body) return [];
   if (!client) return [sys('LOCKNET IS NOT AVAILABLE IN THIS BUILD.')];

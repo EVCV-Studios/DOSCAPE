@@ -118,6 +118,15 @@ describe('the API client', () => {
     expect(odd).toBeInstanceOf(LocknetError);
   });
 
+  it('keeps its time limit running while the body is read: a server that stalls after its headers does not hang the menu', async () => {
+    const stalled: typeof fetch = (_input, init) => Promise.resolve({
+      status: 200, ok: true,
+      json: () => new Promise((_, reject) => init!.signal!.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))),
+    } as unknown as Response);
+    const api = createClient({ base: BASE, fetch: stalled, timeoutMs: 20 });
+    expect(await api.getChallenge().catch((x) => x)).toMatchObject({ status: 0, code: 'timeout' });
+  });
+
   it('has a line in the game\'s voice for every code the service can send', () => {
     const lines = ['offline', 'timeout', 'handle_taken', 'bad_handle', 'handle_not_allowed', 'bad_password', 'bad_credentials', 'rate_limited', 'unauthorized', 'too_large', 'wrong_week', 'not_a_win', 'implausible_time', 'something_new']
       .map((code) => explain(new LocknetError(code === 'offline' ? 0 : 400, code)));
@@ -195,21 +204,34 @@ describe('cloud save helpers', () => {
     expect(stamp(Date.UTC(2026, 10, 30, 14, 5))).toBe('2026-11-30 14:05 UTC');
   });
 
-  it('restoring from LOCKNET adds disks and a longer membership, and never takes anything away or adds tokens', () => {
+  it('restoring from LOCKNET adds disks and a longer membership, and never adds tokens', () => {
     const p = newProfile(1);
     p.owned = ['theme_paper'];
     p.tokens.paid = 3;
     const now = 1_000_000;
-    const added = applyEntitlements(p, { owned: ['disk02', 'theme_paper'], member: { plan: 'yearly', until: now + 1000 }, tokens: 500 }, now);
+    const { added, removed } = applyEntitlements(p, { owned: ['disk02', 'theme_paper'], member: { plan: 'yearly', until: now + 1000 }, tokens: 500, revoked: [] }, now);
     expect(added.sort()).toEqual(['disk02', 'locknet_yearly']);
+    expect(removed).toEqual([]);
     expect(p.owned.sort()).toEqual(['disk02', 'theme_paper']);
     expect(p.member).toEqual({ plan: 'yearly', until: now + 1000 });
     expect(p.tokens.paid).toBe(3);
     // A shorter membership does not replace a longer one, and an empty answer removes nothing.
-    applyEntitlements(p, { owned: [], member: { plan: 'monthly', until: now + 10 }, tokens: 0 }, now);
+    applyEntitlements(p, { owned: [], member: { plan: 'monthly', until: now + 10 }, tokens: 0, revoked: [] }, now);
     expect(p.member!.until).toBe(now + 1000);
-    applyEntitlements(p, { owned: [], member: null, tokens: 0 }, now);
+    applyEntitlements(p, { owned: [], member: null, tokens: 0, revoked: [] }, now);
     expect(p.owned).toHaveLength(2);
+  });
+
+  it('takes back what the account bought and had refunded, and nothing else on the device', () => {
+    const p = newProfile(1);
+    p.owned = ['disk02', 'disk03', 'theme_plasma', 'pack01'];
+    // disk02 and disk03 were refunded (the Box Set); disk03 was also bought on its own, so the account still owns it.
+    const { added, removed } = applyEntitlements(p, { owned: ['disk03'], member: null, tokens: 0, revoked: ['disk02', 'disk03', 'boxset'] }, 1);
+    expect(added).toEqual([]);
+    expect(removed).toEqual(['disk02']);
+    expect(p.owned.sort()).toEqual(['disk03', 'pack01', 'theme_plasma']); // pack01 and the theme were never the account's: untouched
+    // An older service that does not send the list changes nothing.
+    expect(applyEntitlements(p, { owned: [], member: null, tokens: 0 } as never, 1).removed).toEqual([]);
   });
 });
 
@@ -258,11 +280,37 @@ describe('the weekly challenge run', () => {
     });
   }
 
-  it('sends nothing for a run that is not finished, and keeps an over-long command within the limit', () => {
+  it('sends nothing for a run that is not finished', () => {
     const w = newWeekly(WEEK1, 5);
-    noteCommand(w, 'x'.repeat(500));
-    expect(w.transcript[0]).toHaveLength(120);
+    noteCommand(w, 'look');
     expect(scoreUpload(w)).toBeNull();
+  });
+
+  it('records exactly what the engine is given: an over-long command is cut before it is played, so the replay agrees', () => {
+    const w = newWeekly(WEEK1, 5);
+    const long = 'say ' + 'x'.repeat(500);
+    const sent = noteCommand(w, long);
+    expect(sent).toHaveLength(120);
+    expect(w.transcript).toEqual([sent]);
+    step(w.run, sent, 6);
+    const replayed = replayTranscript(1, WEEK1.seed, w.transcript)!;
+    expect(replayed.moves).toBe(w.run.moves); // the same game on both sides
+  });
+
+  it('stops recording at the 1500 commands LOCKNET replays, and then the run cannot be posted (and says so)', async () => {
+    const w = playWeekly(WEEK1);
+    expect(scoreUpload(w)).not.toBeNull();
+    const full = newWeekly(WEEK1, 5);
+    for (let i = 0; i < 1500; i++) noteCommand(full, 'look');
+    expect(full.transcript).toHaveLength(1500);
+    expect(full.overflow).toBeUndefined();
+    noteCommand(full, 'look');
+    expect(full.transcript).toHaveLength(1500);
+    expect(full.overflow).toBe(true);
+    full.run.mode = 'won';
+    expect(scoreUpload(full)).toBeNull();
+    const lines = await submitWeekly(null, full);
+    expect(lines[0].text).toBe('THIS RUN IS TOO LONG TO POST (OVER 1500 COMMANDS).');
   });
 
   it('resumes an unfinished run of the same challenge, and starts fresh for anything else', () => {
