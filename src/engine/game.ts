@@ -70,6 +70,7 @@ export function repairRun(s: State, ch: Chapter | undefined = chapterOf(s)): voi
   if (!plain(s.flags)) s.flags = {};
   if (!plain(s.hintLevel)) s.hintLevel = {};
   if (!Array.isArray(s.inv)) s.inv = [];
+  if (s.boards !== undefined && !plain(s.boards)) delete s.boards;
   if (s.seed !== undefined && !Number.isInteger(s.seed)) delete s.seed; // a damaged seed: back to the classic layout
   if (ch && !Object.hasOwn(ch.rooms, s.room)) s.room = ch.start.room;
 }

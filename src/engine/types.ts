@@ -38,6 +38,11 @@ export interface State {
    * (and classic runs started without one) have none: that is layout A, exactly as before.
    */
   seed?: number;
+  /**
+   * Visual puzzles part-done (sliding tile order, wire turns), by puzzle id, so stepping away,
+   * a reload or resuming a daily keeps the board. Cleared when the puzzle is solved.
+   */
+  boards?: Record<string, number[]>;
 }
 
 /** Collects the lines a command prints. */

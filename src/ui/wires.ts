@@ -37,6 +37,10 @@ interface Opts {
   sound(kind: 'key' | 'enter' | 'title'): void;
   /** A seeded random source, so a run with a seed always scrambles the same way. Default: Math.random. */
   rnd?: () => number;
+  /** The board as saved in the run, if the puzzle was left part-done (used when it looks valid). */
+  start?: number[];
+  /** Called after every move with the board, so the run can save it. */
+  onChange?(board: number[]): void;
 }
 
 let saved: number[] | null = null;
@@ -47,7 +51,9 @@ export function openWires(root: HTMLElement, cfg: WiresCfg, opts: Opts) {
   const wg = wireGrid(cfg);
   if (savedFor !== cfg) saved = null;
   savedFor = cfg;
-  const rots = saved ?? scrambled(wg, opts.rnd);
+  const ok = (r?: number[]): r is number[] =>
+    Array.isArray(r) && r.length === wg.types.length && r.every((v) => Number.isInteger(v) && v >= 0 && v <= 3) && !wireLive(wg, r).solved;
+  const rots = ok(opts.start) ? [...opts.start] : saved ?? scrambled(wg, opts.rnd);
   let turns = 0;
   let cursor = 0;
   root.replaceChildren();
@@ -119,6 +125,7 @@ export function openWires(root: HTMLElement, cfg: WiresCfg, opts: Opts) {
   const turn = (i: number) => {
     rots[i] = (rots[i] + 1) & 3;
     turns++;
+    opts.onChange?.([...rots]);
     opts.sound('key');
     render();
     if (wireLive(wg, rots).solved) finish();

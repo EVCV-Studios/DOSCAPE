@@ -172,6 +172,12 @@ function openPuzzle(id: PuzzleId) {
   const opts = {
     sound: (k: 'key' | 'enter' | 'title') => snd(k),
     rnd: run?.seed ? rngFor(run.seed, id).next : undefined, // a seeded run scrambles the same way every time
+    start: run?.boards?.[id],
+    onChange: (b: number[]) => {
+      if (!run) return;
+      run.boards = { ...run.boards, [id]: b };
+      saveRun();
+    },
     onClose: () => {
       puzzleOpen = false;
       void print([{ text: `You step back from the ${cfg.step_back}.`, kind: 'dim' }]).then(focus);
@@ -180,6 +186,7 @@ function openPuzzle(id: PuzzleId) {
       puzzleOpen = false;
       if (!run) return;
       const was: string = run.mode;
+      if (run.boards) { delete run.boards[id]; if (!Object.keys(run.boards).length) delete run.boards; }
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
       if (finishTurn(profile, run, was, lines)) saveProfile();
@@ -606,8 +613,11 @@ const app: App = {
   eraseAll() {
     removeItem(RUN_KEY);
     removeItem(PROFILE_KEY);
+    removeItem(DAILY_KEY); // (the purchase ledger is kept, so Restore purchases still works)
     profile = newProfile();
     run = null;
+    stash = null;
+    savedDaily = null;
     applySettings();
     menu.close();
     menu.open(mainPage(app));
