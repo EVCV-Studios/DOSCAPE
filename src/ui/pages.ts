@@ -8,16 +8,26 @@ import {
   isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
   type Profile,
 } from '../profile';
-import { storePage } from './storePages';
+
+import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
+import { streakLine } from '../daily';
+import { storePage, badgeLines } from './storePages';
+import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
+import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
+import type { Billing } from '../billing';
 import { BRAND as B } from '../brand';
 
 export interface App {
   menu: Menu;
   profile: Profile;
+  billing: Billing;
   run(): State | null;
   device: boolean;
   continueGame(): void;
-  startChapter(n: number): void;
+  /** Start chapter n in a random layout, or in the classic layout A (`classic`). */
+  startChapter(n: number, classic?: boolean): void;
+  /** Start a daily disk, today's unless a day is given (the story run is put aside and comes back with the menu). */
+  startDaily(day?: number): void;
   toDos(): void;
   saveProfile(): void;
   applySettings(): void;
@@ -68,7 +78,7 @@ export function mainPage(app: App): Page {
   return {
     title: 'MAIN MENU',
     back: () => {},
-    body: () => [`Logged in as ${app.profile.name}.`],
+    body: () => [`Logged in as ${app.profile.name}.`, streakLine(app.profile, Date.now()), ...badgeLines(app.profile)],
     items: () => [
       {
         label: 'Continue', disabled: () => !canContinue(app), act: () => app.continueGame(),
@@ -80,10 +90,11 @@ export function mainPage(app: App): Page {
         act: () => {
           const s = app.run();
           if (s && s.mode !== 'won') {
-            app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => app.startChapter(1)));
-          } else app.startChapter(1);
+            app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => chooseRun(app, 1)));
+          } else chooseRun(app, 1);
         },
       },
+      { label: 'Daily disk', act: () => app.menu.open(dailyPage(app)), info: () => `A free puzzle every day. ${streakLine(app.profile, Date.now())}.` },
       { label: 'Chapters', act: () => app.menu.open(chaptersPage(app)), info: () => `${chaptersDone(app.profile)} of ${LAST_CHAPTER} escaped. Replay any chapter you have finished.` },
       { label: 'Mail order', act: () => app.menu.open(storePage(app)), info: () => `More story disks and ${B.gui} games from ${B.company}.` },
       { label: 'Progress', act: () => app.menu.open(progressPage(app)), info: () => 'Best times, ranks and secrets found.' },
@@ -116,8 +127,8 @@ function chaptersPage(app: App): Page {
             if (busy) {
               app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
                 `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
-              ], () => app.startChapter(c.n)));
-            } else app.startChapter(c.n);
+              ], () => chooseRun(app, c.n)));
+            } else chooseRun(app, c.n);
           },
         };
       }),
@@ -140,6 +151,7 @@ function progressPage(app: App): Page {
         else if (!r?.done) lines.push(`${c.n}   ${r?.plays ? 'not escaped yet' : 'not played'}`);
         else lines.push(`${c.n}   ${fmtTime(r.bestTimeMs).padEnd(7)}  ${String(r.bestMoves).padStart(5)}  ${String(r.fewestHints).padStart(5)}  ${r.bestRank}`);
       }
+      for (const c of CHAPTER_META) { const seen = layoutsSeen(app, c.n); if (seen && p.chapters[c.n]?.done) lines.push(`Chapter ${c.n}: ${seen}`); }
       const found = p.secrets.filter((s) => (SECRETS as readonly string[]).includes(s)).length;
       lines.push('', `Chapters escaped .. ${chaptersDone(p)} of ${LAST_CHAPTER}`);
       lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
@@ -166,9 +178,13 @@ function settingsPage(app: App): Page {
       cycle: (d) => { st().speed = cycleIn(SPEEDS, st().speed, d); changed(); },
     },
     {
-      label: 'Phosphor', value: () => st().phosphor.toUpperCase(),
-      info: () => 'The colour of your monitor: green, amber or white.',
-      cycle: (d) => { st().phosphor = cycleIn(PHOSPHORS, st().phosphor, d); changed(); },
+      label: 'Phosphor', value: () => themeName(effectivePhosphor(app.profile)),
+      info: () => 'The colour of your monitor. ←→ pick green, amber, white or any you own. ENTER shows them all, with the premium ones.',
+      act: () => app.menu.open(screenPage(app, changed)),
+      cycle: (d) => {
+        const mine = ALL_PHOSPHORS.filter((t) => hasTheme(app.profile, t));
+        st().phosphor = cycleIn(mine, effectivePhosphor(app.profile), d); changed();
+      },
     },
     {
       label: 'Start-up', value: () => (st().startup ? 'SHOW' : 'SKIP'),
@@ -193,6 +209,7 @@ function settingsPage(app: App): Page {
         info: () => 'A tiny vibration when you press a key.',
         cycle: () => { st().vibrate = !st().vibrate; changed(); },
       } satisfies Item] : []),
+      ...cosmeticItems(app, changed),
       back(app),
     ],
   };
@@ -316,6 +333,7 @@ function aboutPage(app: App): Page {
       'Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0.',
       '',
       'This machine has more on its hard drive than you might think.',
+      ...(isSupporter(app.profile) ? ['', `SUPPORTERS: ${app.profile.name}. Thank you for backing ${B.game}.`] : []),
     ],
     items: () => [back(app)],
   };

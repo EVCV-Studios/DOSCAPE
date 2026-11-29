@@ -3,6 +3,7 @@ import { parse as parseYaml } from 'yaml';
 import { BRAND } from './src/brand.ts';
 import { validateChapter, formatIssues } from './src/engine/validate.ts';
 import { LIMITS } from './src/engine/limits.ts';
+import { stripSolutions } from './src/engine/variants.ts';
 
 /** Fills %BRAND_...% in index.html with the names from src/brand.ts. */
 function brandHtml(): Plugin {
@@ -43,7 +44,7 @@ function chapterYaml(): Plugin {
       }
       const issues = validateChapter(data, name);
       if (issues.length) this.error(`Chapter file has ${issues.length} problem${issues.length === 1 ? '' : 's'}:\n${formatIssues(issues)}`);
-      if (release) delete (data as { solution?: unknown }).solution;
+      if (release) stripSolutions(data as Record<string, unknown>);
       return { code: `export default ${JSON.stringify(data)};`, map: null };
     },
   };

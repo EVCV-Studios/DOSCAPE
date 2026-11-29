@@ -55,6 +55,8 @@ export const LIMITS = {
   intro: 50,
   startInv: 100,
   startFlags: 500,
+  /** Named values in one chapter layout (`variants:`). */
+  variantValues: 100,
   solution: 5000,
   /** Digits in a code. */
   code: 12,

@@ -13,21 +13,32 @@
 //   logoff: LOGGED OFF.
 //   correct: "> CORRECT."
 //   denied: "> ACCESS DENIED. TRY AGAIN."
+//   shuffle: true                   optional: in a run with a seed the questions come in a different order
+//                                   (a question starting "Q1/3" is renumbered to match)
 //   done: [actions]                 after the last answer. The game is back in normal play by then;
 //                                   set your flag here (or `mode: won` to end the chapter)
 
 import { isStr, isList, isObj, strings, cap, type Kind, type Check } from './kind.ts';
 import { LIMITS } from '../limits.ts';
 import type { Action, Ctx } from '../types';
+import { rngFor } from '../rng.ts';
 
 export interface QuizCfg {
   status: string; prompt: string; start: Action[];
   questions: { q: string; a: string[] }[];
   quit: string[]; logoff: string; correct: string; denied: string; done: Action[];
+  shuffle?: boolean;
+}
+
+/** The questions in the order this run asks them: as written, unless `shuffle` is on and the run has a seed. */
+export function questionsFor(cfg: QuizCfg, seed: number | undefined): QuizCfg['questions'] {
+  if (!cfg.shuffle || !seed) return cfg.questions;
+  const total = cfg.questions.length;
+  return rngFor(seed, 'quiz').shuffle(cfg.questions).map((q, i) => ({ ...q, q: q.q.replace(/^Q\d+\/\d+/, `Q${i + 1}/${total}`) }));
 }
 
 export const quiz: Kind = {
-  keys: ['status', 'prompt', 'start', 'questions', 'quit', 'logoff', 'correct', 'denied', 'done'],
+  keys: ['status', 'prompt', 'start', 'questions', 'quit', 'logoff', 'correct', 'denied', 'done', 'shuffle'],
   actionKeys: ['start', 'done'],
   condKeys: [],
   check(cfg, path, c: Check) {
@@ -50,12 +61,13 @@ export const quiz: Kind = {
     c.text(cfg.correct, `${path}.correct`);
     c.text(cfg.denied, `${path}.denied`);
     c.actions(cfg.done, `${path}.done`);
+    if (cfg.shuffle !== undefined && cfg.shuffle !== true && cfg.shuffle !== false) c.error(`${path}.shuffle`, 'must be true or false');
   },
   act(ctx: Ctx, _id: string, cfg: QuizCfg) {
     ctx.s.mode = 'quiz';
     ctx.s.quizIndex = 0;
     ctx.run(cfg.start);
-    ctx.out.sys(cfg.questions[0].q);
+    ctx.out.sys(questionsFor(cfg, ctx.s.seed)[0].q);
   },
   reset(ctx: Ctx) { ctx.s.quizIndex = 0; },
 };
@@ -69,19 +81,20 @@ export function quizInput(ctx: Ctx, cfg: QuizCfg) {
     out.sys(cfg.logoff);
     return;
   }
-  const q = cfg.questions[s.quizIndex];
+  const questions = questionsFor(cfg, s.seed);
+  const q = questions[s.quizIndex];
   if (!q) { s.mode = 'play'; return; }
   if (cmd.verb === 'hint') { ctx.hint(); out.sys(q.q); return; }
   const ans = text.replace(/[^a-z0-9 ]/g, '').trim();
   if (q.a.includes(ans) || q.a.some((a) => ans.split(' ').includes(a))) {
     out.sys(cfg.correct);
     s.quizIndex++;
-    if (s.quizIndex >= cfg.questions.length) {
+    if (s.quizIndex >= questions.length) {
       // The quiz itself hands the game back to normal play, so it can never be left stuck in quiz mode.
       // (`done` may then change the mode again, e.g. to end the chapter.)
       s.mode = 'play';
       ctx.run(cfg.done);
-    } else out.sys(cfg.questions[s.quizIndex].q);
+    } else out.sys(questions[s.quizIndex].q);
   } else {
     out.alert(cfg.denied);
   }

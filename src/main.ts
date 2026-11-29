@@ -1,10 +1,12 @@
 import './style.css';
 import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, LAST_CHAPTER } from './engine/chapters';
+import { startChapter, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
+import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep } from './sound';
 import * as drives from './drives';
 import { postSteps } from './ui/post';
+import { skinSteps } from './ui/bootSkins';
 import { setupMain } from './ui/setup';
 import { openSlide } from './ui/slide';
 import { openWires } from './ui/wires';
@@ -16,7 +18,10 @@ import { diskOf } from './store';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
-import { noteWin } from './session';
+import { finishTurn } from './session';
+import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
+import { PreviewBilling, type Ledger, type Receipt } from './billing';
+import { effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
@@ -26,6 +31,8 @@ type Mode = 'boot' | 'menu' | 'game' | 'dos' | 'panes';
 // Never rename these keys: players would lose their saves.
 const RUN_KEY = 'lockdown.save.v1';
 const PROFILE_KEY = 'lockdown.profile.v1';
+/** A daily disk in progress, kept apart from the story save so a reload can resume it. */
+const DAILY_KEY = 'doscape.daily.v1';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = $('screen');
@@ -44,6 +51,10 @@ const device = matchMedia('(pointer: coarse)').matches || new URLSearchParams(lo
 
 let mode: Mode = 'boot';
 let run: State | null = null;
+/** The story run, set aside while the daily disk is played (it comes back when the menu does). */
+let stash: State | null = null;
+/** An unfinished daily disk (today's or one from the archive), resumed when that day is played again. */
+let savedDaily: State | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
 let busy = false;
@@ -55,6 +66,11 @@ let setQuick: (q: QuickSet) => void = () => {};
 
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
+  if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
+    if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
+    else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
+    return;
+  }
   if (run) setItem(RUN_KEY, JSON.stringify(run));
   else removeItem(RUN_KEY);
 }
@@ -71,17 +87,22 @@ async function load() {
       run = s;
     }
   } catch { run = null; }
+  try {
+    const d = JSON.parse((await getItem(DAILY_KEY)) ?? 'null') as State | null;
+    savedDaily = d && d.v === 1 && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
+  } catch { savedDaily = null; }
 }
 
 // ── Look and sound ──────────────────────────────────────────────────────
 function applySettings() {
   const st = profile.settings;
-  document.documentElement.dataset.phosphor = st.phosphor;
+  document.documentElement.dataset.phosphor = effectivePhosphor(profile);
+  document.body.classList.toggle('crtfx', effectiveCrt(profile));
   document.body.classList.toggle('noscan', !st.scanlines);
   if (run) run.sound = st.sound;
   if (!st.sound) drives.quiet(0.3);
 }
-const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k); };
+const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
 
 // ── Screen output ───────────────────────────────────────────────────────
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -150,6 +171,13 @@ function openPuzzle(id: PuzzleId) {
   puzzleOpen = true;
   const opts = {
     sound: (k: 'key' | 'enter' | 'title') => snd(k),
+    rnd: run?.seed ? rngFor(run.seed, id).next : undefined, // a seeded run scrambles the same way every time
+    start: run?.boards?.[id],
+    onChange: (b: number[]) => {
+      if (!run) return;
+      run.boards = { ...run.boards, [id]: b };
+      saveRun();
+    },
     onClose: () => {
       puzzleOpen = false;
       void print([{ text: `You step back from the ${cfg.step_back}.`, kind: 'dim' }]).then(focus);
@@ -158,9 +186,10 @@ function openPuzzle(id: PuzzleId) {
       puzzleOpen = false;
       if (!run) return;
       const was: string = run.mode;
+      if (run.boards) { delete run.boards[id]; if (!Object.keys(run.boards).length) delete run.boards; }
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
-      if (noteWin(profile, run, was)) saveProfile();
+      if (finishTurn(profile, run, was, lines)) saveProfile();
       saveRun();
       void print(lines).then(focus);
     },
@@ -250,6 +279,7 @@ async function boot() {
   // Like a real PC: it stops at the prompt and you start the game yourself.
   addLine('text', `Type ${BRAND.exe} and press ENTER to play.`);
   addLine('dim', 'To skip all this next time: Settings > Start-up.');
+  addLine('dim', streakLine(profile, Date.now()));
   skip = false;
   if (profile.settings.sound) drives.quiet(5);
   toDos(false);
@@ -291,7 +321,7 @@ async function post(): Promise<boolean> {
   const pace = bios.quickPost ? 0.35 : 1;
   const wait = (ms: number) => bootWait(ms * pace);
   const { cols, rows } = screenSize();
-  for (const st of postSteps(cols, bios)) {
+  for (const st of skinSteps(postSteps(cols, bios), effectiveBootScreen(profile))) {
     if (wantSetup) return runSetup();
     if ('line' in st) {
       for (const part of st.line.split('\n')) {
@@ -382,7 +412,16 @@ const setupMenu = createMenu($('setup'), {
 /** Whichever text-mode menu is on screen: the main menu or BIOS SETUP. */
 let activeMenu = menu;
 
+/** Leave the daily disk, if it is what is being played, and bring the story run back. */
+function endDaily() {
+  if (run?.chapter !== DAILY_CHAPTER) return;
+  saveRun(); // keeps an unfinished daily for next time
+  run = stash;
+  stash = null;
+}
+
 function showMenu() {
+  endDaily();
   mode = 'menu';
   activeMenu = menu;
   if (run) saveRun();
@@ -416,8 +455,9 @@ async function enterGame() {
   focus();
 }
 
-function beginChapter(n: number) {
-  run = startChapter(n);
+function beginChapter(n: number, classic = false) {
+  // A random layout, unless CLASSIC (seed 0, layout A, puzzles scrambled by chance as they always were).
+  run = startChapter(n, Date.now(), classic ? 0 : 1 + Math.floor(Math.random() * 2_000_000_000));
   run.sound = profile.settings.sound;
   noteStarted(profile, n);
   saveRun();
@@ -425,8 +465,18 @@ function beginChapter(n: number) {
   void enterGame();
 }
 
+function beginDaily(day = todayNumber(Date.now())) {
+  if (run && run.chapter !== DAILY_CHAPTER) stash = run;
+  // The same day left unfinished (closed, reloaded, or MENU) carries on where it was.
+  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day); run = savedDaily; }
+  else run = startDaily(day);
+  run.sound = profile.settings.sound;
+  void enterGame();
+}
+
 function continueGame() {
   if (!run) return;
+  if (run.chapter === DAILY_CHAPTER) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
     if (ch < LAST_CHAPTER) beginChapter(ch + 1);
@@ -476,6 +526,15 @@ async function runGame(text: string) {
   if (!run) return;
   const cmd = text.trim();
   if (cmd.toLowerCase() === 'menu') { showMenu(); return; }
+  // The daily disk's result card can be copied.
+  if (run.mode === 'won' && run.chapter === DAILY_CHAPTER && cmd.toLowerCase() === 'copy') {
+    const card = dailyCard(run);
+    addLine('text');
+    addLine('echo', `${ps.textContent}${cmd}`);
+    if (await app.copy(card)) await print([{ text: 'RESULT COPIED TO THE CLIPBOARD.', kind: 'sys' }]);
+    else await print([{ text: 'CLIPBOARD NOT AVAILABLE. COPY THE RESULT FROM THE SCREEN:', kind: 'sys' }, { text: card, kind: 'title' }]);
+    return;
+  }
   // Chapter finished: ENTER (or anything) moves on.
   if (run.mode === 'won') { continueGame(); return; }
   if (!cmd) return;
@@ -483,9 +542,11 @@ async function runGame(text: string) {
   addLine('echo', `${ps.textContent}${cmd}`);
   run.sound = profile.settings.sound;
   const was: string = run.mode;
-  const lines = step(run, cmd);
+  // The daily disk is the free daily puzzle: its hints never cost a token.
+  const gate = run.chapter === DAILY_CHAPTER ? undefined : hintGate(profile, Date.now(), saveProfile);
+  const lines = step(run, cmd, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
-  if (noteWin(profile, run, was)) saveProfile();
+  if (finishTurn(profile, run, was, lines)) saveProfile();
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
   snd(bad ? 'error' : 'enter');
@@ -530,21 +591,33 @@ async function submit(text: string) {
 }
 
 // ── The app object the menu pages talk to ───────────────────────────────
+/** Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back. */
+const LEDGER_KEY = 'doscape.ledger.v1';
+const ledger: Ledger = {
+  async load() { try { const r = JSON.parse((await getItem(LEDGER_KEY)) ?? '[]'); return Array.isArray(r) ? (r as Receipt[]) : []; } catch { return []; } },
+  save(r) { setItem(LEDGER_KEY, JSON.stringify(r)); },
+};
+
 const app: App = {
+  billing: new PreviewBilling(ledger),
   menu,
   get profile() { return profile; },
   run: () => run,
   device,
   continueGame,
   startChapter: beginChapter,
+  startDaily: beginDaily,
   toDos,
   saveProfile,
   applySettings,
   eraseAll() {
     removeItem(RUN_KEY);
     removeItem(PROFILE_KEY);
+    removeItem(DAILY_KEY); // (the purchase ledger is kept, so Restore purchases still works)
     profile = newProfile();
     run = null;
+    stash = null;
+    savedDaily = null;
     applySettings();
     menu.close();
     menu.open(mainPage(app));

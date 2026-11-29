@@ -20,6 +20,7 @@ Chapters are sold in disks of ten (`ch01`-`ch10` is disk 1). The same file forma
 - [Puzzles](#puzzles)
 - [Keypads and spoken answers (just rules)](#keypads-and-spoken-answers-just-rules)
 - [The ending and the solution](#the-ending-and-the-solution)
+- [Variants: more than one layout](#variants-more-than-one-layout)
 - [What the checker tells you](#what-the-checker-tells-you)
 - [Limits and reserved names](#limits-and-reserved-names)
 - [Recipes](#recipes)
@@ -110,6 +111,7 @@ rooms:      { ... }           # the places (required)
 hints:      [ ... ]           # the hint stages (required)
 win:        { ... }           # change the end-of-chapter screen (optional)
 solution:   [ ... ]           # commands that finish the chapter (required by the tests)
+variants:   { ... }           # 2-4 layouts of the same chapter, for replays (optional)
 ```
 
 Keys, in the order a chapter usually lists them. Any key not on this list is an error (that is how typos get caught).
@@ -477,6 +479,8 @@ rooms:
 
 When the player types HINT the game picks the **first stage whose `if` holds** and gives the next hint of that stage, gentlest first. Each hint costs rank. Once a stage's hints run out, HINT repeats the last one for free.
 
+**Hint tokens.** In the shipped game the **last line of every stage** costs the player 1 hint token the first time it is shown (every earlier line is free of tokens; a line already shown can be read again for free). Players get 3 free tokens a day, can buy more, and LOCKNET members have unlimited ones. This is why the last line should be the one that says exactly what to type, and why a stage with a single line makes that line cost a token: give a stage two or more lines when the first is a real nudge. The gate is a callback the app passes to `step` (`StepOptions.hintGate`, built in `src/entitlements.ts`); the engine, the tests and the golden files run without it, so hints there are free.
+
 ```yaml
 hints:
   - id: dark-light
@@ -584,6 +588,8 @@ rooms:
 ```
 
 HINT works while the quiz runs (and repeats the question). Questions should only ask about things the player has already seen.
+
+Add `shuffle: true` and runs that have a [layout seed](#variants-more-than-one-layout) ask the questions in a different order (a question that starts `Q1/3` is renumbered to match). Runs without a seed (old saves, CLASSIC) ask them as written.
 
 ### `lamps`: a code lock with a lamp under each digit
 
@@ -776,7 +782,7 @@ All three keys are optional.
 
 **Ranks** are GHOST (no hints and at most `par` moves), then LOCKSMITH (up to 2 hints), SURVIVOR (up to 5), LUCKY (more). Set `par` to the move count a careful player can beat: your own solution's length plus some wandering.
 
-**The solution** is the list of commands the tests play from the start of the chapter. It is only used by the tests: the released game (`npm run build`) leaves it out, so players can't read the answers in the game's files. A visual puzzle is finished with `solve: puzzle_name`:
+**The solution** is the list of commands the tests play from the start of the chapter. It is only used by the tests: the released game (`npm run build`) leaves it out, so players can't read the answers in the game's files. A visual puzzle is finished with `solve: puzzle_name`, and so is a `terminal-quiz` (it answers every question, in whatever order that run asks them):
 
 ```yaml
 solution:
@@ -791,6 +797,133 @@ solution:
 The test plays them, expects the chapter to be won, and complains about any command the game does not understand.
 
 **A chapter that continues from another.** A later chapter starts where the player's story left off. Use `start:` to give it the right room, flags and items. If the player can walk back into rooms of the earlier chapter, write those rooms into the new file too (only the parts that can still happen). Keep the room ids the same as the earlier chapter used.
+
+## Variants: more than one layout
+
+A chapter can come in **2 to 4 layouts** (called A, B, C and D) so a replay is not the same game. The player is given one at random when they start the chapter (or A, the classic one, if they pick CLASSIC). The same chapter file holds all of them. In a layout you can change:
+
+- **where an item is found** (the spoon is in the pillow, or under the bucket, or behind a brick),
+- **codes, passwords and answers** (the safe code, the keypad code, a quiz answer, a maze route),
+- **the scramble** of the picture puzzles, wiring grids and quizzes.
+
+The golden rule is still rule 4: **every answer must be findable in the game.** Whatever a layout changes, the clues in that layout must change with it. That is what *values* are for.
+
+**Layout A is today's chapter, word for word.** If a player has no layout (an old save, or CLASSIC), they get A, so write A first and make it exactly what the chapter was before you added variants.
+
+### Values: write the clue once
+
+Give each thing that changes a **name**, and write the name in curly brackets wherever it is used:
+
+```yaml
+variants:
+  A:
+    values:
+      safe_code: "915"
+      note_hint: A sticky note says odd numbers only.
+  B:
+    values:
+      safe_code: "357"
+      note_hint: A sticky note says no number twice.
+
+puzzles:
+  safe:
+    type: lamps
+    code: "{safe_code}"                    # the code itself
+
+hints:
+  - id: safe
+    lines:
+      - "{note_hint}"
+      - The code is {safe_code}.           # a clue, always right for the layout
+```
+
+Layout A plays as `code: "915"` and "The code is 915.", layout B plays as `code: "357"` and "The code is 357." You write the sentence once.
+
+- Value names use **lower case letters, digits and `_`**, starting with a letter: `safe_code`, `screws`. The game's own placeholders (`{obj}`, `{obj2}`, `{dir}`, `{digits}`) cannot be used as names.
+- A value is **text** (put codes in quotes, like `"915"`), a **whole number** (`beam_start: 4`), or a **list** (see below).
+- **Every layout must give every value.** If B forgets one that A has, the checker says so. A value that is never used is also an error, so a typo cannot hide.
+- Put a line that starts with a placeholder in quotes (`- "{note_hint}"`), like any text that starts with a symbol.
+- Values work **anywhere in the chapter**: messages, descriptions, hints, `code:`, quiz answers, a maze `route`, a wires `tiles` grid, a patrol `cycle`, and the `solution`.
+
+### Lists as values
+
+A value can be a whole list. Write it as the **only text** of a line, and the list takes that line's place:
+
+```yaml
+variants:
+  A:
+    values:
+      tiles: [LLIL, LLII, LILL]
+      fetch_rag: [e, open fuse box, n, take rag, e]
+  B:
+    values:
+      tiles: [IIIL, LLLI, LLLL]
+      fetch_rag: [take rag, e]
+
+puzzles:
+  wires:
+    type: wires
+    tiles: "{tiles}"              # the whole grid comes from the layout
+
+solution:
+  - down
+  - "{fetch_rag}"                 # these commands are put in right here
+  - open fuse box
+```
+
+(A list value cannot sit inside a sentence. The checker tells you.)
+
+### Flags: switches that start on
+
+For a change in *what the rooms do* (an item in a different room), use **flags**. A layout can list flags that are switched on from the very first move. Then ordinary rules and descriptions use them with `if:`, exactly as you already do:
+
+```yaml
+variants:
+  A:
+    values: { spoon_hint: SEARCH the pillow. }
+  B:
+    flags: [spoonInBucket]                   # on from the start in layout B only
+    values: { spoon_hint: SEARCH the bucket. }
+
+rooms:
+  cell_corner:
+    rules:
+      - verbs: [search]
+        if: "spoonInBucket & !spoonTaken"    # only layout B reaches this rule
+        run: take_spoon_bucket
+```
+
+Because layout A has no flags, a rule that says `if: spoonInBucket` never fires in A, and a rule for the old behaviour (`if: "!spoonInBucket"`, or no `if` at all) is just what A always did. **Add the new rule above the old one, and leave the old one alone.** That is how you keep A exactly as it was. You do not need to declare these flags anywhere else: a flag some layout switches on counts as set.
+
+### The solution proves every layout
+
+The checker plays the chapter's `solution:` once **per layout**, with that layout's values filled in, and the chapter has to be won each time. So write the solution with values where it changes:
+
+```yaml
+solution:
+  - "{fetch_spoon}"
+  - enter {safe_code}
+```
+
+If one layout needs commands that the others do not, give that layout its own `solution:` inside its section. It replaces the main one for that layout only:
+
+```yaml
+variants:
+  B:
+    values: { ... }
+    solution:
+      - look
+      - ...
+```
+
+The hints are checked the same way: there must be a hint stage for every moment of every layout's solution. A quiz that has `shuffle: true` asks its questions in a different order in runs that have a seed (a question that starts `Q1/3` is renumbered to fit), so answer it in the solution with `solve: security`, not by typing the answers.
+
+### What the game does with layouts
+
+- A run remembers which layout it plays (as a number, its *seed*) and saves it. A saved game always carries on in the layout it started in.
+- The seed also scrambles the sliding picture and the wiring puzzle, the same way every time that run.
+- When the chapter is won, the win screen says `LAYOUT ....... B`, and the player's record remembers which layouts they have cleared (`LAYOUTS SEEN 2/3`).
+- Never rename a flag or room id in a layout: saves remember them (rule 3).
 
 ## What the checker tells you
 
@@ -813,7 +946,10 @@ The test plays them, expects the chapter to be won, and complains about any comm
 | `is a reserved word of the language` | An id (or flag) was named `constructor`, `toString`, `__proto__`... See [reserved names](#limits-and-reserved-names). |
 | `... the limit is N` | A list, text, grid or the whole chapter is over a [limit](#limits-and-reserved-names). |
 | `chapter 3 is already installed` | (When loading a chapter from outside.) A chapter number may be installed once; see the programmers' section. |
-| `it cannot be solved` | The wiring grid has no solution. |
+| `it cannot be solved` | The wiring grid has no solution. (In a chapter with variants: it says which layout.) |
+| `"x" is never used: write {x} where ...` | A value in `variants` is not used anywhere in the chapter. |
+| `is missing "x" (every layout needs the same values as A)` | Layout B or C forgot one of A's values. |
+| `... (in layout B)` | The problem is only in that layout. |
 | `no hints for stage ...` (from the tests) | A moment of your solution has no hint stage; add one or widen an `if`. |
 | `the game did not understand "..."` (from the tests) | A command in your `solution` is not handled where the player is at that moment. |
 | `rooms the player can never get to` | A room has no exit, `go` or `move` leading to it. |
@@ -856,6 +992,7 @@ Chapters can arrive from outside the app, so the checker refuses anything oversi
 | `slide` tile size | up to 40 x 20 characters (a slide picture is always 3 x 3 tiles) |
 | `wires` grid | up to 8 x 8 pieces. (The checker proves a grid can be solved; it gives up on a grid too tangled to prove within a fixed number of steps, and says so.) |
 | `maze` route / `lost` lines | 100 / 20 |
+| Layouts (`variants`) / values in one layout | 4 / 100 |
 | `terminal-quiz` questions / answers per question / quit words | 50 / 20 / 20 |
 | `patrol` cycle / rooms in `area` and `watch` | 100 / 100 |
 
@@ -947,13 +1084,16 @@ The engine lives in `src/engine/`:
 | `game.ts` | what every chapter shares: HELP, HINT, INVENTORY, the quiz prompt, the win screen, RESTART... |
 | `kinds/` | one file per puzzle type |
 | `analyse.ts` | reachability and item checks used by the tests |
+| `variants.ts` | the layouts (`variants:`): checks them and turns the file into one plain chapter per layout |
+| `rng.ts` | the small seeded random number generator (the engine never uses `Math.random`) |
 
 The `chapters/*.yaml` files are turned into JSON by a small Vite plugin in `vite.config.ts` (for dev, build and tests), and the same checker runs on every chapter at build time and again when the game loads a chapter.
 
 **Rules for engine changes**
 
 - Never write a chapter's room id, flag name, item id, number or text in `src/`. If a chapter needs something, add a **generic** action, condition or puzzle type that any chapter can use. (`tests/chapters.test.ts` fails if `src/` mentions the ids of chapters 1 and 2.)
-- Keep every saved field (`room`, `flags`, `inv`, `mazeStep`, `quizIndex`, `beam`, `hintLevel`, `chapter`...) exactly as it is.
+- Keep every saved field (`room`, `flags`, `inv`, `mazeStep`, `quizIndex`, `beam`, `hintLevel`, `chapter`, `seed`...) exactly as it is. A run with no `seed` is layout A and must play exactly as it did before layouts existed.
+- Never call `Math.random` in the engine. Anything that needs chance takes a seed and uses `src/engine/rng.ts`; only the screen may pick the seed.
 - The checker must reject anything it does not understand, and it must stay free of browser and Node code.
 - Add a test, and document the feature in this file.
 

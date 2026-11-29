@@ -17,6 +17,7 @@ import { badPlaceholders } from './text.ts';
 import { KINDS } from './kinds/index.ts';
 import { isInt, isList, isObj, isStr, type Check } from './kinds/kind.ts';
 import { LIMITS, RESERVED_NAMES, RESERVED_HINT_IDS } from './limits.ts';
+import { variantProblems, resolveVariant, variantFlags, variantLetter, variantCount } from './variants.ts';
 
 export interface ChapterIssue { file: string; path: string; message: string }
 
@@ -33,7 +34,7 @@ export const formatIssues = (issues: ChapterIssue[]) =>
 const WORD = /^[a-z0-9]+( [a-z0-9]+)*$/;
 const HINT_ID = /^[a-z0-9-]+$/;
 const EXTRA_VERB = /^[a-z]+$/;
-export const TOP_KEYS = ['chapter', 'title', 'blurb', 'par', 'start', 'intro', 'items', 'words', 'extra_verbs', 'snippets', 'rulesets', 'puzzles', 'rooms', 'hints', 'win', 'solution'];
+export const TOP_KEYS = ['chapter', 'title', 'blurb', 'par', 'start', 'intro', 'items', 'words', 'extra_verbs', 'snippets', 'rulesets', 'puzzles', 'rooms', 'hints', 'win', 'solution', 'variants'];
 export const MATCH_KEYS = ['verbs', 'nouns', 'with', 'either', 'answers', 'dir', 'code', 'digits', 'noObj', 'if'];
 const SAY_OPS = ['say', 'dim', 'sys', 'alert', 'title', 'big'];
 export const ALL_OPS = [...SAY_OPS, 'gap', 'set', 'clear', 'give', 'drop', 'go', 'move', 'mode', 'puzzle', 'reset', 'show', 'look', 'run'];
@@ -91,7 +92,10 @@ class Validator implements Check {
   fromEnter: [string, string][] = [];
   rulesCount = 0;
 
-  constructor(public file: string, public d: Data) {}
+  constructor(public file: string, public d: Data, extraFlags: Iterable<string> = []) {
+    // Flags that some layout switches on count as set (a rule may test a flag that only another layout starts with).
+    for (const f of extraFlags) this.flagsSet.add(f);
+  }
 
   error(path: string, message: string) { this.issues.push({ file: this.file, path, message }); }
 
@@ -547,7 +551,7 @@ class Validator implements Check {
       }
       if (isObj(c) && isStr(c.solve)) {
         const pz = this.puzzles.get(c.solve);
-        if (!isObj(pz) || (pz.type !== 'slide' && pz.type !== 'wires')) this.error(p, `"${c.solve.slice(0, 80)}" is not a slide or wires puzzle`);
+        if (!isObj(pz) || (pz.type !== 'slide' && pz.type !== 'wires' && pz.type !== 'terminal-quiz')) this.error(p, `"${c.solve.slice(0, 80)}" is not a slide or wires puzzle (or a terminal-quiz)`);
         return;
       }
       this.error(p, 'must be a command ("say hello") or { solve: puzzle_id }');
@@ -633,9 +637,40 @@ class Validator implements Check {
 
 /** Every problem in a chapter file (an empty list means it is fine). */
 export function validateChapter(data: unknown, file = 'chapter'): ChapterIssue[] {
+  if (isObj(data) && has(data, 'variants')) return validateLayouts(data, file);
   const v = new Validator(file, data as Data);
   v.run();
   return v.issues;
+}
+
+/**
+ * A chapter with `variants:` is checked once per layout, with that layout's values filled in
+ * (so a wiring grid, a code or a route is proven right for every layout, not just A).
+ * A problem every layout has is reported once; one only some layouts have says which.
+ */
+function validateLayouts(data: Data, file: string): ChapterIssue[] {
+  let size: number;
+  try { size = JSON.stringify(data).length; } catch { return [{ file, path: '', message: 'must be plain data (text, numbers, lists and keyed entries), with no repeated or looping references' }]; }
+  if (size > LIMITS.chapterChars) return [{ file, path: '', message: `is ${size} characters of data; the limit is ${LIMITS.chapterChars}. Split the story into more chapters` }];
+  const own = variantProblems(data);
+  if (own.length) return own.map((p) => ({ file, path: p.path, message: p.message }));
+
+  const count = variantCount(data);
+  const extra = variantFlags(data);
+  const found = new Map<string, { issue: ChapterIssue; layouts: string[] }>();
+  for (let i = 0; i < count; i++) {
+    const problems: { path: string; message: string }[] = [];
+    const resolved = resolveVariant(data, i, problems);
+    const v = new Validator(file, resolved, extra);
+    v.run();
+    const issues = [...v.issues, ...problems.map((p) => ({ file, path: p.path, message: p.message }))];
+    for (const issue of issues) {
+      const key = `${issue.path}\u0000${issue.message}`;
+      const hit = found.get(key);
+      if (hit) hit.layouts.push(variantLetter(i)); else found.set(key, { issue, layouts: [variantLetter(i)] });
+    }
+  }
+  return [...found.values()].map(({ issue, layouts }) => (layouts.length === count ? issue : { ...issue, message: `${issue.message} (in layout ${layouts.join(', ')})` }));
 }
 
 /** Throws a ChapterError listing every problem, or returns quietly. */
