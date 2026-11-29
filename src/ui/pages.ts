@@ -15,6 +15,10 @@ import { storePage, badgeLines } from './storePages';
 import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
 import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
 import type { Billing } from '../billing';
+import type { Challenge } from '../locknet/api';
+import { locknetEnabled } from '../locknet';
+import { loggedIn, session } from '../locknet/session';
+import { locknetPage, openWeekly } from './locknetPages';
 import { BRAND as B } from '../brand';
 
 export interface App {
@@ -28,11 +32,15 @@ export interface App {
   startChapter(n: number, classic?: boolean): void;
   /** Start a daily disk, today's unless a day is given (the story run is put aside and comes back with the menu). */
   startDaily(day?: number): void;
+  /** Start this week's LOCKNET challenge (its chapter and seed). The story run is put aside, as for the daily disk. */
+  startWeekly(c: Challenge): void;
+  /** The unfinished daily disk, for the cloud save. */
+  savedDaily(): State | null;
   toDos(): void;
   saveProfile(): void;
   applySettings(): void;
   eraseAll(): void;
-  importData(p: Profile, r: State | null): void;
+  importData(p: Profile, r: State | null, daily?: State | null): void;
   copy(text: string): Promise<boolean>;
   paste(): Promise<string | null>;
 }
@@ -95,6 +103,7 @@ export function mainPage(app: App): Page {
         },
       },
       { label: 'Daily disk', act: () => app.menu.open(dailyPage(app)), info: () => `A free puzzle every day. ${streakLine(app.profile, Date.now())}.` },
+      ...(locknetEnabled ? [{ label: 'Weekly challenge', act: () => openWeekly(app), info: () => `The same chapter and layout for everyone this week. Fewest moves tops the ${B.net} board.` } satisfies Item] : []),
       { label: 'Chapters', act: () => app.menu.open(chaptersPage(app)), info: () => `${chaptersDone(app.profile)} of ${LAST_CHAPTER} escaped. Replay any chapter you have finished.` },
       { label: 'Mail order', act: () => app.menu.open(storePage(app)), info: () => `More story disks and ${B.gui} games from ${B.company}.` },
       { label: 'Progress', act: () => app.menu.open(progressPage(app)), info: () => 'Best times, ranks and secrets found.' },
@@ -223,10 +232,11 @@ function userPage(app: App): Page {
       `Name: ${app.profile.name}`,
       '',
       'Your progress is saved on this device. To move it to another device, export a save code here and import it there.',
-      'Online accounts are planned for later.',
+      ...(locknetEnabled ? [loggedIn() ? `${B.net}: logged in as ${session()!.handle}.` : `${B.net}: playing offline.`] : ['Online accounts are planned for later.']),
     ],
     items: () => [
       { label: 'Change name', act: () => app.menu.open(namePage(app)), info: () => 'Up to 12 letters or numbers.' },
+      ...(locknetEnabled ? [{ label: B.net, value: () => (loggedIn() ? session()!.handle : 'OFFLINE'), act: () => app.menu.open(locknetPage(app)), info: () => 'Your online account: cloud save and the weekly leaderboard.' } satisfies Item] : []),
       {
         label: 'Export save code',
         info: () => 'Copies a code holding your whole save to the clipboard.',

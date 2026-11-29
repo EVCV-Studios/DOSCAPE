@@ -23,6 +23,10 @@ import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } f
 import { PreviewBilling, type Ledger, type Receipt } from './billing';
 import { effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
+import { locknet } from './locknet';
+import type { Challenge } from './locknet/api';
+import { clearSession, loadSession } from './locknet/session';
+import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
 // prompt, or the hidden PANES desktop.
@@ -55,6 +59,8 @@ let run: State | null = null;
 let stash: State | null = null;
 /** An unfinished daily disk (today's or one from the archive), resumed when that day is played again. */
 let savedDaily: State | null = null;
+/** The LOCKNET weekly challenge, while it is the run on screen (it has its own save and transcript; see src/locknet/weekly.ts). */
+let weekly: WeeklySave | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
 let busy = false;
@@ -66,6 +72,7 @@ let setQuick: (q: QuickSet) => void = () => {};
 
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
+  if (weekly) { saveWeekly(weekly); return; } // the weekly challenge never overwrites the story save
   if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
     if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
     else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
@@ -87,6 +94,7 @@ async function load() {
       run = s;
     }
   } catch { run = null; }
+  await Promise.all([loadSession(), loadWeekly()]); // LOCKNET: the login and the weekly run, if any
   try {
     const d = JSON.parse((await getItem(DAILY_KEY)) ?? 'null') as State | null;
     savedDaily = d && d.v === 1 && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
@@ -187,11 +195,13 @@ function openPuzzle(id: PuzzleId) {
       if (!run) return;
       const was: string = run.mode;
       if (run.boards) { delete run.boards[id]; if (!Object.keys(run.boards).length) delete run.boards; }
+      if (weekly) notePuzzle(weekly, id);
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
-      if (finishTurn(profile, run, was, lines)) saveProfile();
+      const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
+      if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();
       saveRun();
-      void print(lines).then(focus);
+      void print(lines).then(() => (wonWeekly ? postWeekly() : undefined)).then(focus);
     },
   };
   if (cfg.type === 'wires') openWires(overlay, cfg, opts);
@@ -414,6 +424,7 @@ let activeMenu = menu;
 
 /** Leave the daily disk, if it is what is being played, and bring the story run back. */
 function endDaily() {
+  if (weekly) { saveRun(); weekly = null; run = stash; stash = null; return; } // the weekly challenge is set aside like the daily
   if (run?.chapter !== DAILY_CHAPTER) return;
   saveRun(); // keeps an unfinished daily for next time
   run = stash;
@@ -474,9 +485,36 @@ function beginDaily(day = todayNumber(Date.now())) {
   void enterGame();
 }
 
+/** Start (or resume) this week's LOCKNET challenge: its chapter and seed, kept apart from the story. */
+function beginWeekly(c: Challenge) {
+  if (run && !weekly && run.chapter !== DAILY_CHAPTER) stash = run;
+  weekly = weeklyFor(c, savedWeekly());
+  run = weekly.run;
+  run.sound = profile.settings.sound;
+  repairRun(run);
+  saveRun();
+  void enterGame();
+}
+
+/** After a turn of the weekly challenge: if it was just won, tidy the win screen. True if so. */
+function weeklyTurn(was: string, lines: Line[]): boolean {
+  if (!weekly || was === 'won' || (run!.mode as string) !== 'won') return false;
+  tidyWinLines(lines);
+  return true;
+}
+
+/** The weekly run is won: send its score to LOCKNET and say how it went. */
+async function postWeekly() {
+  if (!weekly) return;
+  const w = weekly;
+  const lines = await submitWeekly(locknet, w);
+  saveWeekly(w);
+  if (lines.length) await print(lines);
+}
+
 function continueGame() {
   if (!run) return;
-  if (run.chapter === DAILY_CHAPTER) { showMenu(); return; }
+  if (run.chapter === DAILY_CHAPTER || weekly) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
     if (ch < LAST_CHAPTER) beginChapter(ch + 1);
@@ -543,10 +581,13 @@ async function runGame(text: string) {
   run.sound = profile.settings.sound;
   const was: string = run.mode;
   // The daily disk is the free daily puzzle: its hints never cost a token.
-  const gate = run.chapter === DAILY_CHAPTER ? undefined : hintGate(profile, Date.now(), saveProfile);
+  // (and in the weekly challenge, whose replay on LOCKNET has no token gate)
+  const gate = run.chapter === DAILY_CHAPTER || weekly ? undefined : hintGate(profile, Date.now(), saveProfile);
+  if (weekly) noteCommand(weekly, cmd);
   const lines = step(run, cmd, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
-  if (finishTurn(profile, run, was, lines)) saveProfile();
+  const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
+  if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
   snd(bad ? 'error' : 'enter');
@@ -556,6 +597,7 @@ async function runGame(text: string) {
     crt.classList.add('shake');
   }
   await print(lines);
+  if (wonWeekly) await postWeekly();
 }
 
 async function runDos(text: string) {
@@ -607,6 +649,8 @@ const app: App = {
   continueGame,
   startChapter: beginChapter,
   startDaily: beginDaily,
+  startWeekly: beginWeekly,
+  savedDaily: () => savedDaily,
   toDos,
   saveProfile,
   applySettings,
@@ -614,6 +658,9 @@ const app: App = {
     removeItem(RUN_KEY);
     removeItem(PROFILE_KEY);
     removeItem(DAILY_KEY); // (the purchase ledger is kept, so Restore purchases still works)
+    forgetWeekly();
+    clearSession(); // the LOCKNET login is data on this device too; the account itself is untouched
+    weekly = null;
     profile = newProfile();
     run = null;
     stash = null;
@@ -623,10 +670,14 @@ const app: App = {
     menu.open(mainPage(app));
     menu.open(message(app, 'ERASED', ['All data has been erased.']));
   },
-  importData(p, r) {
+  importData(p, r, d) {
     profile = p;
     run = r;
     if (run && !run.chapter) run.chapter = 1;
+    if (d !== undefined) { // a cloud save also carries the daily disk in progress
+      savedDaily = d && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
+      if (savedDaily) setItem(DAILY_KEY, JSON.stringify(savedDaily)); else removeItem(DAILY_KEY);
+    }
     saveProfile();
     saveRun();
     applySettings();
