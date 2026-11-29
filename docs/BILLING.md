@@ -60,9 +60,12 @@ Base URL: `VITE_LOCKNET_URL` (no trailing slash needed).
   Session id. `200 { ok: true, grants: { owned: string[], member: { plan: 'monthly'|'yearly', until: number } | null, tokens: number }, transactionId }`
   or `4xx { ok: false, error }`. `tokens` is what this one transaction adds.
 - `POST /v1/stripe/checkout` body `{ productId, accountId?, returnUrl }` -> `{ url }`.
-  Stripe must send the player back to
-  `<returnUrl>?checkout=success&session_id={CHECKOUT_SESSION_ID}` (the client also accepts
-  `&product=<id>`), or `?checkout=cancel` if they back out.
+  Stripe sends the player back to
+  `<returnUrl>?checkout=success&product=<id>&session_id={CHECKOUT_SESSION_ID}`, or
+  `<returnUrl>?checkout=cancel` if they back out. The server builds both with Stripe's
+  `{CHECKOUT_SESSION_ID}` template (`server/src/returnUrls.ts`) and `tests/stripeReturn.test.ts`
+  feeds those addresses to `StripeBilling.handleReturn`, so the two halves cannot drift apart.
+  (`product` is a convenience: the server checks the session's own product against it.)
 - `GET /v1/entitlements?accountId=...` with `Authorization: Bearer <session token>` -> the
   same `grants` (bare, or inside `{ grants }`). Used by Restore when signed in.
 

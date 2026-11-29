@@ -151,8 +151,10 @@ For local work copy `server/.dev.vars.example` to `server/.dev.vars` (git ignore
 1. In the Stripe dashboard make one **product and price** per sellable product id: one-off prices for disks, packs, cosmetics and hint packs; recurring prices (monthly, yearly) for `locknet_monthly` and `locknet_yearly`. Put the price ids in `STRIPE_PRICES`.
 2. Add a **webhook endpoint** `https://<your domain>/v1/stripe/webhook` for the events `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created`.
-3. Flow: the game calls `/v1/stripe/checkout`, sends the player to `url`, Stripe sends them back to `returnUrl?locknet_session=cs_...`, and the game
-   calls `/v1/purchases/verify` with that session id. The webhook records the same purchase, so an account gets what it paid for even if the player
+3. Flow: the game calls `/v1/stripe/checkout`, sends the player to `url`, and Stripe sends them back to
+   `returnUrl?checkout=success&product=<id>&session_id=cs_...` (`returnUrl?checkout=cancel` if they back out). The server builds both addresses with
+   Stripe's `{CHECKOUT_SESSION_ID}` template (`server/src/returnUrls.ts`, the one definition of the contract: the game's tests feed its output to the game's own
+   parser). The game calls `/v1/purchases/verify` with that session id. The webhook records the same purchase, so an account gets what it paid for even if the player
    never comes back. Whichever arrives first, the other finds it already recorded.
 
 ### Apple

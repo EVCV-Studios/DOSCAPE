@@ -2,10 +2,11 @@
 // finished Checkout Session, and the webhook (HMAC-SHA256 signature, with a time window).
 //
 // Flow: the game asks POST /v1/stripe/checkout for a session and sends the player to its url.
-// Stripe sends the player back to returnUrl?locknet_session=cs_..., and the game calls
-// /v1/purchases/verify with that session id. Meanwhile the webhook records the same purchase, so an
-// account gets what it paid for even if the player never comes back. Whichever arrives first, the
-// other finds the purchase already recorded (see purchases.ts).
+// Stripe sends the player back to returnUrl?checkout=success&product=<id>&session_id=cs_... (or
+// returnUrl?checkout=cancel: see returnUrls.ts), and the game calls /v1/purchases/verify with that
+// session id. Meanwhile the webhook records the same purchase, so an account gets what it paid for
+// even if the player never comes back. Whichever arrives first, the other finds the purchase already
+// recorded (see purchases.ts).
 
 import type { Ctx } from './env';
 import { allowedOrigins, HttpError, isPlainObject, ok, readJson, readText } from './http';
@@ -14,6 +15,7 @@ import { productById } from './catalog';
 import { sessionOf } from './auth';
 import { rateLimit, LIMITS } from './ratelimit';
 import { getPurchase, recordPurchase, updatePurchase, type Verified } from './ledger';
+import { checkoutReturnUrls } from './returnUrls';
 
 const API = 'https://api.stripe.com/v1';
 /** How far a webhook's timestamp may be from now (seconds). Stripe's own default. */
@@ -112,14 +114,13 @@ export async function createCheckout(ctx: Ctx): Promise<Response> {
   const price = prices[product.id];
   if (typeof price !== 'string' || !/^price_[A-Za-z0-9]{6,64}$/.test(price)) throw new HttpError(400, 'not_available');
 
-  const success = new URL(ret.toString());
-  success.searchParams.set('locknet_session', 'CHECKOUT_SESSION_ID');
+  const urls = checkoutReturnUrls(ret, product.id);
   const form = new URLSearchParams();
   form.set('mode', product.kind === 'subscription' ? 'subscription' : 'payment');
   form.set('line_items[0][price]', price);
   form.set('line_items[0][quantity]', '1');
-  form.set('success_url', success.toString().replace('CHECKOUT_SESSION_ID', '{CHECKOUT_SESSION_ID}'));
-  form.set('cancel_url', ret.toString());
+  form.set('success_url', urls.success);
+  form.set('cancel_url', urls.cancel);
   form.set('metadata[productId]', product.id);
   if (accountId) { form.set('metadata[accountId]', accountId); form.set('client_reference_id', accountId); }
   if (product.kind === 'subscription') {

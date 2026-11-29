@@ -59,9 +59,9 @@ describe('POST /v1/stripe/checkout', () => {
     expect(f.get('line_items[0][price]')).toBe('price_hints10');
     expect(f.get('line_items[0][quantity]')).toBe('1');
     expect(f.get('metadata[productId]')).toBe('hints_10');
-    expect(f.get('cancel_url')).toBe('https://play.test/shop');
+    expect(f.get('cancel_url')).toBe('https://play.test/shop?checkout=cancel');
     // Stripe fills in the session id where the game asked for it.
-    expect(f.get('success_url')).toBe('https://play.test/shop?locknet_session={CHECKOUT_SESSION_ID}');
+    expect(f.get('success_url')).toBe('https://play.test/shop?checkout=success&product=hints_10&session_id={CHECKOUT_SESSION_ID}');
     expect(f.has('client_reference_id')).toBe(false);
   });
 
@@ -77,7 +77,19 @@ describe('POST /v1/stripe/checkout', () => {
     expect(f.get('subscription_data[metadata][accountId]')).toBe(accountId);
     expect(f.get('metadata[accountId]')).toBe(accountId);
     expect(f.get('client_reference_id')).toBe(accountId);
-    expect(f.get('success_url')).toBe('https://play.test/?a=1&locknet_session={CHECKOUT_SESSION_ID}#top');
+    expect(f.get('success_url')).toBe('https://play.test/?a=1&checkout=success&product=locknet_yearly&session_id={CHECKOUT_SESSION_ID}#top');
+    expect(f.get('cancel_url')).toBe('https://play.test/?a=1&checkout=cancel#top');
+  });
+
+  it('keeps the contract with the game when the page already has a query: its own keys are replaced, never repeated', async () => {
+    const w = new World();
+    w.outside = () => jsonReply({ id: SID, url: 'https://checkout.stripe.com/c/pay/x' });
+    await ask(w, { returnUrl: 'https://play.test/shop?checkout=success&session_id=cs_test_old&keep=1' });
+    const f = sent(w);
+    expect(f.get('success_url')).toBe('https://play.test/shop?keep=1&checkout=success&product=hints_10&session_id={CHECKOUT_SESSION_ID}');
+    expect(f.get('cancel_url')).toBe('https://play.test/shop?keep=1&checkout=cancel');
+    // The template reaches Stripe whole, with its braces.
+    expect(f.get('success_url')).not.toContain('%7B');
   });
 
   it('ties the session to the account only for a caller logged in as that account', async () => {
