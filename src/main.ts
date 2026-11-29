@@ -14,14 +14,17 @@ import { buildKeyboard, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickSet } from 
 import { createMenu } from './ui/menu';
 import { mainPage, helpPage, message, type App } from './ui/pages';
 import { insertDiskPage, storePage, packsPage } from './ui/storePages';
-import { diskOf } from './store';
+import { diskOf, productById } from './store';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
 import { finishTurn } from './session';
 import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
-import { PreviewBilling, type Ledger, type Receipt } from './billing';
-import { effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
+import { PREVIEW_GRANTS, loadPrices, recoverPurchases, type Ledger, type Receipt } from './billing';
+import { selectBilling } from './billing/index';
+import { CHANNEL } from './billing/channel';
+import { StripeBilling } from './billing/stripe';
+import { applyGrants, effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
@@ -427,6 +430,7 @@ function showMenu() {
   if (run) saveRun();
   menu.close();
   menu.open(mainPage(app));
+  if (billingNotice) { const n = billingNotice; billingNotice = null; menu.open(message(app, n.title, n.lines)); }
   setQuick(QUICK_MENU);
   setInput('');
   updateStatus();
@@ -598,8 +602,41 @@ const ledger: Ledger = {
   save(r) { setItem(LEDGER_KEY, JSON.stringify(r)); },
 };
 
+/** Real billing by channel (App Store, Google Play, Stripe, or none); the free preview in dev builds. */
+const billing = selectBilling({ channel: CHANNEL, preview: PREVIEW_GRANTS, ledger });
+
+/** A message about an order that finished outside the shop (a Stripe return, an approved purchase), shown at the next menu. */
+let billingNotice: { title: string; lines: string[] } | null = null;
+
+/** Store housekeeping at start-up: show the store's prices, finish checkouts and purchases left over, and listen for more. */
+async function startBilling() {
+  void loadPrices(billing);
+  const delivered = async () => {
+    const ids = await recoverPurchases(billing, profile, Date.now(), saveProfile);
+    if (!ids.length) return;
+    applySettings();
+    billingNotice = { title: 'DELIVERED', lines: ['Your order came through:', ...ids.map((id) => `  ${productById(id)?.title ?? id}`)] };
+  };
+  billing.onUpdate?.(() => { void delivered(); });
+  void delivered();
+  if (billing instanceof StripeBilling) {
+    const r = await billing.handleReturn(location.search);
+    if (!r) return;
+    if (r.status !== 'error' || !r.retry) window.history.replaceState(null, '', location.pathname); // keep the address when a reload should retry
+    if (r.status === 'cancelled') billingNotice = { title: 'NOT ORDERED', lines: ['The payment was cancelled. Nothing was charged.'] };
+    else if (r.status === 'error') billingNotice = { title: 'NOT ORDERED', lines: [r.message] };
+    else {
+      applyGrants(profile, r.grants, Date.now());
+      saveProfile();
+      await r.commit();
+      applySettings();
+      billingNotice = { title: 'DELIVERED', lines: [`${productById(r.productId)?.title ?? r.productId} is now in your collection.`] };
+    }
+  }
+}
+
 const app: App = {
-  billing: new PreviewBilling(ledger),
+  billing,
   menu,
   get profile() { return profile; },
   run: () => run,
@@ -766,6 +803,7 @@ declare global {
 
 void load().then(async () => {
   applySettings();
+  void startBilling();
   // Hand over from the loading screen in index.html once everything is in.
   await window.__loader?.finish();
   return boot();

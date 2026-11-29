@@ -182,6 +182,21 @@ export function applyRestore(p: Profile, r: Restored, now = Date.now()): string[
   return added;
 }
 
+// ── Server-verified grants ───────────────────────────────────────────────
+/** What the LOCKNET server says one verified purchase (or this account) is worth. */
+export interface Grants { owned: string[]; member: Membership | null; tokens: number }
+
+/**
+ * Apply a server's verified grants. Ownership is added, a membership end date comes from the
+ * server (never shortening what the player already has), and `tokens` are added to the paid wallet.
+ * Returns the product ids that were not owned before.
+ */
+export function applyGrants(p: Profile, g: Grants, now = Date.now()): string[] {
+  const added = applyRestore(p, { owned: g.owned, member: g.member }, now);
+  if (g.tokens > 0) p.tokens.paid += Math.floor(g.tokens);
+  return added;
+}
+
 // ── Old and hand-edited profiles ─────────────────────────────────────────
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback);
 
