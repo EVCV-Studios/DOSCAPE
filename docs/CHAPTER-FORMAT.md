@@ -477,6 +477,8 @@ rooms:
 
 When the player types HINT the game picks the **first stage whose `if` holds** and gives the next hint of that stage, gentlest first. Each hint costs rank. Once a stage's hints run out, HINT repeats the last one for free.
 
+**Hint tokens.** In the shipped game the **last line of every stage** costs the player 1 hint token the first time it is shown (every earlier line is free of tokens; a line already shown can be read again for free). Players get 3 free tokens a day, can buy more, and LOCKNET members have unlimited ones. This is why the last line should be the one that says exactly what to type, and why a stage with a single line makes that line cost a token: give a stage two or more lines when the first is a real nudge. The gate is a callback the app passes to `step` (`StepOptions.hintGate`, built in `src/entitlements.ts`); the engine, the tests and the golden files run without it, so hints there are free.
+
 ```yaml
 hints:
   - id: dark-light

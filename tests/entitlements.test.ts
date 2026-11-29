@@ -331,3 +331,25 @@ describe('billing (preview) and RESTORE PURCHASES', () => {
     }
   });
 });
+
+describe('alternate boot screens', () => {
+  it('change the year and processor without changing line lengths (the config box stays square)', async () => {
+    const { postSteps } = await import('../src/ui/post');
+    const { skinSteps } = await import('../src/ui/bootSkins');
+    const base = postSteps(80, { quickPost: false, floppySeek: true, bootFromA: false });
+    expect(skinSteps(base, 'default')).toBe(base);
+    for (const id of ['pentium', '286']) {
+      const skinned = skinSteps(base, id);
+      expect(skinned.length).toBe(base.length);
+      let changed = 0;
+      skinned.forEach((s, i) => {
+        const b = base[i];
+        if ('line' in s && 'line' in b && s.line !== b.line) {
+          changed++;
+          if (/[║│]/.test(b.line)) expect(s.line.length).toBe(b.line.length); // box rows keep their width
+        }
+      });
+      expect(changed).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
