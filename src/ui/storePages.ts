@@ -1,19 +1,47 @@
 // LOCK SYSTEMS MAIL ORDER: the in-game shop, drawn as a 90s mail-order
-// catalog. PREVIEW ONLY: ordering shows where the App Store / Google Play
-// payment sheet will open. Nothing is charged.
+// catalog. PREVIEW ONLY: ordering shows where the App Store / Google Play /
+// Stripe payment sheet will open. Nothing is charged. The shop only ever talks to
+// app.billing (src/billing.ts); to go live, swap the Billing behind it.
 
 import type { Page, Item } from './menu';
 import { message, type App } from './pages';
-import { DISKS, PACKS, BOX, owns, floppy, type Product } from '../store';
+import {
+  DISKS, PACKS, BOX, HINT_PACKS, MEMBERSHIPS, COSMETICS, RETRO_PACK, SUPPORTER, productById, owns, floppy, type Product,
+} from '../store';
+import {
+  FREE_DAILY_TOKENS, isMember, isSupporter, memberDaysLeft, memberStatus, tokenBalance, untilRefill,
+} from '../entitlements';
+import { PREVIEW_GRANTS, buy, restorePurchases, sellsHere } from '../billing';
+import type { Profile } from '../profile';
 import { BRAND as B } from '../brand';
 
 const back = (app: App): Item => ({ label: 'Back', act: () => app.menu.back(), info: () => 'Return to the previous menu.' });
 
-/** Test builds only: lets you see the "bought" state without paying. */
-const TEST = import.meta.env.DEV;
+/** What a product's price column says: OWNED, SOON, or the price. Hint packs and LOCKNET are never "owned". */
+const priceOf = (app: App, p: Product) => {
+  if (p.kind !== 'tokens' && p.kind !== 'member' && owns(app.profile, p.id)) return 'OWNED';
+  return p.status === 'soon' ? 'SOON' : p.price;
+};
 
-const priceOf = (app: App, p: Product) =>
-  owns(app.profile, p.id) ? 'OWNED' : p.status === 'soon' ? 'SOON' : p.price;
+const when = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** "3 free + 10 bought", or "unlimited" for a member. */
+export function tokenText(p: Profile, now = Date.now()): string {
+  const b = tokenBalance(p, now);
+  return b.unlimited ? 'unlimited (LOCKNET)' : `${b.free} free + ${b.paid} bought`;
+}
+
+/** The lines under "Logged in as ..." on the main menu: member and supporter badges, and the hint tokens. */
+export function badgeLines(p: Profile, now = Date.now()): string[] {
+  const badges: string[] = [];
+  if (isMember(p, now)) badges.push(`[${B.net} MEMBER]`);
+  if (isSupporter(p)) badges.push('[SUPPORTER]');
+  const lines: string[] = [];
+  if (badges.length) lines.push(badges.join(' '));
+  if (memberStatus(p, now) === 'expired') lines.push(`Your ${B.net} membership has ended. Renew it in Mail order.`);
+  lines.push(`Hint tokens: ${tokenText(p, now)}`);
+  return lines;
+}
 
 function productItem(app: App, p: Product): Item {
   return {
@@ -25,28 +53,47 @@ function productItem(app: App, p: Product): Item {
 }
 
 export function storePage(app: App): Page {
+  const n = (list: Product[]) => list.filter((d) => owns(app.profile, d.id)).length;
   return {
     title: `${B.company.toUpperCase()} MAIL ORDER`,
     body: () => [
       `Thank you for playing ${B.game}!`,
       '',
       'The story goes on across many disks, ten chapters on each. Order the next disk and it arrives in your drive at once.',
+      ...(isMember(app.profile) ? ['', `${B.net} member: every disk out now is already yours.`] : []),
     ],
     items: () => [
-      { label: 'Story disks', value: () => `${DISKS.filter((d) => owns(app.profile, d.id)).length}/${DISKS.length}`, info: () => 'New chapters, ten per disk.', act: () => app.menu.open(disksPage(app)) },
-      { label: `${B.gui} games`, value: () => `${PACKS.filter((d) => owns(app.profile, d.id)).length}/${PACKS.length}`, info: () => `Extra programs for the ${B.gui} 3.1 desktop. You have to find ${B.gui} first.`, act: () => app.menu.open(packsPage(app)) },
+      { label: 'Story disks', value: () => `${n(DISKS)}/${DISKS.length}`, info: () => 'New chapters, ten per disk.', act: () => app.menu.open(disksPage(app)) },
+      { label: `${B.gui} games`, value: () => `${n(PACKS)}/${PACKS.length}`, info: () => `Extra programs for the ${B.gui} 3.1 desktop. You have to find ${B.gui} first.`, act: () => app.menu.open(packsPage(app)) },
       { label: 'The Box Set', value: () => priceOf(app, BOX), info: () => BOX.blurb, act: () => app.menu.open(productPage(app, BOX)) },
+      { label: `${B.net} membership`, value: () => (isMember(app.profile) ? 'MEMBER' : '£1.99/mo'), info: () => 'Every disk, unlimited hints and the Daily archive.', act: () => app.menu.open(membershipPage(app)) },
+      { label: 'Hint tokens', value: () => (isMember(app.profile) ? 'UNLIMITED' : String(tokenBalance(app.profile).free + tokenBalance(app.profile).paid)), info: () => 'Hints are free. The last line of each costs a token.', act: () => app.menu.open(tokensPage(app)) },
+      { label: 'Screens and sounds', value: () => `${n(COSMETICS)}/${COSMETICS.length}`, info: () => 'Screen themes, CRT glass, keyboard clicks and boot screens.', act: () => app.menu.open(cosmeticsPage(app)) },
+      { label: 'Supporter pack', value: () => priceOf(app, SUPPORTER), info: () => SUPPORTER.contents + '.', act: () => app.menu.open(productPage(app, SUPPORTER)) },
       {
         label: 'Restore purchases',
-        info: () => 'Already bought something on another phone? Get it back here.',
-        act: () => app.menu.open(message(app, 'RESTORE', [
-          'Checking with the store...', '',
-          'PREVIEW: on a phone this asks the App Store or Google Play for everything bought on your account, and unlocks it again.',
-        ])),
+        info: () => 'Already bought something on another phone? Get it back here. Hint tokens cannot be restored.',
+        act: () => { void restore(app); },
       },
       back(app),
     ],
   };
+}
+
+/** RESTORE PURCHASES: ask billing what this account owns and put it back. */
+async function restore(app: App) {
+  const added = await restorePurchases(app.billing, app.profile);
+  if (added.length) { app.saveProfile(); app.applySettings(); }
+  const names = added.map((id) => productById(id)?.title ?? id);
+  app.menu.open(message(app, 'RESTORE PURCHASES', [
+    'Checking with the store...', '',
+    added.length ? `Restored ${added.length} item${added.length === 1 ? '' : 's'}:` : 'Everything you have bought is already here.',
+    ...names.map((t) => `  ${t}`),
+    '',
+    PREVIEW_GRANTS
+      ? 'PREVIEW: on a phone this asks the App Store or Google Play for everything bought on your account.'
+      : 'On a phone this asks the App Store or Google Play for everything bought on your account.',
+  ]));
 }
 
 function disksPage(app: App): Page {
@@ -65,22 +112,96 @@ export function packsPage(app: App): Page {
   };
 }
 
+// ── Hint tokens ─────────────────────────────────────────────────────────
+export function tokensPage(app: App): Page {
+  return {
+    title: 'HINT TOKENS',
+    body: () => [
+      'Hints are free. The last line of each hint, the one that says exactly what to type, costs 1 token.',
+      '',
+      `You get ${FREE_DAILY_TOKENS} free tokens every day (UTC), and bought tokens never run out.`,
+      '',
+      `YOU HAVE ..... ${tokenText(app.profile)}`,
+      ...(isMember(app.profile) ? [] : [`NEXT FREE .... in ${untilRefill(Date.now())}`]),
+    ],
+    items: () => [
+      ...HINT_PACKS.filter(sellsHere).map((p): Item => ({
+        label: `${p.tokens} tokens`, value: () => p.price,
+        info: () => 'Mobile and web only. Tokens never expire.',
+        act: () => app.menu.open(productPage(app, p)),
+      })),
+      { label: `Or join ${B.net}`, info: () => 'Unlimited hints, every disk and the Daily archive.', act: () => app.menu.open(membershipPage(app)) },
+      back(app),
+    ],
+  };
+}
+
+// ── LOCKNET membership ──────────────────────────────────────────────────
+export function membershipPage(app: App): Page {
+  return {
+    title: `${B.net} MEMBERSHIP`,
+    body: () => {
+      const p = app.profile;
+      const st = memberStatus(p);
+      return [
+        'MEMBERS GET',
+        '  Every story disk that is out, and new ones as they arrive',
+        '  Unlimited hints, no tokens',
+        '  The Daily archive',
+        '  A member badge on your menu',
+        '',
+        st === 'active' ? `STATUS: MEMBER until ${when(p.member!.until)} (${memberDaysLeft(p)} days).` : st === 'expired' ? `STATUS: ENDED on ${when(p.member!.until)}.` : 'STATUS: not a member.',
+        ...(st === 'active' ? ['Order again to add more time.'] : []),
+        '',
+        'Disks you buy outright stay yours when a membership ends.',
+      ];
+    },
+    items: () => [
+      ...MEMBERSHIPS.map((m): Item => ({
+        label: m.title.replace(`${B.net} `, ''), value: () => m.price + (m.days === 365 ? '/yr' : '/mo'),
+        info: () => m.blurb, act: () => app.menu.open(productPage(app, m)),
+      })),
+      back(app),
+    ],
+  };
+}
+
+// ── Screens and sounds ──────────────────────────────────────────────────
+export function cosmeticsPage(app: App): Page {
+  return {
+    title: 'SCREENS AND SOUNDS',
+    body: () => ['Change how the machine looks and sounds. Green, amber and white screens are free. Pick what you own in SETTINGS.'],
+    items: () => [
+      ...COSMETICS.map((c) => productItem(app, c)),
+      { label: RETRO_PACK.title, value: () => priceOf(app, RETRO_PACK), info: () => RETRO_PACK.blurb, act: () => app.menu.open(productPage(app, RETRO_PACK)) } satisfies Item,
+      back(app),
+    ],
+  };
+}
+
+const sub = (p: Product): string =>
+  p.kind === 'disk' ? p.title : p.kind === 'pack' ? 'GAME PACK' : p.id === BOX.id ? 'ALL DISKS'
+  : p.kind === 'tokens' ? 'HINTS' : p.kind === 'member' ? 'MEMBER' : p.kind === 'supporter' ? 'THANK YOU' : p.id === RETRO_PACK.id ? 'ALL EXTRAS' : 'EXTRA';
+
 /** One product: the floppy, what's on it, and ORDER. */
 export function productPage(app: App, p: Product): Page {
   return {
     title: p.title,
     body: () => [
-      ...floppy(p.label, p.kind === 'disk' ? p.title : p.kind === 'pack' ? 'GAME PACK' : 'ALL DISKS'),
+      ...floppy(p.label, sub(p)),
       '',
       p.contents.toUpperCase(),
       '',
       p.blurb,
+      ...(p.mobileWebOnly ? ['', 'Mobile and web only.'] : []),
+      ...(p.kind === 'tokens' ? ['', `You have: ${tokenText(app.profile)}`] : []),
+      ...(p.kind === 'member' && isMember(app.profile) ? ['', `You are a member until ${when(app.profile.member!.until)}.`] : []),
     ],
     items: () => {
-      if (owns(app.profile, p.id)) return [{ label: 'Already in your collection', disabled: () => true }, back(app)];
+      if (p.kind !== 'tokens' && p.kind !== 'member' && owns(app.profile, p.id)) return [{ label: 'Already in your collection', disabled: () => true }, back(app)];
       if (p.status === 'soon') return [{ label: 'Not out yet', value: () => 'SOON', disabled: () => true }, back(app)];
       return [
-        { label: 'Order', value: () => p.price, info: () => 'Opens the store to pay.', act: () => app.menu.open(orderPage(app, p)) },
+        { label: p.kind === 'member' && isMember(app.profile) ? 'Add more time' : 'Order', value: () => p.price, info: () => 'Opens the store to pay.', act: () => app.menu.open(orderPage(app, p)) },
         back(app),
       ];
     },
@@ -92,25 +213,39 @@ function orderPage(app: App, p: Product): Page {
     title: 'ORDER FORM',
     body: () => [
       `SHIP TO .... ${app.profile.name}`,
-      `ITEM ....... ${p.label} ${p.kind === 'box' ? '' : p.title}`.trimEnd(),
-      `TOTAL ...... ${p.price}`,
+      `ITEM ....... ${p.kind === 'disk' || p.kind === 'pack' ? `${p.label} ${p.title}` : p.title}`,
+      `TOTAL ...... ${p.price}${p.kind === 'member' ? (p.days === 365 ? ' a year' : ' a month') : ''}`,
+      ...(p.kind === 'member' ? ['', 'Memberships renew until you cancel them in your store account.'] : []),
       '',
-      'PREVIEW: in the finished app the App Store or Google Play payment sheet opens here. No money is taken in this build.',
+      'PREVIEW: in the finished app the App Store, Google Play or card payment sheet opens here. No money is taken in this build.',
     ],
     items: () => [
       { label: 'Cancel', act: () => app.menu.back() },
-      ...(TEST ? [{
-        label: 'Pretend it arrived (test)',
-        info: () => 'Test builds only: marks this as bought so you can see it unlocked.',
-        act: () => {
-          const ids = p.kind === 'box' ? [...DISKS, ...PACKS].filter((x) => x.status === 'sale').map((x) => x.id) : [p.id];
-          for (const id of [...ids, p.id]) if (!app.profile.owned.includes(id)) app.profile.owned.push(id);
-          app.saveProfile();
-          app.menu.open(message(app, 'DELIVERED', [`${p.title} is now in your collection.`], () => app.menu.back()), true);
-        },
+      ...(PREVIEW_GRANTS ? [{
+        label: 'Pay (PREVIEW, free)',
+        info: () => 'Preview builds only: pretends the payment went through, so you can see it unlocked.',
+        act: () => { void pay(app, p); },
       } satisfies Item] : []),
     ],
   };
+}
+
+/** Send the order to billing; if the store says yes, the profile records it. */
+async function pay(app: App, p: Product) {
+  const res = await buy(app.billing, app.profile, p.id);
+  if (!res.ok) {
+    app.menu.open(message(app, 'NOT ORDERED', [res.reason === 'cancelled' ? 'The payment was cancelled. Nothing was charged.' : 'The store could not take the order. Nothing was charged.']), true);
+    return;
+  }
+  app.saveProfile();
+  app.applySettings();
+  const lines = [
+    p.kind === 'tokens' ? `${p.tokens} hint tokens added. You have ${tokenText(app.profile)}.`
+    : p.kind === 'member' ? `Welcome to ${B.net}. Member until ${when(app.profile.member!.until)}.`
+    : `${p.title} is now in your collection.`,
+  ];
+  // Back out past the product page too, so the player lands back on the shelf they came from.
+  app.menu.open(message(app, 'DELIVERED', lines, () => app.menu.back()), true);
 }
 
 /** Shown when you reach the end of the last disk you own. */
