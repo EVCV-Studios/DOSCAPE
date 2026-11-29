@@ -5,7 +5,8 @@
 // out. Nothing here talks to a store: billing.ts (PreviewBilling now, Apple, Google
 // and Stripe later) only reports what was bought, and grantProduct records it.
 
-import type { HintGate } from './engine/game';
+import { stage, type HintGate, type State } from './engine/game';
+import { layoutOf } from './engine/chapters';
 import type { Membership, Phosphor, Profile, TokenWallet } from './profile';
 import { DISKS, grantedIds, type Product } from './store';
 
@@ -96,13 +97,21 @@ export function untilRefill(now: number): string {
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m` : `${mins}m`;
 }
 
+/** The key of a chapter and layout in `Profile.paidHints`. */
+export const paidHintKey = (run: Pick<State, 'chapter' | 'seed'>): string => `${run.chapter ?? 1}:${layoutOf(run)}`;
+
 /**
  * The gate to give the engine's `step`: it charges a token for the final line of a hint stage.
  * `onChange` is called after a token is spent, so the caller can save the profile.
+ * Pass the `run` being played and a stage that was paid for once (even before a restart of the same
+ * chapter and layout) is not charged again.
  */
-export function hintGate(p: Profile, now = Date.now(), onChange?: () => void): HintGate {
+export function hintGate(p: Profile, now = Date.now(), onChange?: () => void, run?: State): HintGate {
   return {
     charge() {
+      const key = run ? paidHintKey(run) : '';
+      const st = run ? stage(run) : '';
+      if (run && p.paidHints[key]?.includes(st)) return { ok: true, note: '(Already paid for: no token used.)' };
       if (!spendHintToken(p, now)) {
         return {
           ok: false,
@@ -116,6 +125,7 @@ export function hintGate(p: Profile, now = Date.now(), onChange?: () => void): H
           ],
         };
       }
+      if (run && !isMember(p, now)) (p.paidHints[key] ??= []).push(st); // a member paid nothing, so nothing is remembered
       onChange?.();
       if (isMember(p, now)) return { ok: true, note: '(LOCKNET member: no token used.)' };
       const b = tokenBalance(p, now);
@@ -183,6 +193,16 @@ export function applyRestore(p: Profile, r: Restored, now = Date.now()): string[
 }
 
 // ── Old and hand-edited profiles ─────────────────────────────────────────
+/** The paid-hint record of a loaded profile: only lists of stage names under text keys survive. */
+export function fixPaidHints(v: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [k, list] of Object.entries(v)) {
+    if (Array.isArray(list)) out[k] = [...new Set(list.filter((x): x is string => typeof x === 'string'))];
+  }
+  return out;
+}
+
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback);
 
 /** The token wallet and membership of a loaded profile, with defaults for anything missing or damaged. */

@@ -6,7 +6,7 @@ import { RANKS, rankFor, type Rank, type State } from './engine/game';
 import { LAST_CHAPTER, layoutOf } from './engine/chapters';
 import { newStreak, fixStreak, fixDailyResult, type Streak, type DailyResult } from './streak';
 
-import { fixWallet } from './entitlements';
+import { fixWallet, fixPaidHints } from './entitlements';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
 /** green, amber, white are free; the rest are cosmetics bought in the shop (see entitlements.ts). */
@@ -72,6 +72,8 @@ export interface Profile {
   daily: DailyResult | null;
   tokens: TokenWallet;
   member: Membership | null;
+  /** Hint stages whose final line has been paid for, by "<chapter>:<layout>": a restart does not charge again. */
+  paidHints: Record<string, string[]>;
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
@@ -86,7 +88,7 @@ export function newProfile(now = Date.now()): Profile {
       crt: false, clicks: 'default', bootScreen: 'default' },
     chapters: {}, secrets: [], notes: '', owned: [],
     streak: newStreak(), daily: null,
-    tokens: { free: 3, day: '', paid: 0 }, member: null,
+    tokens: { free: 3, day: '', paid: 0 }, member: null, paidHints: {},
   };
 }
 
@@ -104,6 +106,7 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     streak: fixStreak(p.streak),
     daily: fixDailyResult(p.daily),
     ...fixWallet(p),
+    paidHints: fixPaidHints(p.paidHints),
   };
 }
 

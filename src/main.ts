@@ -543,7 +543,7 @@ async function runGame(text: string) {
   run.sound = profile.settings.sound;
   const was: string = run.mode;
   // The daily disk is the free daily puzzle: its hints never cost a token.
-  const gate = run.chapter === DAILY_CHAPTER ? undefined : hintGate(profile, Date.now(), saveProfile);
+  const gate = run.chapter === DAILY_CHAPTER ? undefined : hintGate(profile, Date.now(), saveProfile, run);
   const lines = step(run, cmd, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   if (finishTurn(profile, run, was, lines)) saveProfile();
