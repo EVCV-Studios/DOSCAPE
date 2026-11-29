@@ -290,6 +290,7 @@ export function dailyCard(run: State): string {
 export function recordDaily(p: Profile, run: State): StreakChange | null {
   const day = dayOfRun(run);
   if (!day || p.daily?.day === day) return null;
+  if (day !== todayNumber(run.finishedAt)) return null; // an archive day, or yesterday's finished after midnight: practice only
   const change = recordDay(p.streak, dateOfDay(day));
   if (!change.counted) return null; // (a day older than the streak's last: never counts)
   p.streak = change.streak;
@@ -317,7 +318,9 @@ export function dailyLines(p: Profile, run: State, change: StreakChange | null):
     if (change.usedFreeze) out.sys('A STREAK FREEZE COVERED YOUR MISSED DAY.');
     if (change.earnedFreeze) out.sys(`STREAK FREEZE EARNED. YOU HOLD ${change.streak.freezes}.`);
   } else {
-    out.dim('(Played before today: this one does not count for your score or streak.)');
+    out.dim(dayOfRun(run) === todayNumber(run.finishedAt)
+      ? '(Already finished today: this one does not count for your score or streak.)'
+      : '(A past day: practice only, it does not count for your score or streak.)');
   }
   out.gap();
   out.dim('Type COPY to copy the result, or press ENTER for the menu.');

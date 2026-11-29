@@ -120,6 +120,18 @@ describe('every daily puzzle is a checked, solvable chapter', () => {
     }
   });
 
+  it('can be resumed after a reload: the saved run plays on once its day is loaded again', () => {
+    const day = 3;
+    const s = startDaily(day, 0);
+    const sol = solutionOf(day);
+    play(s, sol.slice(0, 3));
+    const saved = JSON.parse(JSON.stringify(s)) as State;
+    startDaily(day + 1, 0); // another day is now the loaded one, as after a reload
+    loadDaily(day);
+    play(saved, sol.slice(3));
+    expect(saved.mode).toBe('won');
+  });
+
   it('can be done from a saved game halfway', () => {
     const day = 3; // the maze: several steps
     const s = startDaily(day, 0);
@@ -187,7 +199,7 @@ describe('the result card', () => {
 });
 
 describe('finishing a daily', () => {
-  const finish = (profile = newProfile(), day = 152, start = 0) => {
+  const finish = (profile = newProfile(), day = 152, start = Date.parse(`${dateOfDay(day)}T12:00:00Z`)) => {
     const s = startDaily(day, start);
     const lines = play(s, solutionOf(day), start + 90_000);
     const changed = finishTurn(profile, s, 'play', lines);
@@ -205,6 +217,16 @@ describe('finishing a daily', () => {
     expect(text.some((t) => t.includes('Type COPY'))).toBe(true);
     expect(text.some((t) => t.includes('CHAPTER'))).toBe(false); // no "next chapter"
     expect(profile.chapters[DAILY_CHAPTER]).toBeUndefined(); // it is not a chapter record
+  });
+
+  it('does not count an archive day, or a day finished after its midnight', () => {
+    const profile = newProfile();
+    const today = Date.parse(`${dateOfDay(160)}T12:00:00Z`);
+    const past = finish(profile, 152, today); // day #152 played on day #160
+    expect(past.changed).toBe(false);
+    expect(profile.daily).toBeNull();
+    expect(profile.streak.current).toBe(0);
+    expect(past.lines.map((l) => l.text).join(' ')).toContain('A past day: practice only');
   });
 
   it('lets a replay happen but not count', () => {

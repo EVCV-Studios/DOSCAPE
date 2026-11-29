@@ -220,7 +220,6 @@ puzzles:
       - sys: PROVE YOU WERE PAYING ATTENTION. 3 QUESTIONS.
       - dim: (Type QUIT to log off.)
       - gap: true
-    shuffle: true        # in the other layouts the questions come in a different order
     questions:
       - q: Q1/3  HOW MANY SCREWS HELD THE VENT IN YOUR CELL?
         a: ["{screws}", "{screws_word}"]

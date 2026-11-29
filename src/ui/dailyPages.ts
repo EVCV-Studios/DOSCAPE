@@ -7,6 +7,11 @@ import { CHAPTER_META, layoutsOf } from '../engine/chapters';
 import { layoutsCleared } from '../profile';
 import { barOf, clock, dailyKind, dateOfDay, KIND_NAMES, streakLine, todayNumber } from '../daily';
 import { MAX_FREEZES } from '../streak';
+import { hasDailyArchive } from '../entitlements';
+import { membershipPage } from './storePages';
+
+/** How many past days the archive lists, newest first. */
+export const ARCHIVE_DAYS = 30;
 
 const back = (app: App): Item => ({ label: 'Back', act: () => app.menu.back(), info: () => 'Return to the previous menu.' });
 
@@ -72,7 +77,32 @@ export function dailyPage(app: App): Page {
         act: () => app.startDaily(),
         info: () => (solved() ? 'You can play it again, but only your first finish counts.' : 'Start today\'s puzzle.'),
       },
+      {
+        label: 'Daily archive',
+        value: () => (hasDailyArchive(app.profile) ? '' : 'LOCKNET'),
+        info: () => (hasDailyArchive(app.profile)
+          ? `Play any of the last ${ARCHIVE_DAYS} days. Practice only: they don't change your streak.`
+          : 'Every past Daily disk, for LOCKNET members.'),
+        act: () => app.menu.open(hasDailyArchive(app.profile) ? archivePage(app) : membershipPage(app)),
+      },
       back(app),
     ],
+  };
+}
+
+/** Past daily disks, newest first (LOCKNET members). They are practice: the streak is not touched. */
+export function archivePage(app: App): Page {
+  return {
+    title: 'DAILY ARCHIVE',
+    body: () => ['Past puzzles, newest first. Practice only: no score, no streak.'],
+    items: () => {
+      const today = todayNumber(Date.now());
+      const days: Item[] = [];
+      for (let d = today - 1; d >= Math.max(1, today - ARCHIVE_DAYS); d--) {
+        days.push({ label: `#${d}  ${dateOfDay(d)}`, value: () => KIND_NAMES[dailyKind(d)], info: () => `Play Daily disk #${d}.`, act: () => app.startDaily(d) });
+      }
+      if (!days.length) days.push({ label: 'No past days yet', disabled: () => true, act: () => {} });
+      return [...days, back(app)];
+    },
   };
 }

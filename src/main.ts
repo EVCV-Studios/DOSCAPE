@@ -19,7 +19,7 @@ import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
 import { finishTurn } from './session';
-import { startDaily, dailyCard, streakLine, todayNumber } from './daily';
+import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
 import { PreviewBilling, type Ledger, type Receipt } from './billing';
 import { effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
@@ -31,6 +31,8 @@ type Mode = 'boot' | 'menu' | 'game' | 'dos' | 'panes';
 // Never rename these keys: players would lose their saves.
 const RUN_KEY = 'lockdown.save.v1';
 const PROFILE_KEY = 'lockdown.profile.v1';
+/** A daily disk in progress, kept apart from the story save so a reload can resume it. */
+const DAILY_KEY = 'doscape.daily.v1';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = $('screen');
@@ -51,6 +53,8 @@ let mode: Mode = 'boot';
 let run: State | null = null;
 /** The story run, set aside while the daily disk is played (it comes back when the menu does). */
 let stash: State | null = null;
+/** An unfinished daily disk (today's or one from the archive), resumed when that day is played again. */
+let savedDaily: State | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
 let busy = false;
@@ -62,7 +66,11 @@ let setQuick: (q: QuickSet) => void = () => {};
 
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
-  if (run?.chapter === DAILY_CHAPTER) return; // the daily disk never overwrites the story save
+  if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
+    if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
+    else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
+    return;
+  }
   if (run) setItem(RUN_KEY, JSON.stringify(run));
   else removeItem(RUN_KEY);
 }
@@ -79,6 +87,10 @@ async function load() {
       run = s;
     }
   } catch { run = null; }
+  try {
+    const d = JSON.parse((await getItem(DAILY_KEY)) ?? 'null') as State | null;
+    savedDaily = d && d.v === 1 && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
+  } catch { savedDaily = null; }
 }
 
 // ── Look and sound ──────────────────────────────────────────────────────
@@ -396,6 +408,7 @@ let activeMenu = menu;
 /** Leave the daily disk, if it is what is being played, and bring the story run back. */
 function endDaily() {
   if (run?.chapter !== DAILY_CHAPTER) return;
+  saveRun(); // keeps an unfinished daily for next time
   run = stash;
   stash = null;
 }
@@ -445,9 +458,11 @@ function beginChapter(n: number, classic = false) {
   void enterGame();
 }
 
-function beginDaily() {
+function beginDaily(day = todayNumber(Date.now())) {
   if (run && run.chapter !== DAILY_CHAPTER) stash = run;
-  run = startDaily(todayNumber(Date.now()));
+  // The same day left unfinished (closed, reloaded, or MENU) carries on where it was.
+  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day); run = savedDaily; }
+  else run = startDaily(day);
   run.sound = profile.settings.sound;
   void enterGame();
 }
@@ -520,7 +535,9 @@ async function runGame(text: string) {
   addLine('echo', `${ps.textContent}${cmd}`);
   run.sound = profile.settings.sound;
   const was: string = run.mode;
-  const lines = step(run, cmd, Date.now(), { hintGate: hintGate(profile, Date.now(), saveProfile) });
+  // The daily disk is the free daily puzzle: its hints never cost a token.
+  const gate = run.chapter === DAILY_CHAPTER ? undefined : hintGate(profile, Date.now(), saveProfile);
+  const lines = step(run, cmd, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   if (finishTurn(profile, run, was, lines)) saveProfile();
   saveRun();

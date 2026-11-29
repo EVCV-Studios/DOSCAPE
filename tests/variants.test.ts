@@ -352,7 +352,7 @@ describe('chapters 1 and 2 have real layouts', () => {
     }
   });
 
-  it('asks the chapter 1 quiz in a different order for different seeds, but renumbered', () => {
+  it('asks the chapter 1 quiz in a fixed order in every layout, so its last hint (screws, clock, arrows) matches', () => {
     const asked = (seed: number) => {
       const s = startChapter(1, 0, seed);
       const out: string[] = [];
@@ -369,7 +369,7 @@ describe('chapters 1 and 2 have real layouts', () => {
       orders.add(q[0]);
     }
     expect(asked(2)).toEqual(asked(2));
-    expect(orders.size).toBeGreaterThan(1);
+    expect(orders.size).toBe(1);
     // Classic runs ask them as written.
     expect(asked(0)[0]).toMatch(/SCREWS/);
   });

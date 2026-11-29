@@ -26,8 +26,8 @@ export interface App {
   continueGame(): void;
   /** Start chapter n in a random layout, or in the classic layout A (`classic`). */
   startChapter(n: number, classic?: boolean): void;
-  /** Start today's daily disk (the story run is put aside and comes back with the menu). */
-  startDaily(): void;
+  /** Start a daily disk, today's unless a day is given (the story run is put aside and comes back with the menu). */
+  startDaily(day?: number): void;
   toDos(): void;
   saveProfile(): void;
   applySettings(): void;
