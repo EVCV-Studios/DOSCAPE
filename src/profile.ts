@@ -4,9 +4,11 @@
 
 import { RANKS, rankFor, type Rank, type State } from './engine/game';
 import { LAST_CHAPTER } from './engine/chapters';
+import { fixWallet } from './entitlements';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
-export type Phosphor = 'green' | 'amber' | 'white';
+/** green, amber, white are free; the rest are cosmetics bought in the shop (see entitlements.ts). */
+export type Phosphor = 'green' | 'amber' | 'white' | 'ibmblue' | 'plasma' | 'paper';
 
 export interface Settings {
   sound: boolean;
@@ -18,7 +20,17 @@ export interface Settings {
   startup: boolean;
   /** BIOS SETUP (the DEL key at power on). */
   bios: Bios;
+  /** Cosmetics (shop). Whatever is chosen here only applies while it is owned. */
+  crt: boolean;
+  clicks: string;
+  bootScreen: string;
 }
+
+/** Hint tokens. Free ones refill to 3 each UTC day; bought ones never expire. */
+export interface TokenWallet { free: number; day: string; paid: number }
+
+/** LOCKNET membership: active while `until` (ms since 1970) is in the future. */
+export interface Membership { plan: 'monthly' | 'yearly'; until: number }
 
 export interface Bios {
   /** Quick Power On Self Test: a shorter boot. */
@@ -50,6 +62,8 @@ export interface Profile {
   notes: string;
   /** Store products bought (disk02, pack01...). */
   owned: string[];
+  tokens: TokenWallet;
+  member: Membership | null;
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
@@ -60,8 +74,10 @@ export const SECRETS = ['panes', 'setup'] as const;
 export function newProfile(now = Date.now()): Profile {
   return {
     v: 1, name: 'PLAYER', created: now,
-    settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS } },
+    settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS },
+      crt: false, clicks: 'default', bootScreen: 'default' },
     chapters: {}, secrets: [], notes: '', owned: [],
+    tokens: { free: 3, day: '', paid: 0 }, member: null,
   };
 }
 
@@ -76,6 +92,7 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     secrets: Array.isArray(p.secrets) ? p.secrets : [],
     notes: typeof p.notes === 'string' ? p.notes : '',
     owned: Array.isArray(p.owned) ? p.owned.filter((x) => typeof x === 'string') : [],
+    ...fixWallet(p),
   };
 }
 

@@ -34,6 +34,19 @@ export const NOPE = [
 
 const FALLBACK_HINT = ['Look around. Examine everything.'];
 
+/**
+ * Optional gate on the final line of a hint stage (the one that says exactly what to type).
+ * The engine knows nothing about tokens or shops: the caller passes one in (see src/entitlements.ts)
+ * and the engine just asks it. With no gate, every hint is free, as it always was.
+ */
+export interface HintGate {
+  /** Called when a final hint line is about to be shown for the first time. */
+  charge(): { ok: true; note?: string } | { ok: false; lines: string[] };
+}
+
+/** Extra, optional things a caller can give `step`. */
+export interface StepOptions { hintGate?: HintGate }
+
 /** Which hint stage the player is in: the first of the chapter's stages whose condition holds. */
 export function stage(s: State): string {
   if (s.mode === 'won') return 'won';
@@ -128,7 +141,7 @@ export function winScreen(s: State, out: Out) {
 }
 
 /** Run one command. Mutates state, returns what to print. */
-export function step(s: State, input: string, now = Date.now()): Line[] {
+export function step(s: State, input: string, now = Date.now(), opts: StepOptions = {}): Line[] {
   const out = new Out();
   const cmd = parse(input);
   if (!cmd.verb) return out.lines;
@@ -168,7 +181,7 @@ export function step(s: State, input: string, now = Date.now()): Line[] {
   repairRun(s, ch);
 
   s.moves++;
-  const ctx = makeCtx(s, cmd, out, ch, () => hint(s, out));
+  const ctx = makeCtx(s, cmd, out, ch, () => hint(s, out, opts.hintGate));
 
   if (s.mode === 'quiz') {
     const quiz = quizOf(ch);
@@ -182,7 +195,7 @@ export function step(s: State, input: string, now = Date.now()): Line[] {
 
   switch (cmd.verb) {
     case 'help': help(out); return out.lines;
-    case 'hint': hint(s, out); return out.lines;
+    case 'hint': hint(s, out, opts.hintGate); return out.lines;
     case 'inventory': inventory(s, ch, out); return out.lines;
     case 'quit': out.say('There is no quitting. There is only escaping.'); out.dim('(Type MENU for the main menu. Your game is saved.)'); return out.lines;
     case 'xyzzy': out.say('A hollow voice says, "Wrong game, friend."'); return out.lines;
@@ -241,17 +254,28 @@ function inventory(s: State, ch: Chapter, out: Out) {
   for (const id of s.inv) out.dim(`  ${ch.items[id]?.name ?? id}`);
 }
 
-function hint(s: State, out: Out) {
+function hint(s: State, out: Out, gate?: HintGate) {
   const st = stage(s);
   const list = hintsFor(s, st);
   const lvl = Object.hasOwn(s.hintLevel, st) ? s.hintLevel[st] : 0;
   if (lvl >= list.length) {
-    out.dim(`HINT: ${list[list.length - 1]}`);
+    out.dim(`HINT: ${list[list.length - 1]}`); // a line already shown is free to read again
     return;
+  }
+  let note: string | undefined;
+  if (gate && lvl === list.length - 1 && list !== FALLBACK_HINT) {
+    const r = gate.charge();
+    if (!r.ok) {
+      out.alert(`HINT ${lvl + 1}/${list.length}: LOCKED`);
+      for (const l of r.lines) out.dim(l);
+      return; // nothing is shown, so nothing is used up
+    }
+    note = r.note;
   }
   s.hintLevel[st] = lvl + 1;
   s.hints++;
   out.dim(`HINT ${lvl + 1}/${list.length}: ${list[lvl]}`);
+  if (note) out.dim(note);
 }
 
 /**
