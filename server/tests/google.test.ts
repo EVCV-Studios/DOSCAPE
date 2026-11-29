@@ -3,7 +3,7 @@
 // real Play Console and a licence-tester purchase (see docs/LOCKNET.md).
 
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
-import { World, jsonReply, T0, DAY, HOUR } from './helpers';
+import { World, jsonReply, clearDb, T0, DAY, HOUR } from './helpers';
 import { fromB64u, toB64, toB64u, utf8 } from '../src/crypto';
 import { resetGoogleTokenCache, settleBacklog } from '../src/google';
 
@@ -232,6 +232,86 @@ describe('Google: settling with Google only once the purchase is safely recorded
     expect(w.outbound.filter((c) => c.url.endsWith(':acknowledge')).length).toBe(3); // the check, the job while Google was down, the job when it was up
     // Nothing left to do.
     expect(await settleBacklog(w.env, jobDeps(w))).toBe(0);
+  });
+
+  /** Google answers the lookups, but every acknowledge or consume call gets `status` for as long as `broken.on` is true. */
+  function settleCallsFail(w: World, status: number) {
+    const inner = w.outside;
+    const state = { on: true };
+    w.outside = (url, init) => (state.on && /:(acknowledge|consume)$/.test(url) ? jsonReply({ error: { message: 'refused' } }, status) : inner(url, init));
+    return state;
+  }
+  const settledAt = (w: World) => w.db.prepare('SELECT settled_at FROM purchases').first<{ settled_at: number | null }>().then((r) => r!.settled_at);
+
+  it('a consume that Google refuses (400, 404) is not a settled purchase: it stays in the daily job\'s queue until Google accepts it', async () => {
+    for (const status of [400, 404]) {
+      await clearDb();
+      const w = world();
+      const g = fakeGoogle(w);
+      g.products[TOKEN] = purchased();
+      const down = settleCallsFail(w, status);
+      const r = await verify(w, 'hints_10');
+      expect(r.status).toBe(200);
+      expect(r.json.grants.tokens).toBe(10); // what was paid for is still delivered
+      expect(await settledAt(w), `status ${status}`).toBeNull();
+      expect(await settleBacklog(w.env, jobDeps(w)), `status ${status}`).toBe(0); // Google still says no: still in the queue
+      expect(await settledAt(w)).toBeNull();
+      down.on = false;
+      expect(await settleBacklog(w.env, jobDeps(w))).toBe(1);
+      expect(await settledAt(w)).toBe(w.clock.now);
+      expect(g.calls.filter((c) => c.path.endsWith(':consume')).length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('the same for an acknowledge of a disk or a subscription that Google refuses', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    g.subs[TOKEN2] = subscription('locknet_monthly', T0 + 30 * DAY, { acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING' });
+    const down = settleCallsFail(w, 400);
+    expect((await verify(w, 'disk02')).status).toBe(200);
+    expect((await verify(w, 'locknet_monthly', TOKEN2)).status).toBe(200);
+    const rows = () => w.db.prepare('SELECT settled_at FROM purchases ORDER BY id').all<{ settled_at: number | null }>().then((r) => r.results.map((x) => x.settled_at));
+    expect(await rows()).toEqual([null, null]);
+    down.on = false;
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(2);
+    expect(await rows()).toEqual([w.clock.now, w.clock.now]);
+  });
+
+  it('a purchase Google already shows as acknowledged or consumed is settled without a call: that is Google\'s own word', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased({ acknowledgementState: 1 });
+    await verify(w, 'disk02');
+    expect(g.calls.some((c) => c.path.endsWith(':acknowledge'))).toBe(false);
+    expect(await settledAt(w)).toBe(w.clock.now);
+
+    // A pack the player's own device already consumed: the daily job asks Google, and is told so.
+    await clearDb();
+    g.products[TOKEN2] = purchased();
+    const down = settleCallsFail(w, 500);
+    await verify(w, 'hints_10', TOKEN2);
+    down.on = false;
+    g.products[TOKEN2] = purchased({ acknowledgementState: 1, consumptionState: 1 });
+    const before = g.calls.length;
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(1);
+    expect(g.calls.slice(before).some((c) => c.method === 'POST')).toBe(false); // looked up, nothing to send
+    expect(await settledAt(w)).toBe(w.clock.now);
+  });
+
+  it('the daily job does not settle what Google cannot find (an unknown or expired token), and does not stop at it', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    g.products[TOKEN2] = purchased();
+    const down = settleCallsFail(w, 503);
+    await verify(w, 'disk02', TOKEN);
+    await verify(w, 'disk03', TOKEN2);
+    down.on = false;
+    delete g.products[TOKEN]; // Google has forgotten the first one
+    expect(await settleBacklog(w.env, jobDeps(w))).toBe(1);
+    const rows = await w.db.prepare('SELECT transaction_id, settled_at FROM purchases ORDER BY id').all<{ transaction_id: string; settled_at: number | null }>();
+    expect(rows.results.map((r) => [r.transaction_id, r.settled_at !== null])).toEqual([[TOKEN, false], [TOKEN2, true]]);
   });
 
   it('the daily job leaves alone what is settled, refunded or older than the 3 days Google allows', async () => {

@@ -59,18 +59,28 @@ async function accessToken(ctx: Pick<Ctx, 'env' | 'deps'>): Promise<string> {
   return cached.token;
 }
 
-/** Call the Play API. Returns the JSON, or null for 404 (an unknown token). Other failures are 502. */
-async function play(ctx: Pick<Ctx, 'env' | 'deps'>, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Json | null> {
+interface PlayReply { status: number; data: Json }
+
+/** One call to the Play API: whatever status Google answered, and its JSON. Only not reaching Google at all is an error. */
+async function playCall(ctx: Pick<Ctx, 'env' | 'deps'>, method: 'GET' | 'POST', path: string, body?: unknown): Promise<PlayReply> {
   const res = await ctx.deps.fetch(`${PLAY}/${path}`, {
     method,
     headers: { Authorization: `Bearer ${await accessToken(ctx)}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   }).catch(() => null);
   if (!res) throw new HttpError(502, 'google_unreachable');
-  if (res.status === 404 || res.status === 400) return null; // unknown or malformed token
-  if (!res.ok) throw new HttpError(502, 'google_error');
-  const data: unknown = await res.json().catch(() => ({}));
-  return isPlainObject(data) ? data : {};
+  const data: unknown = res.ok ? await res.json().catch(() => ({})) : {};
+  return { status: res.status, data: isPlainObject(data) ? data : {} };
+}
+
+const succeeded = (r: PlayReply) => r.status >= 200 && r.status < 300;
+
+/** Call the Play API. Returns the JSON, or null for 404 or 400 (an unknown or malformed token). Other failures are 502. */
+async function play(ctx: Pick<Ctx, 'env' | 'deps'>, method: 'GET' | 'POST', path: string, body?: unknown): Promise<Json | null> {
+  const r = await playCall(ctx, method, path, body);
+  if (r.status === 404 || r.status === 400) return null;
+  if (!succeeded(r)) throw new HttpError(502, 'google_error');
+  return r.data;
 }
 
 // ── Purchase tokens ───────────────────────────────────────────────────────
@@ -97,22 +107,48 @@ function fromSubscription(ctx: Ctx, token: string, data: Json, wantProduct?: str
   };
 }
 
+/** What Google's own lookup says has been done with a purchase. */
+interface PlayState { acknowledged: boolean; consumed: boolean }
+
+const productState = (d: Json): PlayState => ({ acknowledged: d.acknowledgementState === 1, consumed: d.consumptionState === 1 });
+const subscriptionState = (d: Json): PlayState => ({ acknowledged: d.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', consumed: false });
+
 /**
  * Acknowledge (or, for a consumable, consume) a purchase with Google, and note that it is done.
  * Google refunds a purchase that is not acknowledged within 3 days, so this is not optional. It runs only after
- * the purchase is safely recorded; if it fails, the purchase stays unsettled and is tried again (by the player's next
- * check, or by the daily job: see settleBacklog). Returns whether it is settled.
+ * the purchase is safely recorded.
+ *
+ * A purchase is settled only when Google took the call (any 2xx), or when its own lookup already said the
+ * work was done (`state`: acknowledged, or consumed). Every other answer, 400 and 404 included, leaves it
+ * unsettled, so it is tried again (by the player's next check, or by the daily job: see settleBacklog).
+ * Returns whether it is settled.
  */
-async function settleGoogle(c: Pick<Ctx, 'env' | 'deps'>, product: Product, token: string, acknowledged: boolean): Promise<boolean> {
+async function settleGoogle(c: Pick<Ctx, 'env' | 'deps'>, product: Product, token: string, state: PlayState): Promise<boolean> {
   try {
     const base = `${pkg(c)}/purchases`;
-    if (product.kind === 'consumable') await play(c, 'POST', `${base}/products/${product.id}/tokens/${token}:consume`, {});
-    else if (!acknowledged && product.kind === 'subscription') await play(c, 'POST', `${base}/subscriptions/${product.id}/tokens/${token}:acknowledge`, {});
-    else if (!acknowledged) await play(c, 'POST', `${base}/products/${product.id}/tokens/${token}:acknowledge`, {});
-    await c.env.LOCKNET_DB.prepare(`UPDATE purchases SET settled_at = ? WHERE platform = 'google' AND transaction_id = ?`).bind(c.deps.now(), token).run();
+    let call: string | null = null;
+    if (product.kind === 'consumable') { if (!state.consumed) call = `${base}/products/${product.id}/tokens/${token}:consume`; }
+    else if (!state.acknowledged) call = `${base}/${product.kind === 'subscription' ? 'subscriptions' : 'products'}/${product.id}/tokens/${token}:acknowledge`;
+    if (call && !succeeded(await playCall(c, 'POST', call, {}))) throw new HttpError(502, 'google_refused');
+    await c.env.LOCKNET_DB.prepare(`UPDATE purchases SET settled_at = ? WHERE platform = 'google' AND transaction_id = ? AND settled_at IS NULL`).bind(c.deps.now(), token).run();
     return true;
   } catch (e) {
     console.error('google settle failed', e instanceof HttpError ? e.code : 'error'); // never the token
+    return false;
+  }
+}
+
+/** Settle a purchase recorded earlier: ask Google where it stands, then do what is left. A token Google will not answer for stays unsettled. */
+export async function retrySettle(c: Pick<Ctx, 'env' | 'deps'>, product: Product, token: string): Promise<boolean> {
+  try {
+    const lookup = await playCall(c, 'GET', product.kind === 'subscription'
+      ? `${pkg(c)}/purchases/subscriptionsv2/tokens/${token}`
+      : `${pkg(c)}/purchases/products/${product.id}/tokens/${token}`);
+    if (!succeeded(lookup)) return false;
+    if (product.kind !== 'subscription' && lookup.data.purchaseState !== 0) return false; // not (or no longer) a paid purchase
+    return await settleGoogle(c, product, token, product.kind === 'subscription' ? subscriptionState(lookup.data) : productState(lookup.data));
+  } catch (e) {
+    console.error('google settle failed', e instanceof HttpError ? e.code : 'error');
     return false;
   }
 }
@@ -126,7 +162,7 @@ export async function settleBacklog(env: Env, deps: Deps): Promise<number> {
   let done = 0;
   for (const r of results) {
     const product = productById(r.product_id);
-    if (product && (await settleGoogle(c, product, r.transaction_id, false))) done++;
+    if (product && (await retrySettle(c, product, r.transaction_id))) done++;
   }
   return done;
 }
@@ -139,8 +175,8 @@ export async function verifyGooglePurchase(ctx: Ctx, productId: string, token: s
     const data = await play(ctx, 'GET', `${pkg(ctx)}/purchases/subscriptionsv2/tokens/${token}`);
     if (!data) throw new HttpError(404, 'unknown_transaction');
     const v = fromSubscription(ctx, token, data, productId);
-    const acked = data.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED';
-    return { ...v, settle: async () => { await settleGoogle(ctx, product, token, acked); } };
+    const state = subscriptionState(data);
+    return { ...v, settle: async () => { await settleGoogle(ctx, product, token, state); } };
   }
   const data = await play(ctx, 'GET', `${pkg(ctx)}/purchases/products/${productId}/tokens/${token}`);
   if (!data) throw new HttpError(404, 'unknown_transaction');
@@ -152,7 +188,7 @@ export async function verifyGooglePurchase(ctx: Ctx, productId: string, token: s
     revoked: data.purchaseState === 1,
     test: data.purchaseType === 0,
   };
-  if (!v.revoked) { const acked = data.acknowledgementState === 1; v.settle = async () => { await settleGoogle(ctx, product, token, acked); }; }
+  if (!v.revoked) { const state = productState(data); v.settle = async () => { await settleGoogle(ctx, product, token, state); }; }
   return v;
 }
 

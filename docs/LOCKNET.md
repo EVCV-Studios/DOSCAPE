@@ -69,7 +69,8 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId}` 
   Google voided purchases, Stripe `charge.refunded` (full refunds) and `charge.dispute.created`, and the end of a subscription all mark the purchase revoked. A revoked purchase stays
   revoked (the updates are written so two requests at once cannot undo it). `GET /v1/entitlements` lists what was refunded in `revoked`.
 - **Google purchases are acknowledged (or consumed) only after they are recorded.** If Google cannot be told, the purchase is still granted and the daily job tries again (Google refunds
-  an unacknowledged purchase after 3 days).
+  an unacknowledged purchase after 3 days). A purchase is marked settled (`settled_at`) **only** when Google accepted the call (2xx) or its own lookup says the work is already done
+  (acknowledged, or consumed). A refused call (400, 404, 5xx) leaves it in the queue; the job looks the purchase up first, so a token Google no longer answers for is never marked settled.
 - **Entitlements come only from the purchases table.** `owned`, `member` and paid `tokens` in an uploaded profile are stripped on save, and
   the client never applies them from a downloaded one.
 - `GET /v1/entitlements` `tokens` is the **total bought** with the account. The server cannot see hint tokens being spent (see Open decisions).
