@@ -655,7 +655,7 @@ hints:
     if: "room:cold* & liftPower & has:liftkey"
     lines:
       - The power is on and you have the lift key. The lift is at the far end of the kitchen, past the range.
-      - "Go N to the heavy door, then N again into the kitchen. His round starts afresh as you step in. {round_hint}"
+      - "Go to the heavy door at the north end of the cold store (from the compressor room: W, then N), then N into the kitchen. His round starts afresh as you step in. {round_hint}"
       - "{lift_hint}"
   - id: cold-kitchen
     if: "room:cold*"

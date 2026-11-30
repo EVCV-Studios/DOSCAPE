@@ -106,7 +106,7 @@ words:
   warehouse: [warehouse, building, store, wall, windows, roof]
   lockers: [locker, lockers, tin, cabinet, cabinets, doors]
   bag: [bag, duffel, holdall, bench, canvas, sack]
-  coats: [coats, coat, hooks, hook, pegs, stand, oilskins, overalls, boiler, suit, cobweb]
+  coats: [coats, coat, hooks, hook, pegs, stand, oilskins, overalls, boiler, suit]
   map: [map, board, cork, squares, pieces, tiles, tile, pins, paper, puzzle, streets]
   desk: [desk, drawer, hire, book, ledger, log, calendar]
   radio: [radio, set, scanner, speaker, crackle, voices, shelf]

@@ -117,7 +117,7 @@ words:
   book: [notebook, book, black book, diary, notes, string]
   sign: [sign, lettering, painted, words]
   board: [board, switchboard, slate, brass, isolators, isolator, handles, handle, dials, dial, plates, plate, plaque, meters, meter, circuits, circuit, lines]
-  panel: [panel, patch, cover, hinged, wires, wiring, wire, sockets, socket, patch panel, grid, cables, lock, magnet, supply, loose end]
+  panel: [panel, patch, cover, hinged, wires, wiring, wire, sockets, socket, patch panel, grid, cables, supply, loose end]
   nail: [nail, string, loop, slate]
   stairs: [stairs, steps, stair, buffer, buffers, railing]
   door: [door, steel, lock, magnet, lamp, ward, plate, keyhole, handle]

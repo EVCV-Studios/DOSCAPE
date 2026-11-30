@@ -535,7 +535,7 @@ hints:
     lines:
       - The bulbs show the way. Follow them east from the vault.
       - The lit tunnel has a low plank door in its north wall, and the lights run on to a steel box at its east end.
-      - "From the vault, type: E, then E, then look at the box."
+      - "From the vault where you started (from the rails, go N first), type: E, then E, then look at the box."
   - id: door-through
     if: doorOpen
     lines:

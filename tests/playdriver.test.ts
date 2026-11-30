@@ -19,9 +19,11 @@ it.runIf(!!file)('play-test driver', () => {
   const ch = Number(process.env.PLAY_CH ?? 1);
   const s = startChapter(ch, 1000, Number(process.env.PLAY_SEED ?? 0));
   const out: string[] = [];
+  let open = ''; // the visual puzzle the last command put on screen: only it can be "solved"
   const show = (lines: Line[]) => {
     for (const l of lines) {
       const m = /\u0000PUZZLE:(\w[\w-]*)/.exec(l.text);
+      if (m) open = m[1];
       if (m) out.push(`[VISUAL PUZZLE "${m[1]}" opens on screen: ${JSON.stringify(puzzleConfig(s, m[1]))}]`);
       else out.push(l.kind === 'text' || l.kind === 'title' ? l.text : `${l.text}`);
     }
@@ -30,8 +32,10 @@ it.runIf(!!file)('play-test driver', () => {
   const cmds = readFileSync(file!, 'utf8').split(/\r?\n/).map((c) => c.trim()).filter(Boolean);
   for (const c of cmds) {
     out.push('', `> ${c}`);
-    if (c.startsWith('#solve ')) show(solvePuzzle(s, c.slice(7).trim() as never));
-    else show(step(s, c, 2000));
+    const id = c.startsWith('#solve ') ? c.slice(7).trim() : null;
+    if (id !== null && id !== open) out.push(`[DRIVER: puzzle "${id}" is not on screen; open it first]`);
+    else if (id !== null) show(solvePuzzle(s, id as never));
+    else { open = ''; show(step(s, c, 2000)); }
     out.push(`   [${statusFor(s).join(' | ')}${s.mode === 'won' ? ' | CHAPTER WON' : ''}]`);
   }
   writeFileSync(process.env.PLAY_OUT ?? 'play-out.txt', out.join('\n') + '\n');

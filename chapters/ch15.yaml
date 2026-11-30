@@ -556,7 +556,8 @@ rooms:
         if: has:reel
         say: The recording desk has nothing on it to thread a reel on. The only thing in here that wants one is the slot by the archive door.
       # Showing the reel to the slot opens the archive door.
-      - verbs: [use, put, insert, show, slide, feed, open]
+      - verbs: [use, put, insert, show, slide, feed]
+        nouns: [reel, tape, spool]
         with: [slot, lamp, archive, steel, door]
         if: has:reel
         run: leave_ward

@@ -743,7 +743,7 @@ hints:
     if: "room:culvert & !has:plan"
     lines:
       - The culvert splits at every turn, and one wrong choice sends you back to the grille. Somebody drew a plan of it.
-      - "The plan is in the shed on the lane. Crawl back out (type BACK) and look there. {plan_hint}"
+      - "The plan is in the shed on the lane. Get back to the grille (a wrong turn takes you there; then type BACK) and look there. {plan_hint}"
   - id: maze
     if: "room:culvert"
     lines:
