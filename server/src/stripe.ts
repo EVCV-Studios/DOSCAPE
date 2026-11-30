@@ -134,6 +134,8 @@ export async function createCheckout(ctx: Ctx): Promise<Response> {
 
 // ── A finished Checkout Session -> a verified purchase ────────────────────
 
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
 /** Turn a Checkout Session into a Verified purchase, or null if it was not paid (yet). */
 async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   const meta = isPlainObject(session.metadata) ? session.metadata : {};
@@ -145,6 +147,8 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   }
   if (session.status !== 'complete' || !['paid', 'no_payment_required'].includes(String(session.payment_status))) return null;
   const test = session.livemode === false;
+  // Who it was bought for: the account named when the checkout was made (see createCheckout), not whoever reports it.
+  const owner = str(meta.accountId) ?? str(session.client_reference_id);
 
   if (mode === 'payment') {
     // The payment intent is how a later refund or dispute finds this purchase. If the session came with the charge
@@ -153,7 +157,7 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
     const intent = typeof pi === 'string' ? pi : isPlainObject(pi) && typeof pi.id === 'string' ? pi.id : null;
     const charge = isPlainObject(pi) && isPlainObject(pi.latest_charge) ? pi.latest_charge : null;
     const gone = !!charge && (charge.refunded === true || charge.disputed === true);
-    return { platform: 'stripe', transactionId: session.id, productId: product.id, expiresAt: null, revoked: gone, test, ref: intent };
+    return { platform: 'stripe', transactionId: session.id, productId: product.id, expiresAt: null, revoked: gone, test, ref: intent, owner };
   }
   let sub = session.subscription;
   const subId = typeof sub === 'string' ? sub : isPlainObject(sub) && typeof sub.id === 'string' ? sub.id : null;
@@ -162,7 +166,7 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   const end = isPlainObject(sub) ? periodEndMs(sub) : null;
   const dead = isPlainObject(sub) && DEAD_STATUSES.includes(String(sub.status));
   return {
-    platform: 'stripe', transactionId: subId, productId: product.id, expiresAt: dead ? Math.min(end ?? 0, ctx.deps.now()) : end, revoked: false, test,
+    platform: 'stripe', transactionId: subId, productId: product.id, expiresAt: dead ? Math.min(end ?? 0, ctx.deps.now()) : end, revoked: false, test, owner,
   };
 }
 
@@ -178,9 +182,8 @@ export async function verifyStripeSession(ctx: Ctx, productId: string, sessionId
 
 // ── POST /v1/stripe/webhook ───────────────────────────────────────────────
 
-const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
-
-async function knownAccount(ctx: Ctx, id: string | null): Promise<string | null> {
+/** `id` if it is an account that exists, else null (a deleted or made-up account files the purchase under nobody). */
+export async function knownAccount(ctx: Ctx, id: string | null): Promise<string | null> {
   if (!id || !/^[0-9a-f]{32}$/.test(id)) return null;
   const row = await ctx.env.LOCKNET_DB.prepare('SELECT id FROM accounts WHERE id = ?').bind(id).first<{ id: string }>();
   return row ? row.id : null;
@@ -202,8 +205,7 @@ async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
     case 'checkout.session.async_payment_succeeded': {
       const v = await fromSession(ctx, obj);
       if (!v) return; // not paid yet: Stripe sends async_payment_succeeded when it is
-      const meta = isPlainObject(obj.metadata) ? obj.metadata : {};
-      const accountId = await knownAccount(ctx, str(meta.accountId) ?? str(obj.client_reference_id));
+      const accountId = await knownAccount(ctx, v.owner ?? null);
       await recordPurchase(ctx, v, accountId, { deliver: false, authoritative: true });
       return;
     }

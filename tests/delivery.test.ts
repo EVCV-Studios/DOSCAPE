@@ -135,6 +135,54 @@ describe('NativeBilling hint packs', () => {
     expect(await ledger.claims()).toEqual({});
   });
 
+  it('recover a Google pack the server consumed before the app died, though the store no longer hands it back (from what the claim kept)', async () => {
+    const ledger = memoryLedger();
+    const f = mockFetch(() => ok(10));
+    // First run: the server's check consumed it with Google and answered, then the app died before saving anything.
+    await native(mockPlugin({ buy: { status: 'purchased', ...PACK } }).plugin, f.fn, ledger).purchase('hints_10');
+    expect(Object.keys(await ledger.kept())).toEqual(['google:GPA.1111']);
+
+    // Next start, with no signal: nothing is granted unverified, and the claim is still kept.
+    const down = mockFetch(() => new Error('offline'));
+    const p = newProfile(T0);
+    const gone = mockPlugin({ unfinished: [] });
+    expect(await recoverPurchases(native(gone.plugin, down.fn, ledger), p, T0)).toEqual([]);
+    expect(p.tokens.paid).toBe(0);
+    expect(Object.keys(await ledger.kept())).toEqual(['google:GPA.1111']);
+
+    // With signal: the same token and the same claim go to the server, the tokens arrive once, and the store is not asked to finish it.
+    const f2 = mockFetch(() => ok(10, { delivery: 'repeated' }));
+    expect(await recoverPurchases(native(gone.plugin, f2.fn, ledger), p, T0)).toEqual(['hints_10']);
+    expect(f2.calls[0].json).toMatchObject({ platform: 'google', productId: 'hints_10', transaction: PACK.token, claimId: f.calls[0].json.claimId });
+    expect(p.tokens.paid).toBe(10);
+    expect(gone.finished).toEqual([]);
+    expect(await ledger.claims()).toEqual({});
+    expect(await ledger.kept()).toEqual({});
+    // And never again.
+    const f3 = mockFetch(() => ok(10));
+    expect(await recoverPurchases(native(gone.plugin, f3.fn, ledger), p, T0)).toEqual([]);
+    expect(f3.calls).toHaveLength(0);
+    expect(p.tokens.paid).toBe(10);
+  });
+
+  it('a kept pack the server refuses (refunded) is forgotten, and one the store still holds is delivered once, by the store\'s copy', async () => {
+    const ledger = memoryLedger();
+    await ledger.claimFor('google:GPA.1111', JSON.stringify(PACK));
+    const refused = mockFetch(() => ({ status: 403, body: { ok: false, error: 'purchase_revoked' } }));
+    const p = newProfile(T0);
+    expect(await recoverPurchases(native(mockPlugin().plugin, refused.fn, ledger), p, T0)).toEqual([]);
+    expect(await ledger.claims()).toEqual({});
+    expect(await ledger.kept()).toEqual({});
+
+    await ledger.claimFor('google:GPA.1111', JSON.stringify(PACK));
+    const f = mockFetch(() => ok(10));
+    const held = mockPlugin({ unfinished: [PACK] });
+    expect(await recoverPurchases(native(held.plugin, f.fn, ledger), p, T0)).toEqual(['hints_10']);
+    expect(f.calls).toHaveLength(1);
+    expect(held.finished).toHaveLength(1);
+    expect(p.tokens.paid).toBe(10);
+  });
+
   it('a claim that is not the first for the purchase gets 0 tokens and the game adds none (and still finishes the purchase)', async () => {
     const f = mockFetch(() => ok(0)); // already delivered to another claim
     const { plugin, finished } = mockPlugin({ buy: { status: 'purchased', ...PACK } });

@@ -9,7 +9,7 @@ import { requireSession, sessionOf } from './auth';
 import { claimPurchase, entitlementsFor, PLATFORMS, recordedConsumable, recordPurchase } from './ledger';
 import { verifyAppleTransaction } from './apple';
 import { retrySettle, verifyGooglePurchase } from './google';
-import { verifyStripeSession } from './stripe';
+import { knownAccount, verifyStripeSession } from './stripe';
 
 /** A claim id: made up by the game (random, 32 hex characters), 8 to 64 of these characters. */
 const CLAIM_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -71,7 +71,10 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
     : platform === 'google' ? await verifyGooglePurchase(ctx, pid, transaction)
     : await verifyStripeSession(ctx, pid, transaction);
 
-  const res = await recordPurchase(ctx, verified, session?.accountId ?? null, opts);
+  // Stripe says who bought it (the account named at checkout): a new record is filed under THAT account, whoever reports it first,
+  // so a checkout return that beats the webhook files it exactly where the webhook would. A caller who is someone else is refused.
+  const owner = platform === 'stripe' ? { owner: await knownAccount(ctx, verified.owner ?? null) } : {};
+  const res = await recordPurchase(ctx, verified, session?.accountId ?? null, { ...opts, ...owner });
   await verified.settle?.(); // only now that the purchase is safely recorded (Google: acknowledge it)
   return ok({ grants: res.grants, transactionId: res.transactionId, replay: res.replay, attached: res.attached, delivery: res.delivery });
 }

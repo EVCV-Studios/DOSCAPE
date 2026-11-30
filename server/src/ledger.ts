@@ -44,6 +44,8 @@ export interface Verified {
   ref?: string | null;
   /** Work to do once the purchase is safely recorded (Google: acknowledge or consume it). */
   settle?: () => Promise<void>;
+  /** The account the store says it was bought for (Stripe: the Checkout Session's metadata), not yet checked to exist. */
+  owner?: string | null;
 }
 
 export interface Grants {
@@ -100,6 +102,11 @@ export interface RecordOptions {
   authoritative?: boolean;
   /** The caller's own id for this hand-over: asking again with it repeats the tokens (the reply may have been lost). */
   claim?: string;
+  /**
+   * The account a NEW purchase is filed under, when the store itself says who bought it (Stripe: the Checkout Session's account).
+   * Left out, a new purchase is filed under the caller. Either way the answer is for the caller: someone else's is `receipt_claimed`.
+   */
+  owner?: string | null;
 }
 
 export interface Recorded {
@@ -163,7 +170,7 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
   let row = await getPurchase(ctx, v.platform, v.transactionId);
   const replay = !!row;
   if (!row) {
-    await insertRow(ctx, v, product, accountId, now);
+    await insertRow(ctx, v, product, opts.owner !== undefined ? opts.owner : accountId, now);
     // Read it back: if two requests raced, this is whichever one won.
     row = await getPurchase(ctx, v.platform, v.transactionId);
     if (!row) throw new HttpError(500, 'internal');

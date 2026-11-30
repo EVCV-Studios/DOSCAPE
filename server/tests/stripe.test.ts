@@ -299,6 +299,30 @@ describe('POST /v1/purchases/verify (Stripe)', () => {
     expect((await w.get('/v1/entitlements', { token: b.token })).json.owned).toEqual([]);
   });
 
+  it('files a checkout made by an account under that account, even when the return beats the webhook and the caller is someone else or nobody', async () => {
+    const w = new World();
+    const a = await w.signup('ALICE');
+    const b = await w.signup('BOBBY');
+    stripe(w, { [`/checkout/sessions/${SID}`]: session({ metadata: { productId: 'hints_10', accountId: a.accountId }, client_reference_id: a.accountId }) });
+    // Signed out by the time the player comes back: verified, but the tokens wait for ALICE's account.
+    const anon = await verify(w, { claimId: 'c'.repeat(32) });
+    expect(anon.status).toBe(200);
+    expect(anon.json).toMatchObject({ attached: false, delivery: 'account_only', grants: { tokens: 0 } });
+    // Someone else signed in: refused, and it does not become theirs.
+    const other = await verify(w, { claimId: 'd'.repeat(32) }, b.token);
+    expect(other.status).toBe(409);
+    expect(other.json.error).toBe('receipt_claimed');
+    expect((await w.get('/v1/entitlements', { token: b.token })).json.undelivered).toEqual([]);
+    // ALICE has it waiting; the webhook arriving afterwards changes nothing.
+    await webhook(w, 'checkout.session.completed', session({ metadata: { productId: 'hints_10', accountId: a.accountId }, client_reference_id: a.accountId }));
+    const ent = await w.get('/v1/entitlements', { token: a.token });
+    expect(ent.json.undelivered).toHaveLength(1);
+    expect(ent.json.undelivered[0].tokens).toBe(10);
+    expect((await w.db.prepare('SELECT COUNT(*) AS n FROM purchases').first<{ n: number }>())!.n).toBe(1);
+    // ALICE coming back gets the tokens.
+    expect((await verify(w, { claimId: 'e'.repeat(32) }, a.token)).json).toMatchObject({ attached: true, delivery: 'delivered', grants: { tokens: 10 } });
+  });
+
   it('deleting the account does not let the same hint-pack receipt be used again for free', async () => {
     const w = new World();
     const a = await w.signup('ALICE');

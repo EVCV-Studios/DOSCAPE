@@ -5,13 +5,22 @@
 // reply then sends the same claim, and gets the same tokens again, while nobody who merely holds the receipt can compute it.
 
 export interface ClaimBook {
-  /** The claim id for this purchase key: the one stored earlier, or a new random one, stored before it is returned. */
-  claimFor(key: string): Promise<string>;
-  /** Forget a claim: the purchase is delivered for good (its receipt is written). */
+  /**
+   * The claim id for this purchase key: the one stored earlier, or a new random one, stored before it is returned.
+   * `keep` (optional) is stored with it, in the same write: what is needed to ask for the purchase again on a later run
+   * (a Google hint pack is consumed by the server's check, after which the store no longer hands it back).
+   */
+  claimFor(key: string, keep?: string): Promise<string>;
+  /** Forget a claim (and what was kept with it): the purchase is delivered for good (its receipt is written). */
   dropClaim(key: string): Promise<void>;
   /** Every claim still held, by key: deliveries that may need asking for again. */
   claims(): Promise<Record<string, string>>;
+  /** What was kept with each claim still held, by key (only the claims that kept something). */
+  kept(): Promise<Record<string, string>>;
 }
+
+/** Where a claim's kept text is stored, beside the claim itself. Never a claim key of its own. */
+const KEEP = 'keep:';
 
 /** A claim id: 128 random bits as 32 hex characters (the server takes 8 to 64 of A-Z a-z 0-9 _ -). */
 export function newClaimId(): string {
@@ -34,18 +43,25 @@ export function claimStore(
     return run;
   };
   return {
-    claims: () => exclusive(async () => ({ ...(await load()) })),
-    claimFor: (key) => exclusive(async () => {
+    claims: () => exclusive(async () => Object.fromEntries(Object.entries(await load()).filter(([k]) => !k.startsWith(KEEP)))),
+    kept: () => exclusive(async () => {
+      const all = await load();
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(all)) if (k.startsWith(KEEP) && typeof all[k.slice(KEEP.length)] === 'string') out[k.slice(KEEP.length)] = v;
+      return out;
+    }),
+    claimFor: (key, keep) => exclusive(async () => {
       const all = await load();
       const held = all[key];
-      if (typeof held === 'string' && held) return held;
-      const id = newClaimId();
-      await save({ ...all, [key]: id });
+      const id = typeof held === 'string' && held ? held : newClaimId();
+      if (id !== held || (keep !== undefined && all[KEEP + key] !== keep)) {
+        await save({ ...all, [key]: id, ...(keep !== undefined ? { [KEEP + key]: keep } : {}) });
+      }
       return id;
     }),
     dropClaim: (key) => exclusive(async () => {
       const all = await load();
-      if (key in all) { delete all[key]; await save(all); }
+      if (key in all || KEEP + key in all) { delete all[key]; delete all[KEEP + key]; await save(all); }
     }),
   };
 }

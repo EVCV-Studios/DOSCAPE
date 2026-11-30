@@ -104,8 +104,12 @@ export class NativeBilling implements Billing {
     }
   }
 
-  /** Verify one store purchase with the server and turn it into a result for buy() to deliver. */
-  private async settle(n: NativePurchase): Promise<PurchaseResult> {
+  /**
+   * Verify one store purchase with the server and turn it into a result for buy() to deliver.
+   * `fromBook`: a hint pack the store no longer holds (the server's check consumed it, then the app closed before delivering), asked
+   * for again from what was kept with its claim. It is only delivered on the server's word, and the store is not asked to finish it.
+   */
+  private async settle(n: NativePurchase, fromBook = false): Promise<PurchaseResult> {
     const p = productById(n.id);
     const plugin = this.plugin;
     if (!p || !plugin) return { ok: false, reason: 'unknown-product' };
@@ -126,12 +130,17 @@ export class NativeBilling implements Billing {
       } else if (this.o.verifier.configured) {
         try {
           // A hint pack's tokens go to one claim id: made at random and kept BEFORE the server is asked, so a retry sends the same one.
-          const claimId = isPack ? await this.o.ledger.claimFor(claimKey) : undefined;
+          // With it, enough to ask again on a later run: Google consumes the pack during that check, and then no longer hands it back.
+          const claimId = isPack ? await this.o.ledger.claimFor(claimKey, JSON.stringify({ id: n.id, token: n.token, transactionId: txn })) : undefined;
           const v = await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token, ...(claimId ? { claimId } : {}) });
           grants = v.grants;
           attached = v.attached;
         } catch (e) {
-          if (e instanceof VerifyRejected) { release(); return { ok: false, reason: 'rejected', message: e.message }; }
+          if (e instanceof VerifyRejected) {
+            if (fromBook) await this.o.ledger.dropClaim(claimKey); // refunded, or not ours: nothing more to ask for
+            release(); return { ok: false, reason: 'rejected', message: e.message };
+          }
+          if (fromBook) { release(); return { ok: false, reason: 'error', message: 'LOCKNET IS NOT REACHABLE. TRY AGAIN LATER.' }; } // kept: asked again next time
           console.warn('[billing] LOCKNET server unreachable; granting from the store\'s own transaction (unverified)', e);
           unverified = true;
         }
@@ -151,7 +160,7 @@ export class NativeBilling implements Billing {
         try {
           if (!seen) await this.record(receipt);
           if (isPack) await this.o.ledger.dropClaim(claimKey); // delivered for good: the receipt now says so
-          await plugin.finish({ id: n.id, token: n.token, transactionId: txn, consume: p.kind === 'tokens' });
+          if (!fromBook) await plugin.finish({ id: n.id, token: n.token, transactionId: txn, consume: p.kind === 'tokens' });
         } finally { release(); }
       };
       return { ok: true, receipt, ...(grants ? { grants } : {}), finish };
@@ -195,6 +204,27 @@ export class NativeBilling implements Billing {
         // A purchase the server refuses is not delivered; it is left with the store (it may be a refund or a fake).
         if (result.ok) out.push({ id: n.id, result });
         else console.warn(`[billing] ${n.id} not delivered: ${result.ok ? '' : result.reason}`);
+      } catch (e) { console.warn('[billing] recover failed', e); }
+    }
+    // Hint packs the store no longer holds but this device never delivered: the server's check consumed them, then the app closed.
+    // The server answers them from its own record, to the same claim, so the tokens come back exactly once.
+    const prefix = `${this.o.platform}:`;
+    const stillHeld = new Set(held.map((n) => n.transactionId));
+    let kept: Record<string, string> = {};
+    try { kept = await this.o.ledger.kept(); } catch { /* nothing kept */ }
+    for (const [key, text] of Object.entries(kept)) {
+      if (!key.startsWith(prefix)) continue;
+      let n: NativePurchase;
+      try {
+        const k = JSON.parse(text) as Partial<NativePurchase>;
+        if (typeof k.id !== 'string' || typeof k.token !== 'string' || typeof k.transactionId !== 'string') throw new Error('bad');
+        n = { id: k.id, token: k.token, transactionId: k.transactionId };
+      } catch { continue; }
+      if (key !== prefix + n.transactionId || stillHeld.has(n.transactionId) || this.active.has(n.transactionId) || productById(n.id)?.kind !== 'tokens') continue;
+      try {
+        const result = await this.settle(n, true);
+        if (result.ok) out.push({ id: n.id, result });
+        else console.warn(`[billing] ${n.id} not delivered yet: ${result.reason}`);
       } catch (e) { console.warn('[billing] recover failed', e); }
     }
     return out;
