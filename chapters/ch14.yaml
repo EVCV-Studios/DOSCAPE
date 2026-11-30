@@ -1,0 +1,515 @@
+# CHAPTER 14: THE GENERATOR HALL
+#
+# The trolley rails from the stores (chapter 13) run on to a gallery above the engine that keeps the lights on.
+#   Rail tunnel -> the gallery (the attendant's round, written on a card; every command you give in the hall
+#   moves him one stop on) -> the engine floor (hub)
+#     west: the attendant's bench (his notebook: where to borrow power; in layouts A and B)
+#     east: the switchboard (the circuit plates; the keypad for a spare line; the patch panel: a wires puzzle;
+#           in layout C the notebook hangs on a nail here)
+#     south: the door marked WARD. Borrow the stores line for the door's lock, patch it, and the lock lets go
+#     without the ward lights so much as flickering.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 14
+title: THE GENERATOR HALL
+blurb: Keep the lights on. Keep out of the old man's way.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: notebook on the bench;        stores circuit 214; the old man goes bench, bench, engine, board, board, engine, bench
+#   B: notebook in the tin locker;   stores circuit 361; the old man goes engine, bench, bench, engine, board, engine
+#   C: notebook on the board's nail; stores circuit 857; the old man goes bench, bench, bench, engine, board, engine
+# Each layout also has its own wiring grid. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      feeder_code: "214"
+      circ_lights: "108"
+      circ_door: "415"
+      circ_pumps: "632"
+      tiles: [IILI, LILL, ILIL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Run it along the top row to the third piece, then down. Step right, down the last column, and out to the lock.
+      cycle: [bench, bench, engine, board, board, engine, bench]
+      round_pattern: "BENCH - BENCH - ENGINE - BOARD - BOARD - ENGINE - BENCH -"
+      round_rest: He lingers over his tea, and over the board.
+      round_hint: He goes bench, bench, engine, board, board, engine, bench, then starts again.
+      book_hint: A man who keeps a round keeps his notes where he rests. The bench is west of the engine floor. Look closely at it.
+      book_cmds: "WAIT, DOWN, W, SEARCH BENCH, E, UP"
+      book_trip: [down, w, search bench, e, up]
+  B:
+    flags: [bookInLocker]
+    values:
+      feeder_code: "361"
+      circ_lights: "247"
+      circ_door: "509"
+      circ_pumps: "718"
+      tiles: [LLIL, IIIL, LIII]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Take it down the left side first, then all the way along the bottom row to the lock.
+      cycle: [engine, bench, bench, engine, board, engine]
+      round_pattern: "ENGINE - BENCH - BENCH - ENGINE - BOARD - ENGINE -"
+      round_rest: He is never long at the board, and never long away from the engine.
+      round_hint: He goes engine, bench, bench, engine, board, engine, then starts again.
+      book_hint: The bench is west of the engine floor, and a careful man shuts his notes away. There is a tall tin locker beside it.
+      book_cmds: "WAIT, WAIT, DOWN, W, SEARCH LOCKER, E, UP"
+      book_trip: [wait, down, w, search locker, e, up]
+  C:
+    flags: [bookByBoard]
+    values:
+      feeder_code: "857"
+      circ_lights: "392"
+      circ_door: "126"
+      circ_pumps: "540"
+      tiles: [LIIL, LILI, IILI]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Go down one piece, then along the middle row to the third piece, down, and across to the lock.
+      cycle: [bench, bench, bench, engine, board, engine]
+      round_pattern: "BENCH - BENCH - BENCH - ENGINE - BOARD - ENGINE -"
+      round_rest: He lingers at his bench, and is quickest at the board.
+      round_hint: He goes bench, bench, bench, engine, board, engine, then starts again.
+      book_hint: He writes at the switchboard, so his notebook hangs where he can reach it from his work. Look at the nail beside the board, east of the engine floor.
+      book_cmds: "WAIT, WAIT, DOWN, E, SEARCH NAIL, W, UP"
+      book_trip: [wait, down, e, search nail, w, up]
+
+# Chapter 14 begins on the trolley rails, in the tunnel above the engine hall, with the torch in your hand.
+start:
+  room: rail_tunnel
+  flags: [torchLit]
+  inv: [torch]
+
+intro:
+  - The rails run on ahead of you through a low brick tunnel, so bright with use that the torch beam skates along them.
+  - The hum has grown into a pulse you can feel in your teeth, a slow thud and a pause and a thud, like a very large, very patient heart.
+  - The air is warm, and it smells of hot oil and brass polish.
+
+items:
+  torch:
+    name: a steel torch
+    aliases: [torch, flashlight, steel torch, electric torch]
+    desc: A long steel torch, heavy as a club. It is on. Down here the lamps do most of the work, but it is a comfort to hold.
+  notebook:
+    name: the attendant's notebook
+    aliases: [notebook, book, black book, diary, log, notes]
+    desc:
+      - "A small black notebook, soft at the corners, in a tidy, shaky pencil hand. Across the cover: THE LIGHTS MUST NEVER GO OUT IN THE WARD. It has been underlined three times."
+      - "The pages are mostly the round: oil the big end, walk the governor, sign at the board. The last few are different."
+      - "   The ward lights run on their own line, circuit {circ_lights}. If it drops I am to ring the bell, and Mr R.H. is to be told. Nobody has ever needed to be told."
+      - "   The magnet on the ward door hangs on that line too. Cut the line, and the door drops open, and the lamps go out with it. That cannot be done. So if the door must be opened, it must be patched onto a line of its own first."
+      - "   The stores line is dead from dusk till dawn, and has the strength for a lock. Circuit {feeder_code}. Key it at the board, patch the magnet across, and then it may be thrown. The lamps will not know."
+      - "   Not that I expect it. Nobody leaves the ward. In all the years nobody has asked me to open that door."
+      - "   I do not go up. I have not been up for a long time. The engine does not like to be left."
+
+
+words:
+  card: [card, frame, notice, chart, tin, round, rota, lettering, lettered]
+  engine: [engine, machine, pistons, piston, flywheel, governor, cups, oil cups, iron, heart, dynamo, beast]
+  cables: [cables, cable, trunk, trunking, wires]
+  rails: [rails, rail, trolley, tunnel, wheels]
+  hall: [hall, below, floor, cathedral, bulbs, bulb, lamps, lamp, lights, light, gallery, walkway]
+  path: [path, line, paint, pale, circle, round, footsteps]
+  bench: [bench, vice, oilcans, oilcan, cans, can, tools, tool, lamp, shelf]
+  kettle: [kettle, tea, ring, gas, pot, cup, stove]
+  stool: [stool, cushion, seat, chair]
+  locker: [locker, cupboard, cabinet, tin, door, doors]
+  book: [notebook, book, black book, diary, notes, string]
+  sign: [sign, lettering, painted, words]
+  board: [board, switchboard, slate, brass, isolators, isolator, handles, handle, dials, dial, plates, plate, plaque, meters, meter, circuits, circuit, lines]
+  panel: [panel, patch, cover, hinged, wires, wiring, wire, sockets, socket, patch panel, grid]
+  nail: [nail, string, loop, slate]
+  door: [door, steel, lock, magnet, lamp, ward, plate, keyhole, handle]
+  keypad: [keypad, pad, buttons, display, digits]
+
+snippets:
+  # ── The attendant's notebook ──
+  take_book_bench:
+    - set: bookTaken
+    - give: notebook
+    - say: Under the brass lamp, squared neatly to the edge of the bench, is a small black notebook. You turn it over. THE LIGHTS MUST NEVER GO OUT IN THE WARD. (Taken.)
+    - say: You will want to read it. EXAMINE NOTEBOOK.
+  take_book_locker:
+    - set: bookTaken
+    - give: notebook
+    - say: The tin door groans. Inside, on a shelf of rags and spare gaskets, a small black notebook, wrapped in an oily cloth for safe keeping. You unwrap it. THE LIGHTS MUST NEVER GO OUT IN THE WARD. (Taken.)
+    - say: You will want to read it. EXAMINE NOTEBOOK.
+  take_book_nail:
+    - set: bookTaken
+    - give: notebook
+    - say: A small black notebook hangs from the nail on a loop of string, where a man could reach it without moving from his work. You slip the string. THE LIGHTS MUST NEVER GO OUT IN THE WARD. (Taken.)
+    - say: You will want to read it. EXAMINE NOTEBOOK.
+
+  # ── The round ──
+  read_card:
+    - set: seenRound
+    - say: "A card in a tin frame, lettered by hand: ROUND OF THE ATTENDANT. Under it:"
+    - gap: true
+    - title:
+        - "   {round_pattern}"
+        - "   {round_pattern}"
+    - gap: true
+    - say: "{round_rest}"
+    - say: Below that, in different ink and a harder hand, someone has added. HE DOES NOT LIKE TO BE INTERRUPTED. NO ONE IS TO INTERRUPT HIM.
+    - dim: (Every time you do something down in the hall, he moves one stop on.)
+  watch_hall:
+    - say: You lean on the rail and watch the hall.
+    - say: Down on the floor an old man in a long grey coat goes about his work. He is slow, and in no hurry, and he does not once look up.
+
+  # ── The switchboard ──
+  read_plates:
+    - set: seenBoard
+    - say: "The enamelled plates on the isolator handles, from the top:"
+    - gap: true
+    - title:
+        - "   WARD LIGHTS ........... {circ_lights}"
+        - "   WARD DOOR LOCK ........ {circ_door}"
+        - "   PUMPS ................. {circ_pumps}"
+        - "   STORES (ISOLATED) ..... {feeder_code}"
+    - gap: true
+    - say: "A brass plate under them says: TO TAKE A SPARE LINE, KEY ITS CIRCUIT. Beside it is a keypad with three digits."
+    - say: Under the plates a hinged panel of sockets and cables is shut tight, and screwed down.
+  set_feeder:
+    - set: feederSet
+    - say: "You key {digits|1}. The stores isolator drops with a heavy clack, and somewhere in the slate something hums up to speed."
+    - say: The hinged panel under the plates springs open on a grid of sockets and loose cables. The lock's supply, a loose end, trails across it, waiting to be patched in.
+  bad_lights:
+    - alert: " WARD LIGHTS. WARNING. "
+    - say: "You key {digits|1}. Every needle on the board lurches. The note of the engine drops, a long way, like a man catching his breath, and the lamps along the gallery dim."
+    - say: Far above and a long way off, a bell begins to ring. You drive the isolator back with both hands. The lamps come up. The bell stops.
+    - say: In the hall below, slow footsteps. They are coming this way.
+    - say: You do not wait. You go up the iron stairs two at a time and back along the rails, and press yourself against the tunnel wall.
+    - reset: round
+    - move: rail_tunnel
+  go_ward:
+    - say: The lock has let go. You lay a hand on the cold steel and the door swings inward without a sound.
+    - say: Beyond it, a corridor. A floor so clean it holds the light, and lamps running away in a perfectly even line.
+    - say: Behind you the engine goes on beating, steady and slow, keeping every one of them lit. The old man never looks up.
+    - mode: won
+
+rulesets:
+  # The torch is on already. It stays on.
+  torch:
+    rules:
+      - verbs: [light, use]
+        nouns: [torch, flashlight]
+        if: has:torch
+        say: The torch is already on.
+  # In the hall you can always hold still and listen.
+  hall_wait:
+    rules:
+      - verbs: [wait]
+        say: You hold still, and listen to the engine.
+
+puzzles:
+  # The patch panel: 4 x 3 pieces. I = straight, L = corner.
+  # The lock's supply comes in on the left of the top row; the lock itself is right of the bottom row.
+  wires:
+    type: wires
+    title: " PATCH PANEL - WARD DOOR LOCK "
+    tiles: "{tiles}"
+    done_text: LOCK PATCHED.
+    step_back: patch panel
+    if: "room:gen_board & feederSet & !wardFree"
+    onSolved:
+      - set: wardFree
+      - gap: true
+      - say: The last cable clicks into its socket. The ward door's meter climbs, hesitates, and settles on the stores line.
+      - say: You throw the door's isolator. Far away down the hall, with a sound like a coffin lid, a lock lets go.
+      - say: On the ward-lights meter the needle has not moved. The lamps have not so much as flickered.
+
+  # The attendant's round. Every command you give in the hall moves him one stop on.
+  # You are caught if he lands where you are standing. The gallery is always safe.
+  round:
+    type: patrol
+    cycle: "{cycle}"
+    start: 0
+    says:
+      bench: From below comes the clink of a kettle lid, and the creak of a stool. He is at his bench.
+      engine: Slow, even footsteps cross the iron floor, and an oilcan ticks against brass. He is at the engine.
+      board: A switch handle clacks, and a pencil scratches. He is at the switchboard.
+    area: [rail_tunnel, gen_door, gen_engine, gen_bench, gen_board]
+    watch:
+      gen_engine: engine
+      gen_bench: bench
+      gen_board: board
+    spotted:
+      - alert: " A SLOW VOICE: \"YOU AGAIN.\" "
+      - say: He is a very old man in a grey coat gone green at the seams, with an oilcan in one hand and a face as mild as milk. He does not seem surprised.
+      - say: "\"Not yet,\" he says gently. \"Go and sit down. I will come and fetch you.\" He reaches for a brass bell-pull on the engine rail."
+      - say: You do not wait to hear what it rings. You are up the iron stairs and away along the rails before he has finished the sentence, and flat against the tunnel wall with your heart going.
+      - reset: round
+      - move: rail_tunnel
+
+rooms:
+  # ── The tunnel (the rails run on) ──
+  rail_tunnel:
+    area: THE RAIL TUNNEL
+    include: [torch, hall_wait]
+    look:
+      - title: The rail tunnel
+      - say: The tunnel is straight and low, and the thudding comes down it in waves. The rails run on ahead of you, side by side, toward a bar of yellow light.
+      - say: A flat iron trolley has been left on the rails, its wheels worn silver by use. The shutter you came through is far behind, and long since closed.
+    rules:
+      - nouns: [$rails]
+        say: Two narrow rails, polished by years of wheels. They run toward the light, and the hum, and nowhere else.
+      - verbs: [go]
+        dir: [south, back]
+        say: Behind you the way is shut. The only way is on, toward the light.
+    exits:
+      north: gen_door
+    blocked: Brick, warm to the touch.
+
+  # ── The gallery (safe: the old man never looks up) ──
+  gen_door:
+    area: THE GENERATOR HALL
+    include: [torch]
+    onEnter:
+      - reset: round
+      - set: seenGallery
+    look:
+      - title: Generator hall, the gallery
+      - say: The tunnel opens onto an iron gallery, a railed walkway hung from the brick high above a hall as big as a cathedral. Caged bulbs burn along it, steady and yellow. They are the first lamps you have seen tonight that were lit on purpose.
+      - say: Iron stairs go down to the floor. A card in a tin frame hangs on the wall beside them. The rails end in a buffer at the top of the stairs, where the last trolley stopped.
+    rules:
+      - nouns: [$card]
+        run: read_card
+      - nouns: [$engine, $hall]
+        say:
+          - Below you, in the middle of the floor, stands the engine. It is as big as a bus and painted green, and its pistons rise and fall in a slow heartbeat, brass oil cups winking.
+          - Thick cables run from it into the walls in every direction. These are the roots of every light on the lower level.
+          - A switchboard stands against the east wall, a workbench against the west, and at the far south end of the floor, under a painted sign, a steel door.
+      - nouns: [$rails]
+        say: The rails end in a stout iron buffer at the head of the stairs. Beyond it, only air.
+      - verbs: [wait]
+        run: watch_hall
+      - verbs: [go]
+        dir: [south, back]
+        say: The tunnel behind you is dark and shut. The way is down.
+    exits:
+      down: gen_engine
+    blocked: Rail and brick.
+
+  # ── The engine floor (hub) ──
+  gen_engine:
+    area: THE GENERATOR HALL
+    include: [torch, hall_wait]
+    look:
+      - title: Generator hall, the engine floor
+      - say: Down on the floor the noise is a physical thing. It comes up through your boots. The engine rises in front of you, green and vast, its pistons sliding up and down in a slow heartbeat.
+      - say: A pale path is worn into the iron floor round it, the track of one man's feet over many years. A workbench stands against the west wall and a great slate switchboard against the east. The iron stairs go up. At the far south end, under a painted sign, is a steel door.
+    rules:
+      - nouns: [$engine]
+        say:
+          - The engine is a green-painted iron beast the size of a bus, and it is very old. The oil cups wink. A brass governor spins on its spindle, as steady as a prayer.
+          - Everything on the lower level hangs from it. You can feel it breathing.
+      - nouns: [$path]
+        say: A pale ring worn into the iron floor, the exact width of a man's boots. He has walked this round every hour for longer than anyone has counted.
+      - nouns: [$cables]
+        say: Thick black cables run from the engine's dynamo into the walls and floor. The nearest has a brass tag on it. WARD.
+      - nouns: [door, sign, ward]
+        say: At the far south end of the hall, a steel door with WARD painted over it in white. The way to it is south.
+      - nouns: [stairs, steps]
+        say: The iron stairs go up to the gallery. It is always quiet up there.
+    exits:
+      up: gen_door
+      north: gen_door
+      west: gen_bench
+      east: gen_board
+      south: ward_door
+    blocked: Iron plate, and the engine's heat.
+
+  # ── The attendant's bench ──
+  gen_bench:
+    area: THE GENERATOR HALL
+    include: [torch, hall_wait]
+    look:
+      - title: Generator hall, the attendant's bench
+      - say: A workbench is built against the west wall, scarred and clean. A vice, a rank of oilcans, a kettle on a little gas ring, a stool with a cushion worn to the shape of someone, and a tall tin locker. A brass lamp stands on the bench, its flame turned low.
+      - say: Above the bench, a sign in white paint. THE LIGHTS MUST NEVER GO OUT IN THE WARD.
+    rules:
+      # Layout A: the notebook is on the bench.
+      - nouns: [$book, $bench]
+        verbs: [search, take, examine, open, use]
+        if: "!bookInLocker & !bookByBoard & !bookTaken"
+        run: take_book_bench
+      # Layout B: the notebook is in the tin locker.
+      - nouns: [$locker, $book]
+        verbs: [search, take, examine, open, use]
+        if: "bookInLocker & !bookTaken"
+        run: take_book_locker
+      - nouns: [$locker]
+        say: A tin locker, dented, with a dry smell of rag and oil. A shelf of gaskets and little else.
+      - nouns: [$bench]
+        say: Everything on the bench is squared to its edge, even the screws. It has been kept by someone who does not expect anyone else to touch it.
+      - nouns: [$kettle]
+        say: The kettle is still warm. The tea in the pot is nearly black. There are two cups, and one is clean.
+      - nouns: [$stool]
+        say: A wooden stool with a cushion worn flat and shiny. Whoever sits here sits a lot.
+      - nouns: [$sign]
+        say: THE LIGHTS MUST NEVER GO OUT IN THE WARD. It is painted large, and freshly, though the paint has run.
+      - nouns: [$book]
+        say: There is no notebook here that you can see.
+      - verbs: [search]
+        noObj: true
+        say: A bench, a kettle, a stool, a tall tin locker. Look at them one at a time.
+    exits:
+      east: gen_engine
+    blocked: Brick, and the bench.
+
+  # ── The switchboard ──
+  gen_board:
+    area: THE GENERATOR HALL
+    include: [torch, hall_wait]
+    look:
+      - title: Generator hall, the switchboard
+      - say: A switchboard of black slate and brass climbs the east wall, ten feet high, with rows of heavy isolator handles, each under an enamelled plate. A bank of dials. A keypad with a brass plate beside it. Under the plates, a hinged panel.
+      - if: bookByBoard
+        say: A nail has been hammered into the slate beside the dials, with a loop of string on it.
+      - if: wardFree
+        say: The ward door's dial reads steady. Beside it a green lamp burns.
+    rules:
+      # Layout C: the notebook hangs on the nail.
+      - nouns: [$nail, $book]
+        verbs: [search, take, examine, open, use]
+        if: "bookByBoard & !bookTaken"
+        run: take_book_nail
+      - nouns: [$nail]
+        say: A nail in the slate, and a loop of string. It has held something.
+      # The keypad: pick a spare line.
+      - verbs: [enter]
+        if: wardFree
+        say: The board is set. The lock has its own line now. There is nothing left to key.
+      - verbs: [enter]
+        if: feederSet
+        say: The stores line is already keyed. The patch panel is open.
+      - verbs: [enter]
+        code: "{feeder_code}"
+        run: set_feeder
+      - verbs: [enter]
+        code: "{circ_lights}"
+        run: bad_lights
+      - verbs: [enter]
+        code: "{circ_door}"
+        say: You key {digits|1}. That is the lock's own line. There is nothing to borrow from a line that is already what you are trying to change. The keypad beeps and forgets it.
+      - verbs: [enter]
+        code: "{circ_pumps}"
+        say: You key {digits|1}. Far below the floor, pumps stutter, and catch, and run on. The keypad beeps. It does not seem to want the pumps.
+      - verbs: [enter]
+        digits: 3
+        alert: " NO SUCH CIRCUIT. {digits|1} "
+      - verbs: [enter]
+        say: The keypad wants three digits.
+      - nouns: [$panel]
+        if: wardFree
+        say: The panel is closed and quiet. The lock hangs on its own line now.
+      - nouns: [$panel]
+        verbs: [examine, search, open, use]
+        if: feederSet
+        do:
+          - say: The panel is open on a grid of sockets and loose cables. The lock's supply has to be patched across to the stores line you have keyed.
+          - puzzle: wires
+      - nouns: [$panel]
+        say: A hinged panel, screwed shut. A label inside the cover, through the gap, says PATCH. It will not open until a spare line is keyed at the pad.
+      - nouns: [$keypad]
+        say: "A brass plate: TO TAKE A SPARE LINE, KEY ITS CIRCUIT. A keypad with three digits. (Type ENTER and three digits, like ENTER 123.)"
+      - nouns: [$board]
+        run: read_plates
+    exits:
+      west: gen_engine
+    blocked: Slate and brass.
+
+  # ── The ward door (the way on; out of the old man's round) ──
+  ward_door:
+    area: THE WARD DOOR
+    include: [torch]
+    look:
+      - title: Generator hall, the south end
+      - say: The hall ends in a blank brick wall, and in the wall is a steel door, set into the old brick like a gravestone. Painted over it, in white, WARD.
+      - if: "!wardFree"
+        say: A magnet lock the size of a loaf of bread hangs beside it, humming, and under it a red lamp burns. The door does not move.
+      - if: wardFree
+        say: The magnet beside it has gone quiet, and the lamp under it is green. The door stands a hand's breadth ajar, and a clean, cool breath comes through the gap.
+      - say: The old man's round does not come this far. The engine is back north.
+    rules:
+      - nouns: [$door]
+        verbs: [open, use, go, take, search]
+        if: wardFree
+        run: go_ward
+      - nouns: [$door]
+        verbs: [open, use, go, take, search]
+        say: The door is held as if it were part of the wall. You can feel the magnet's hum through the steel under your hand. It will not give.
+      - nouns: [$door]
+        say: A heavy steel door, WARD, a magnet lock with a red lamp and nothing else. No handle, no keyhole.
+      - verbs: [go]
+        dir: [south]
+        if: wardFree
+        run: go_ward
+      - verbs: [go]
+        dir: [south]
+        say: The magnet holds the door as if it were part of the wall.
+    exits:
+      north: gen_engine
+    blocked: Brick.
+
+hints:
+  # ── Where you start ──
+  - id: tunnel
+    if: "room:rail_tunnel & !seenGallery"
+    lines:
+      - The rails lead on toward the light, and the throbbing.
+      - "Type: N"
+  # ── The ward door ──
+  - id: ward-go
+    if: wardFree
+    lines:
+      - The lock has let go. The door marked WARD is at the south end of the hall.
+      - From the engine floor, go SOUTH. Mind the attendant on the way through. Go back to the gallery first if you need to reset his round.
+      - "Type: S (from the engine floor), then OPEN DOOR"
+  # ── The patch panel is open ──
+  - id: patch
+    if: "feederSet & !wardFree"
+    lines:
+      - The panel under the plates has opened. EXAMINE PANEL to work on the wiring.
+      - Tap a piece of wire to turn it. Lit wire shows the power getting through.
+      - "{wires_hint}"
+  # ── The notebook is in your pocket ──
+  - id: feeder
+    if: "has:notebook & !feederSet"
+    lines:
+      - The notebook says how the ward door can be opened without darkening the ward. Read it, if you have not. EXAMINE NOTEBOOK.
+      - The line to borrow is the stores line. Its circuit number is on the plate at the switchboard, east of the engine floor, and in the notebook.
+      - "Mind the attendant. {round_hint} Go back to the gallery (UP from the engine floor, or N from the tunnel), where he can never reach you, to reset his round."
+      - "From the gallery, type one at a time: WAIT, WAIT, DOWN, E, ENTER {feeder_code}, EXAMINE PANEL"
+  # ── Looking for the notebook ──
+  - id: book
+    if: "!has:notebook & !feederSet"
+    lines:
+      - The ward door's lock needs power, and the attendant would have written down where from. He keeps a notebook somewhere he works.
+      - "Every command you give down in the hall moves the old man one stop on, and he catches you if he lands where you are standing. The gallery is always safe. {round_hint}"
+      - "{book_hint}"
+      - "Go back to the gallery (UP from the engine floor, or N from the tunnel), where he can never reach you, to reset his round. Then type: {book_cmds}"
+  - id: explore
+    lines:
+      - Walk around the hall. The engine floor is in the middle, a bench to the west, a switchboard to the east, and a steel door marked WARD at the south end.
+      - Watch the old man from the gallery before you go down.
+
+win:
+  lines:
+    - The door closes behind you with no sound at all.
+    - Everything here is white, and still, and exactly lit. Somewhere ahead, very quietly, something hums.
+  area: THE WARD
+
+solution:
+  - n
+  - examine card
+  - "{book_trip}"
+  - examine notebook
+  - wait
+  - wait
+  - down
+  - e
+  - enter {feeder_code}
+  - examine panel
+  - solve: wires
+  - w
+  - s
+  - open door
