@@ -1,0 +1,755 @@
+# CHAPTER 20: THE RIVER (the finale of Disk 2)
+#
+# The outfall gates (chapter 19) let you out onto the foreshore at night. A river patrol boat's searchlight sweeps the bank.
+#   Outfall mouth (watch the light) -> the shadow of the sea wall (the safe spot; the light starts again each time you arrive)
+#   -> the mud flats -> the moored barges -> the slipway (all watched by the light; a mooring bar is hidden in one of them)
+#   -> the warehouse yard (safe) -> the side door (forced with the bar)
+#   -> the boat store: lockers (dry clothes), the office (the torn city map: a sliding picture, with the shutter code on it),
+#      the roller shutter (a keypad) -> the street at dawn -> the electrical shop window: END OF DISK 2.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 20
+title: THE RIVER
+blurb: A light on the water. A door in the dark. A face on every screen.
+par: 75
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: the bar is under the tarpaulin on the barge;  the light goes water, flats, barges, slip, barges, slip, barges (wait once); clothes in an open locker; shutter 7305
+#   B: the bar is in the slipway cradle;             the light goes water, flats, slip, flats, barges, slip (wait three times);   clothes in a bag under the bench; shutter 2846
+#   C: the bar is half buried in the mud flats;      the light goes flats, barges, slip, flats, slip, water (wait twice);         clothes on the office coat stand; shutter 5912
+# Each layout also has its own picture for the torn map. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      cycle: [water, flats, barges, slip, barges, slip, barges]
+      beam_start: 4
+      beam_pattern: "WATER - FLATS - BARGES - SLIP - BARGES - SLIP - BARGES -"
+      beam_rest: It keeps coming back to the barges, and to the slipway, before it goes out over the water again.
+      beam_hint: It keeps returning to the barges and the slipway. The safe time to cross is just after it goes out over the water.
+      bar_hint_a: Something heavy for levering would be on a boat. Search the barges, the second place you come to after the sea wall.
+      run_text: "WAIT once, then N, E, SEARCH TARPAULIN, N, N"
+      cross_text: "WAIT once, then N, E, N, N"
+      map_code: "7305"
+      clothes_hint_a: Somewhere in the store there should be dry clothes. Try the lockers, west of the store.
+      clothes_hint_b: "In the locker room, type: SEARCH LOCKER, then WEAR CLOTHES"
+      fetch_run: [wait, n, e, search tarpaulin, n, n]
+      fetch_clothes: [w, search locker, wear clothes, e, e]
+  B:
+    flags: [barAtSlip, clothesInBag]
+    values:
+      cycle: [water, flats, slip, flats, barges, slip]
+      beam_start: 0
+      beam_pattern: "WATER - FLATS - SLIP - FLATS - BARGES - SLIP -"
+      beam_rest: It goes out over the water, and then keeps working back and forth across the bank.
+      beam_hint: It works back and forth across the bank. The way through is short, and there is one place in the cycle where it opens.
+      bar_hint_a: Something heavy for levering would be on a boat. Search the slipway, the last place before the warehouse yard.
+      run_text: "WAIT three times, then N, E, N, SEARCH CRADLE, N"
+      cross_text: "WAIT three times, then N, E, N, N"
+      map_code: "2846"
+      clothes_hint_a: Somewhere in the store there should be dry clothes. Try the locker room, west of the store.
+      clothes_hint_b: "In the locker room, type: SEARCH BAG, then WEAR CLOTHES"
+      fetch_run: [wait, wait, wait, n, e, n, search cradle, n]
+      fetch_clothes: [w, search bag, wear clothes, e, e]
+  C:
+    flags: [barAtFlats, clothesInOffice]
+    values:
+      cycle: [flats, barges, slip, flats, slip, water]
+      beam_start: 1
+      beam_pattern: "FLATS - BARGES - SLIP - FLATS - SLIP - WATER -"
+      beam_rest: It makes a long sweep along the bank, then doubles back to the flats and the slipway before it goes out over the water.
+      beam_hint: It sweeps along the bank, then doubles back. The way through opens just once in the cycle.
+      bar_hint_a: Something heavy for levering would be lying out on the mud. Search the mud flats, the first place you come to after the sea wall.
+      run_text: "WAIT twice, then N, SEARCH WRECKAGE, E, N, N"
+      cross_text: "WAIT twice, then N, E, N, N"
+      map_code: "5912"
+      clothes_hint_a: Somewhere in the store there should be dry clothes. Try the office, east of the store.
+      clothes_hint_b: "In the office, type: SEARCH COATS, then WEAR CLOTHES"
+      fetch_run: [wait, wait, n, search wreckage, e, n, n]
+      fetch_clothes: [e, search coats, wear clothes]
+
+start:
+  room: mouth
+
+intro:
+  - You come out of the dark into a larger dark.
+  - The mud takes you to the knee. The torch is gone, and the river is somewhere out in front of you, breathing. The tide has run out and left the whole bank bare.
+  - Across the water, a city is awake. And on the water, between you and it, something is looking for you.
+
+extra_verbs: [wear, put, dress, change]
+
+items:
+  bar:
+    name: an iron bar
+    aliases: [bar, crowbar, iron bar, mooring bar, jemmy]
+    desc: A length of iron bar, flattened at one end and bent into a hook at the other. It is made for levering. It is very cold.
+  clothes:
+    name: dry clothes
+    aliases: [clothes, clothing, jacket, trousers, boots, dry clothes, overalls]
+    desc: A canvas work jacket, a pair of old trousers, a jersey and a pair of boots, all dry. They smell of tar, tobacco and engine oil.
+
+words:
+  beam: [light, searchlight, beam, boat, patrol, launch, lamp, sweep, lights]
+  city: [city, skyline, bridge, cranes, windows, far, shore, bank]
+  mud: [mud, shingle, ground, foreshore, flats, ribs]
+  outfall: [outfall, arches, arch, gates, ramp, brick, tunnel]
+  seawall: [wall, sea wall, seawall, stones, shadow, bricks, stone]
+  coat: [coat, clothes, grey, uniform, sleeves]
+  stakes: [stakes, stake, posts, post, wreck, wreckage, timbers, timber, debris, planks, ropes, rubbish]
+  barge: [barge, barges, deck, decks, hull, rail, hatch, hatches, boats, stern, names, cabin]
+  tarp: [tarpaulin, tarp, tarps, coil, coils, rope, ropes, canvas, hatch, pile, cover]
+  slipway: [slipway, slip, cradle, winch, trailer, boat, dinghy, fence, wire, capstan, hull, slope]
+  gate: [gate, fence, wire, mesh]
+  door: [door, hasp, padlock, lock, planks, side door]
+  warehouse: [warehouse, building, store, wall, windows, roof]
+  lockers: [locker, lockers, tin, cabinet, cabinets, doors]
+  bag: [bag, duffel, holdall, bench, canvas, sack]
+  coats: [coats, coat, hooks, hook, pegs, stand, oilskins, overalls, stand]
+  map: [map, board, cork, squares, pieces, tiles, tile, pins, paper, puzzle, streets]
+  desk: [desk, drawer, hire, book, ledger, log, calendar]
+  radio: [radio, set, scanner, speaker, crackle, voices]
+  keypad: [keypad, pad, buttons, panel, display, number]
+  shutter: [shutter, roller, slats, steel]
+  tvs: [window, windows, tvs, tv, televisions, television, screens, screen, sets, shop, face, faces, picture, pictures, shopfront, glass, display]
+  street: [street, road, cobbles, sky, dawn, lamp, lamps]
+  garb: [clothes, clothing, jacket, trousers, boots, jersey, overalls, coat]
+
+snippets:
+  # ── The patrol boat ──
+  watch_beam:
+    - say: "You crouch at the lip of the ramp and watch the patrol boat. Its searchlight works along the bank in a slow pattern:"
+    - gap: true
+    - title:
+        - "   {beam_pattern}"
+        - "   {beam_pattern}"
+    - gap: true
+    - say: "{beam_rest}"
+    - say: East along the foreshore an old sea wall throws a deep band of shadow. Past it lie the mud flats, a row of moored barges, a slipway, and a warehouse yard. Anyone standing on the flats, the barges or the slipway when the light lands there is seen.
+    - dim: (Every move you make out there is a move the light makes too. The shadow under the sea wall is the one safe place on the bank.)
+  step_out:
+    - say: You slog along the foot of the ramp and into the shadow of the sea wall.
+    - go: wall
+  slip_back:
+    - say: You slog back along the foot of the ramp to the mouth of the outfall.
+    - go: mouth
+  back_out:
+    - say: You ease back out through the fence and onto the slipway.
+    - reset: light
+    - go: slip
+
+  # ── The bar: where it is depends on the layout ──
+  take_bar_barges:
+    - set: barTaken
+    - give: bar
+    - say: You lift a corner of the stiff tarpaulin. Under it, among coils of damp rope, lies a length of iron bar, flat at one end, hooked at the other. (Taken.)
+  take_bar_slip:
+    - set: barTaken
+    - give: bar
+    - say: You feel under the rusted cradle. A length of iron bar lies against the stones, flat at one end and hooked at the other. (Taken.)
+  take_bar_flats:
+    - set: barTaken
+    - give: bar
+    - say: You wade along the line of black stakes. Half buried in the mud, its hooked end showing, lies a length of iron bar, flat at the other. You work it free. (Taken.)
+
+  # ── The door, the store ──
+  force_door:
+    - set: doorOpen
+    - say: You work the flat end of the bar under the hasp and heave. The old screws shriek out of the planking, and the padlock hangs there, useless.
+    - say: The door swings in on a dark that smells of tar and rope. You go in and pull it to behind you.
+    - go: store
+  put_on_clothes:
+    - set: dressed
+    - drop: clothes
+    - say: You strip off the sodden grey coat and the clothes under it, and drop them in the corner behind the bench, and pull on the dry things.
+    - say: They are too big in the shoulder, and they smell of other people's work. It is the best you have felt in a very long time.
+  find_clothes_locker:
+    - set: clothesTaken
+    - give: clothes
+    - say: Most of the lockers are chained shut. One is not. Inside hang a canvas jacket, a pair of trousers, a jersey and a pair of boots, all dry. (Taken.)
+  find_clothes_bag:
+    - set: clothesTaken
+    - give: clothes
+    - say: Under the bench is a canvas holdall, and in the holdall a canvas jacket, a pair of trousers, a jersey and a pair of boots, all dry. (Taken.)
+  find_clothes_coats:
+    - set: clothesTaken
+    - give: clothes
+    - say: Behind the oilskins on the coat stand, a canvas jacket, a pair of trousers, a jersey and a pair of boots are rolled together on a hook, all dry. (Taken.)
+
+  # ── The office ──
+  read_radio:
+    - say: A small black radio on the shelf is still switched on, turned right down. You turn the knob a little.
+    - dim: "...repeat, all units, the river search continues. Believed to have entered the water at the old works..."
+    - dim: "...no description beyond what has been circulated. Do not approach..."
+    - say: You turn it down again.
+  read_desk:
+    - say: "A hire book lies open on the desk, with pencil entries in neat columns: boats out, boats in, oars, a lamp. The last entry is dated three weeks ago. Against it someone has written, and not crossed out:"
+    - gap: true
+    - title: "   STORE CLOSED TILL FURTHER NOTICE. SHUTTER KEYPAD CHANGED."
+    - gap: true
+    - dim: Nothing says what it was changed to.
+  map_done:
+    - say: "The finished map is a street plan of the city, drawn in blue and black. The river runs across the top. Just under it is a wharf and a slipway, and by them an X marks this boat store."
+    - say: A lane runs from the store to a long street at the right-hand edge of the sheet.
+    - say: "And across the foot of the sheet, in biro, in a hurry:"
+    - gap: true
+    - title: "   SHUTTER CODE {map_code}"
+    - gap: true
+  shutter_up:
+    - set: shutterOpen
+    - say: You punch in {digits|1}. The keypad bleeps once and goes green.
+    - say: The roller shutter shudders and rattles upward a hand's breadth, and stops. Beneath it there is a gap of grey light. It has the cold, clean look of early morning.
+
+  # ── The street, and the end ──
+  leave_store:
+    - say: You duck under the shutter and out into the street, and the shutter rattles down behind you.
+    - go: street
+  finale:
+    - say: You cross the road without deciding to.
+    - say: Forty screens, forty copies of one picture, in grey and green and blue as the sets drift out of tune. A prison photograph, the flash harsh and white. A plain wall. A board held under the chin with a number on it.
+    - say: The number is yours. You know it before you read it. Then you look at the face above it, and you know that too.
+    - say: Where a name should be, a black bar.
+    - gap: true
+    - big: ESCAPED
+    - gap: true
+    - say: The sound is off. Nobody has to turn it up. Behind you, a first early bus goes by with its lights on, and a woman in the front seat turns her head, slowly, to look at the window.
+    - mode: won
+
+rulesets:
+  # Changing clothes works anywhere out of the light.
+  wardrobe:
+    rules:
+      - verbs: [wear, put, dress, change]
+        nouns: [$garb]
+        if: dressed
+        say: You are already in dry clothes. They do not fit, but they are dry.
+      - verbs: [wear, put, dress, change]
+        noObj: true
+        if: dressed
+        say: You are already in dry clothes. They do not fit, but they are dry.
+      - verbs: [wear, put, dress, change]
+        nouns: [$garb]
+        if: has:clothes
+        run: put_on_clothes
+      - verbs: [wear, put, dress, change]
+        noObj: true
+        if: has:clothes
+        run: put_on_clothes
+      - verbs: [wear, put, dress, change]
+        nouns: [$garb]
+        say: You have nothing to change into. Yet.
+  # In the light's reach you can always hold still and watch.
+  foreshore_wait:
+    rules:
+      - verbs: [wait]
+        say: You hold still, and watch the light.
+      - nouns: [$beam]
+        say: You hold still and watch the light go over the bank.
+
+puzzles:
+  # The patrol boat's searchlight. Every command you give out on the bank moves the beam on one place.
+  # You are seen if it lands on the spot you are standing in. The shadow under the sea wall is safe.
+  light:
+    type: patrol
+    cycle: "{cycle}"
+    start: "{beam_start}"
+    says:
+      flats: The searchlight beam crawls across the mud flats, and every stake throws a long black shadow.
+      barges: The searchlight beam climbs onto the barges and rakes along their decks.
+      slip: The searchlight beam slides up the slipway to the fence and the warehouse wall.
+      water: The searchlight beam swings out over the water, hunting along the far bank.
+    area: [wall, flats, barges, slip]
+    watch:
+      flats: flats
+      barges: barges
+      slip: slip
+    spotted:
+      - alert: " SEEN! THE LIGHT HAS YOU. "
+      - say: A loud hailer crackles somewhere on the water, and a voice says something flat and tired. You do not wait to hear it.
+      - say: You throw yourself back through the mud into the shadow of the sea wall.
+      - reset: light
+      - move: wall
+
+  # The torn map in the office: a street plan of the city, in nine squares, with the shutter code scrawled on it.
+  slide:
+    type: slide
+    title: " CITY MAP "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - "╔═══════════════════╗"
+      - "║~~~~ THE RIVER ~~~~║"
+      - "║~~~~~~~~~~~~~~~~~~~║"
+      - "║##[WHARF]###[SLIP]#║"
+      - "║ |    YARD    |    ║"
+      - "║ | [STORE]X   | HI ║"
+      - "║ |            | GH ║"
+      - "║ +---LANE-----+ ST ║"
+      - "║ SHUTTER CODE {map_code} ║"
+      - "║ (BIRO, IN A HURRY)║"
+      - "║ X = THE BOAT STORE║"
+      - "╚═══════════════════╝"
+    done_text: THE MAP IS WHOLE.
+    step_back: map
+    if: "room:office & !mapSolved"
+    onSolved:
+      - set: mapSolved
+      - gap: true
+      - say: The last square slides home. The torn city lies flat under the pins.
+      - run: map_done
+
+rooms:
+  # ── The mouth of the outfall (outside the light's reach) ──
+  mouth:
+    area: THE FORESHORE
+    include: [wardrobe]
+    look:
+      - title: The foreshore, below the outfall
+      - say: The brick ramp of the outfall rises behind you, its four great arches standing open on the dark. In front of you is the foreshore, a wide stretch of ribbed grey mud running out to a thin line of water, cold and black and slow.
+      - say: A sea wall of old stone runs away to the east. On the river, a patrol boat is sweeping the bank with a searchlight, steady and unhurried, as though it had all night.
+    rules:
+      - nouns: [$beam]
+        run: watch_beam
+      - verbs: [wait]
+        run: watch_beam
+      - nouns: [$city]
+        say: Lit windows in rows, cranes with red lamps on their tips, a bridge hung with lamps. It is farther than it looks. There is nothing between you and it but mud, and water, and the light.
+      - nouns: [$outfall]
+        say: Four black arches in the brick. The gates stand open behind you. Nothing is coming out of them. Nothing wants you back in.
+      - nouns: [$mud]
+        say: Cold, grey and thick, ribbed by the ebb, with here and there a bottle or a bit of rope. It takes your boots to the ankle.
+      - nouns: [$coat]
+        say: The grey coat is soaked to the shoulders and heavy as lead. It has a number stitched inside the collar. Anyone who saw it would know where you had come from.
+      - nouns: [$seawall]
+        say: A long sea wall of dark stone, with a deep band of shadow under it. The searchlight does not reach the foot of it.
+      - verbs: [go]
+        dir: [east]
+        run: step_out
+      - verbs: [go]
+        dir: [north, south, west, up, down]
+        say: Mud, or water, or the dark outfall. The only way along the bank is east, under the sea wall.
+    exits:
+      east: wall
+    blocked: Mud, water and dark.
+
+  # ── Under the sea wall: safe. The light starts again from its first place each time you arrive. ──
+  wall:
+    area: THE FORESHORE
+    include: [foreshore_wait]
+    onEnter:
+      - reset: light
+    look:
+      - title: The foreshore, under the sea wall
+      - say: The old sea wall runs along the top of the bank, black and overhanging. The shadow under it is deep enough to hide in. The searchlight cannot reach you here.
+      - say: To the north, away from the wall, the foreshore opens out into mud flats. The outfall is back to the west.
+    rules:
+      - nouns: [$seawall]
+        say: Wet stone, furred with weed. The shadow under it is the safest place on the bank.
+      - nouns: [$mud]
+        say: Mud, and a few feet of bare stone, and then the flats.
+      - verbs: [go]
+        dir: [west]
+        run: slip_back
+    exits:
+      north: flats
+      west: mouth
+    blocked: The sea wall, and black mud.
+
+  # ── The mud flats (watched: flats) ──
+  flats:
+    area: THE FORESHORE
+    include: [foreshore_wait]
+    look:
+      - title: The mud flats
+      - say: Open ground, if mud is ground, a wide stretch of grey ribbed mud with the tide a long way off. Lines of black stakes stand out of it, and a few timbers of some old wreck. There is no cover here but keeping still.
+      - say: A row of moored barges lies to the east, tilted on the mud. The sea wall is back to the south.
+    rules:
+      # Layout C: the bar is here.
+      - nouns: [$stakes]
+        verbs: [search, take, examine, open]
+        if: "barAtFlats & !barTaken"
+        run: take_bar_flats
+      - nouns: [$stakes]
+        say: Black stakes, a drowned post, ribs of rotten timber. Mud and weed over all of it.
+      - nouns: [$mud]
+        say: Ribbed, grey and glistening, tilted toward the water.
+      - verbs: [search]
+        if: "barAtFlats & !barTaken"
+        run: take_bar_flats
+      - verbs: [search]
+        say: Mud, bottles, a rotted rope. Nothing you need.
+    exits:
+      south: wall
+      east: barges
+    blocked: Open mud, and the water beyond it. Not that way.
+
+  # ── The barges (watched: barges) ──
+  barges:
+    area: THE FORESHORE
+    include: [foreshore_wait]
+    look:
+      - title: The moored barges
+      - say: A row of old barges lies on the mud, moored head to tail, their decks tilted. You climb over the rail of the nearest. Hatch covers, coiled rope, tarpaulins stiff with tar. Names are painted on the sterns, HOPE and PATIENCE and DILIGENCE.
+      - say: The flats are west. A slipway runs up the bank to the north.
+    rules:
+      # Layout A (neither flag): the bar is under the tarpaulin.
+      - nouns: [$tarp]
+        verbs: [search, take, examine, open]
+        if: "!barAtSlip & !barAtFlats & !barTaken"
+        run: take_bar_barges
+      - nouns: [$tarp]
+        say: Stiff tarpaulin, damp coils of tarred rope. It smells like a hundred years of river.
+      - nouns: [$barge]
+        say: Rotten timber and rusted iron, tilted on the mud like sleeping cattle. Nobody has worked these for years.
+      - verbs: [search]
+        if: "!barAtSlip & !barAtFlats & !barTaken"
+        run: take_bar_barges
+      - verbs: [search]
+        say: Rope, hatch covers, a bucket with a hole. Nothing you need.
+    exits:
+      west: flats
+      north: slip
+    blocked: Rails, rope and a drop into the mud.
+
+  # ── The slipway (watched: slip) ──
+  slip:
+    area: THE FORESHORE
+    include: [foreshore_wait]
+    look:
+      - title: The slipway
+      - say: A concrete slipway climbs the bank from the mud to a wire gate in a high fence. A rusted cradle stands at its foot, and a small boat on a trailer sits under a rotted cover. Above the fence you can see the dark bulk of a warehouse against the sky.
+      - say: The barges are back to the south. The gate is to the north.
+    rules:
+      # Layout B: the bar is in the cradle.
+      - nouns: [$slipway]
+        verbs: [search, take, examine, open]
+        if: "barAtSlip & !barTaken"
+        run: take_bar_slip
+      - nouns: [$slipway]
+        say: A rusted launching cradle, a boat with a hole in her, concrete green with weed. The gate in the fence is the way on.
+      - verbs: [search]
+        if: "barAtSlip & !barTaken"
+        run: take_bar_slip
+      - verbs: [search]
+        say: Weed, a rusted shackle, a tin can. Nothing you need.
+    exits:
+      south: barges
+      north: yard
+    blocked: Fence, concrete and mud.
+
+  # ── The warehouse yard: safe from the light ──
+  yard:
+    area: THE YARD
+    include: [wardrobe]
+    look:
+      - title: The warehouse yard
+      - say: A cobbled yard behind the fence, hidden from the river by the bulk of the warehouse. The light cannot get in here. It sweeps the sky above the roofs, and then, a little later, sweeps it again.
+      - if: "!doorOpen"
+        say: In the warehouse wall is a side door of grey planks, shut with a heavy hasp and padlock.
+      - if: doorOpen
+        say: The side door hangs open, its hasp wrenched off.
+    rules:
+      - either: [$door]
+        verbs: [open, use, go, take]
+        if: doorOpen
+        go: store
+      - either: [[$door], [bar, crowbar, jemmy]]
+        verbs: [use, open]
+        if: has:bar
+        run: force_door
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        if: has:bar
+        run: force_door
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        say: The padlock is as big as a fist and the hasp is bolted through the planking. You would need something to lever it off with.
+      - nouns: [$door]
+        say: Grey planks, a heavy hasp and padlock. Nobody has been through this door for weeks.
+      - nouns: [$warehouse]
+        say: A long brick warehouse with a slate roof and a row of high, dirty windows. A faded sign says BOATS TO HIRE.
+      - nouns: [$gate]
+        say: The wire gate in the fence leads back down to the slipway, and the light.
+      - verbs: [go]
+        dir: [south]
+        run: back_out
+    exits:
+      north:
+        to: store
+        if: doorOpen
+        else: The door is padlocked.
+    blocked: Fence, and warehouse wall.
+
+  # ── Inside the boat store ──
+  store:
+    area: THE BOAT STORE
+    include: [wardrobe]
+    look:
+      - title: The boat store
+      - say: A long dark hall under a roof of iron trusses, with a dim orange glow from the street coming in through high windows. Boats stand upside down on trestles. Oars are racked along the walls. The place smells of tar and old rope.
+      - say: A row of tin lockers stands against the west wall, and a glass-walled office to the east. To the north is the street door, a roller shutter with a keypad beside it. The side door is behind you.
+    rules:
+      - nouns: [boats, boat, trestles, oars, rope]
+        say: Dinghies and skiffs on trestles, oars in racks, paint tins on a shelf. A boat store, shut up for the winter.
+      - nouns: [$shutter]
+        verbs: [go, open, use]
+        go: shutter
+      - nouns: [$shutter]
+        say: The shutter is in the north wall.
+      - verbs: [go]
+        nouns: [door, side door]
+        go: yard
+      - nouns: [door, side door]
+        say: The side door you forced hangs on its hinges, with the hasp dangling from one screw. It will not shut properly again.
+    exits:
+      west: lockers
+      east: office
+      north: shutter
+      south: yard
+    blocked: Boats, trestles, brick.
+
+  lockers:
+    area: THE BOAT STORE
+    include: [wardrobe]
+    look:
+      - title: The boat store, the lockers
+      - say: A row of tin lockers stands against the wall, each with a hasp, most with a padlock. A bench runs in front of them, scarred with initials.
+    rules:
+      # Layout A (neither flag): the clothes are in an open locker.
+      - nouns: [$lockers]
+        verbs: [search, take, examine, open]
+        if: "!clothesInBag & !clothesInOffice & !clothesTaken"
+        run: find_clothes_locker
+      - nouns: [$lockers]
+        say: Dented tin, hasps, padlocks. The ones you can reach are chained shut.
+      # Layout B: the clothes are in a bag under the bench.
+      - nouns: [$bag]
+        verbs: [search, take, examine, open]
+        if: "clothesInBag & !clothesTaken"
+        run: find_clothes_bag
+      - nouns: [$bag]
+        say: A scarred bench, and nothing under it but a rotten mat.
+      - verbs: [search]
+        if: "!clothesInBag & !clothesInOffice & !clothesTaken"
+        run: find_clothes_locker
+      - verbs: [search]
+        if: "clothesInBag & !clothesTaken"
+        run: find_clothes_bag
+      - verbs: [search]
+        say: Chained lockers, a scarred bench. Nothing you can reach.
+    exits:
+      east: store
+    blocked: Tin lockers and brick.
+
+  office:
+    area: THE BOAT STORE
+    include: [wardrobe]
+    onEnter:
+      - set: seenMap
+    look:
+      - title: The boat store, the office
+      - say: A glass-walled office, a desk, a cork board on the wall, a shelf with a small black radio. A coat stand stands in the corner. The windows are grey with dust.
+    rules:
+      # Layout C: the clothes are on the coat stand.
+      - nouns: [$coats]
+        verbs: [search, take, examine, open]
+        if: "clothesInOffice & !clothesTaken"
+        run: find_clothes_coats
+      - nouns: [$coats]
+        say: Oilskins stiff as boards, a boiler suit, a cobweb.
+      - nouns: [$map]
+        verbs: [use, search, examine, open, take]
+        if: mapSolved
+        run: map_done
+      - nouns: [$map]
+        do:
+          - say: A big street map of a city is pinned to the cork board. It has been torn into nine squares, and put back in the wrong places, and left like that, held with drawing pins.
+          - say: One square is missing from the corner.
+          - puzzle: slide
+      - nouns: [$radio]
+        run: read_radio
+      - nouns: [$desk]
+        run: read_desk
+      - verbs: [search]
+        if: "clothesInOffice & !clothesTaken"
+        run: find_clothes_coats
+      - verbs: [search]
+        say: Pencil stubs, drawing pins, a mug with a skin of dust. The map on the board is the interesting thing.
+    exits:
+      west: store
+    blocked: Glass, and dust.
+
+  shutter:
+    area: THE BOAT STORE
+    include: [wardrobe]
+    look:
+      - title: The boat store, the street door
+      - say: The north wall is one big roller shutter of corrugated steel, rusted at the foot. A grey line of light shows underneath it.
+      - say: Beside it, bolted to the brick, is a small keypad with ten worn buttons and a little green lamp, unlit.
+      - if: shutterOpen
+        say: The shutter stands a hand's breadth open, and the cold air comes in under it.
+    rules:
+      - nouns: [$shutter]
+        verbs: [examine, search]
+        if: shutterOpen
+        say: The shutter stands a hand's breadth open. Beyond it, the street is getting lighter.
+      - nouns: [$shutter]
+        verbs: [examine, search]
+        say: Corrugated steel, rusted at the foot, locked down tight. Whatever releases it is electrical, and the keypad beside it is the only thing in reach.
+      - nouns: [$keypad]
+        verbs: [examine, use, search, open]
+        if: shutterOpen
+        say: The little lamp is green. The shutter is up.
+      - nouns: [$keypad]
+        verbs: [examine, use, search, open]
+        say: "A keypad, ten worn buttons, and a lamp. A label above it: CODE CHANGED. ASK THE OFFICE. Four digits."
+      - verbs: [enter]
+        if: shutterOpen
+        say: The shutter is already up.
+      - verbs: [enter]
+        code: "{map_code}"
+        run: shutter_up
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - WRONG CODE "
+      - verbs: [enter]
+        say: The keypad takes four digits.
+      - nouns: [$shutter]
+        verbs: [open, use, go, take]
+        if: "!shutterOpen"
+        say: The shutter will not budge. It is locked down by something electrical, and the keypad beside it is the only way to release it.
+      - nouns: [$shutter]
+        verbs: [open, use, go, take]
+        if: "!dressed"
+        say: You catch a glimpse of yourself in a dark pane, in the sodden grey, a number stitched in the collar. You cannot walk out into a street like that. You need to change first.
+      - nouns: [$shutter]
+        verbs: [open, use, go, take]
+        run: leave_store
+      - verbs: [go]
+        dir: [north]
+        if: "!shutterOpen"
+        say: The shutter is down and locked. The keypad beside it wants a four-digit code.
+      - verbs: [go]
+        dir: [north]
+        if: "!dressed"
+        say: You catch a glimpse of yourself in a dark pane, in the sodden grey, a number stitched in the collar. You cannot walk out into a street like that. You need to change first.
+      - verbs: [go]
+        dir: [north]
+        run: leave_store
+    exits:
+      south: store
+    blocked: Rusted steel, and brick.
+
+  # ── The street, at dawn ──
+  street:
+    area: THE STREET
+    look:
+      - title: The street, at dawn
+      - say: A narrow street of wet cobbles under a sky going from black to the colour of a bruise. Cold. A few early lights. A smell of bread from somewhere and diesel from somewhere else.
+      - say: Opposite is a shop, shuttered but for its window. The window is lit up like a ship, a wall of television sets, all on, all showing the same picture.
+    rules:
+      - nouns: [$tvs]
+        run: finale
+      - verbs: [go]
+        dir: [north, east, south, west, up, down]
+        say: You get as far as the kerb, and your eyes go back to the window. You cannot make yourself walk away from it.
+      - nouns: [$street]
+        say: Wet cobbles, a drain, a lamp going pale. The window across the road is the brightest thing in it.
+      - say: Every screen in the shop window is showing the same picture. You cannot stop looking. (Try EXAMINE WINDOW.)
+    blocked: The kerb, and the shop window.
+
+hints:
+  # ── The street ──
+  - id: window
+    if: "room:street"
+    lines:
+      - The shop window across the road is the brightest thing on the street. Look at it.
+      - "Type: EXAMINE WINDOW"
+  # ── The shutter is up ──
+  - id: out
+    if: "shutterOpen & dressed"
+    lines:
+      - The shutter is up, and the street is beyond it.
+      - "Go north (from the store, the shutter is on the north wall). Type: N"
+  - id: dress-late
+    if: "shutterOpen & !dressed & has:clothes"
+    lines:
+      - You cannot go out in prison grey. You are carrying dry clothes.
+      - "Type: WEAR CLOTHES"
+  - id: clothes-late
+    if: "shutterOpen & !dressed"
+    lines:
+      - You cannot go out in prison grey. There should be dry clothes in the store somewhere.
+      - "{clothes_hint_a}"
+      - "{clothes_hint_b}"
+  # ── The code is on the map ──
+  - id: shutter
+    if: "mapSolved & !shutterOpen"
+    lines:
+      - The map is whole, and it has the code on it. The shutter is in the north wall of the store, with a keypad.
+      - Go back to the store (WEST from the office) and then NORTH to the shutter.
+      - "At the keypad, type: ENTER {map_code}"
+  # ── Inside ──
+  - id: wear
+    if: "doorOpen & has:clothes & !dressed"
+    lines:
+      - You are carrying dry clothes, and you are wearing prison grey. A change would be sensible.
+      - "Type: WEAR CLOTHES"
+  - id: clothes
+    if: "doorOpen & !dressed"
+    lines:
+      - You are inside, out of the light. Dry clothes next. Anything you wear on the street will be better than the grey.
+      - "{clothes_hint_a}"
+      - "{clothes_hint_b}"
+  - id: map
+    if: "doorOpen & !mapSolved"
+    lines:
+      - There is a torn city map pinned to a board in the office, east of the store. The code for the shutter may be on it.
+      - "In the office, type: EXAMINE MAP. It is a sliding picture: put the squares back in order."
+      - "The finished map has the code written across it: {map_code}. At the shutter, north of the store, type: ENTER {map_code}"
+  # ── The door ──
+  - id: door
+    if: "has:bar & !doorOpen & room:yard"
+    lines:
+      - You have the bar, and the door has a padlock. Levering is what bars are for.
+      - "Type: USE BAR ON DOOR"
+  - id: cross
+    if: "has:bar & !doorOpen"
+    lines:
+      - You have the bar. The yard is at the top of the slipway, past the flats and the barges. You have to cross the open bank without the searchlight finding you.
+      - "Watch where the light goes, and cross just behind it. {beam_hint}"
+      - "From the shadow under the sea wall, type: {cross_text}. Then, in the yard, USE BAR ON DOOR. If you lose count, go back WEST to the outfall and EAST again, and the light starts over."
+  # ── Getting across ──
+  - id: bar
+    if: "!doorOpen"
+    lines:
+      - The warehouse door will be padlocked, and you have nothing to lever it with. And you have to cross the open bank without the searchlight finding you.
+      - "At the outfall mouth, watch the light (EXAMINE LIGHT). {beam_hint}"
+      - "{bar_hint_a}"
+      - "From the shadow under the sea wall (go EAST from where you start), type: {run_text}. If you lose count, go back WEST to the outfall and EAST again, and the light starts over."
+  - id: anything-else
+    lines:
+      - Look around. Examine everything.
+
+win:
+  title: "*** END OF DISK 2 ***"
+  lines:
+    - Behind you, under a prison, an engine goes on turning, and the lights stay on.
+    - Out in the open with no money, no name and a face on every TV.
+    - "DISK 3: THE CITY"
+  area: THE CITY
+
+solution:
+  - examine light
+  - e
+  - "{fetch_run}"
+  - use bar on door
+  - "{fetch_clothes}"
+  - examine map
+  - solve: slide
+  - w
+  - n
+  - enter {map_code}
+  - n
+  - examine window
