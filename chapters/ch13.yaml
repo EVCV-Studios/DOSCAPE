@@ -120,7 +120,7 @@ start:
 
 intro:
   - The steel door closes behind you with a soft pneumatic sigh. Its keypad blinks twice on this side, then goes dark.
-  - The lantern coughs, drinks the last of its oil, and goes out. You set it down on the floor. It has brought you as far as it can.
+  - The lantern is on the other side of that door now, dry and cold. You have no light at all.
   - Dark. A dry, cold, shut-in dark that smells of dust, canvas and old paper. Somewhere close a cable ticks, cooling.
 
 extra_verbs: [wear, put, dress, change]

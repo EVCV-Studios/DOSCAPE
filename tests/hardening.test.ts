@@ -276,7 +276,7 @@ describe('limits for chapters from outside', () => {
   });
 
   it('the real chapters use well under every limit', () => {
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; n <= 20; n++) {
       const ch = getChapter(n)!;
       expect(Object.keys(ch.rooms).length).toBeLessThan(LIMITS.rooms / 10);
       expect(JSON.stringify(ch).length).toBeLessThan(LIMITS.chapterChars / 10);

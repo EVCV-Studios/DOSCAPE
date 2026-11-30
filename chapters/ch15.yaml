@@ -79,7 +79,7 @@ start:
   inv: [torch]
 
 intro:
-  - The door marked WARD swings shut behind you, and the engine's thump thins to a pulse in the soles of your feet.
+  - Behind you, the engine's thump thins to a pulse in the soles of your feet.
   - You switch the torch off. You do not need it. Every light in here is on.
   - A long, clean, quiet room. It smells of starch and warm dust. Somewhere, very low, there is a hum.
 
