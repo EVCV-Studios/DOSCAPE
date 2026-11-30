@@ -1,0 +1,659 @@
+# CHAPTER 5: THE RECORDS ROOM
+#
+# Admin corridor (arrive in the guard's uniform) -> duty office (the night code for the
+# records door, and the admissions register: the one entry with no name is you)
+#   -> records room: card index (cell number -> file number), filing cabinets (your file),
+#      microfiche reader (a quiz about the file in your hand -> releases the plan chest),
+#      plan chest (the torn plan: a sliding picture) -> take the plan, the alarm sounds,
+#      the fire door's magnets let go -> the back stairs, toward the infirmary.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 5
+title: THE RECORDS ROOM
+blurb: Somewhere in here is a file on you. It will not say much.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: the night code is in the duty log;     cell 9,  admitted Tuesday, file 3147, door 7302
+#   B: the night code is inside the key cabinet; cell 14, admitted Friday,  file 5208, door 4915
+#   C: the night code is on the wall calendar;   cell 23, admitted Sunday,  file 2761, door 6084
+# The cell, the day and the file number are carried on into chapter 6 (same values, same layout).
+variants:
+  A:
+    values:
+      cell_no: "9"
+      cell_word: nine
+      admit_day: tuesday
+      admit_day_caps: TUESDAY
+      file_no: "3147"
+      door_code: "7302"
+      register:
+        - "   CELL   7    HOLLIS, T.        ADMITTED SATURDAY"
+        - "   CELL   8    MARSH, J.         ADMITTED SATURDAY"
+        - "   CELL   9    ---------------   ADMITTED TUESDAY, 02:40"
+        - "               BROUGHT IN UNCONSCIOUS. NO NAME GIVEN."
+        - "               NO PAPERS."
+        - "   CELL  10    DEVLIN, K.        ADMITTED MONDAY"
+      code_hint_a: Offices keep logs. The duty office is EAST of the corridor where you started.
+      code_hint_b: EXAMINE the duty log on the desk.
+      fetch_code: [examine log]
+  B:
+    flags: [codeInKeys]
+    values:
+      cell_no: "14"
+      cell_word: fourteen
+      admit_day: friday
+      admit_day_caps: FRIDAY
+      file_no: "5208"
+      door_code: "4915"
+      register:
+        - "   CELL  12    PARRY, D.         ADMITTED THURSDAY"
+        - "   CELL  13    OAKLEY, S.        ADMITTED WEDNESDAY"
+        - "   CELL  14    ---------------   ADMITTED FRIDAY, 02:40"
+        - "               BROUGHT IN UNCONSCIOUS. NO NAME GIVEN."
+        - "               NO PAPERS."
+        - "   CELL  15    BRANDT, L.        ADMITTED THURSDAY"
+      code_hint_a: Offices keep keys. The duty office is EAST of the corridor where you started.
+      code_hint_b: OPEN the grey key cabinet on the wall and look at the inside of its door.
+      fetch_code: [open cabinet]
+  C:
+    flags: [codeOnCal]
+    values:
+      cell_no: "23"
+      cell_word: twenty three
+      admit_day: sunday
+      admit_day_caps: SUNDAY
+      file_no: "2761"
+      door_code: "6084"
+      register:
+        - "   CELL  21    FENWICK, A.       ADMITTED SATURDAY"
+        - "   CELL  22    GRAY, M.          ADMITTED FRIDAY"
+        - "   CELL  23    ---------------   ADMITTED SUNDAY, 02:40"
+        - "               BROUGHT IN UNCONSCIOUS. NO NAME GIVEN."
+        - "               NO PAPERS."
+        - "   CELL  24    TALBOT, R.        ADMITTED SATURDAY"
+      code_hint_a: People write things where they will see them. The duty office is EAST of the corridor where you started.
+      code_hint_b: EXAMINE the wall calendar. Look at tonight's square.
+      fetch_code: [examine calendar]
+
+# Chapter 5 starts in the admin corridor, just through the connecting door from the laundry.
+start:
+  room: admin_hall
+
+intro:
+  - The door from the laundry clicks shut behind you. It has no handle on this side.
+  - The uniform is a size too big and smells of starch and someone else. Nobody looks twice at a guard.
+  - Nobody is here to look. The admin block hums with strip lights and the smell of toner.
+
+extra_verbs: [pull]
+
+# ── Things you can carry ────────────────────────────────────────────────
+items:
+  file:
+    name: a thin prisoner file
+    aliases: [file, folder, record, dossier, papers]
+    desc: |-
+      A grey card folder, stamped with a number. It is almost weightless.
+
+        PRISONER FILE No. {file_no}
+        NAME:      ______________________
+        CELL:      {cell_no}
+        ADMITTED:  {admit_day_caps}, 02:40
+        OFFENCE:   ______________________
+        NOTES:     Brought in unconscious. No papers.
+                   Nothing to add.
+
+      One line below that has been blacked out, so hard the marker has gone
+      through the paper. You cannot read what was there.
+
+      Across the last page, in red ink, a stamp:
+
+        TRANSFER: LOWER LEVEL
+  blueprint:
+    name: a rolled plan
+    aliases: [plan, blueprint, sheet, map, roll, paper, drawing]
+    desc:
+      - "A sheet of heavy, yellowed paper, rolled tight. Unrolled, it is a plan in faded copperplate:"
+      - "PLAN OF THE DRAINS AND OLD WORKS UNDER THE GAOL, 1861."
+      - From a chapel, a stair down to a crypt. From the crypt, a long passage under the kitchens. At its end a pump house, and below that a shaft, and under the shaft a spread of brick tunnels, going everywhere.
+      - 'Someone has written in pencil in the margin, much later, in a different hand: "STILL IN USE."'
+
+# ── Word lists ──────────────────────────────────────────────────────────
+words:
+  logbook: [log, logbook, book, diary, desk, duty]
+  register: [register, ledger, admissions, stand, lectern, entries, entry]
+  keycab: [cabinet, hooks, hook, keys, key, tags, tag, rack, board]
+  calendar: [calendar, date, square, month, picture, wall]
+  index: [index, cards, card, drawers, drawer, catalogue, catalog, cabinet]
+  cabinets: [cabinets, cabinet, drawers, drawer, files, file, folders, folder, row, rows]
+  reader: [reader, microfiche, fiche, screen, machine, terminal, computer, viewer, lens, monitor, keyboard]
+  chest: [chest, drawer, drawers, tray, catch]
+  plan: [plan, sheet, paper, squares, tiles, picture, frame]
+  keypad: [keypad, pad, buttons, panel, display, lock]
+  firedoor: [door, fire door, bar, push bar, magnets, magnet, sign]
+  uniform: [uniform, jacket, clothes, trousers, boots, collar]
+
+# ── Reusable bits of story ──────────────────────────────────────────────
+snippets:
+  see_register:
+    - set: regSeen
+    - say: "The admissions register, open at the last page. Entries for this week, in cell order:"
+    - gap: true
+    - title: "{register}"
+    - gap: true
+    - say: One entry has no name at all. It has a cell, a day, and two lines about how it arrived.
+    - dim: (You woke in a cell. You never saw its number. This entry sounds like you.)
+  open_records:
+    - set: recOpen
+    - say: "You punch in {digits|1}. A green light. The lock goes thunk."
+    - say: The door swings in on the smell of dry paper.
+  found_card:
+    - set: cardFound
+    - say: "You slide the drawer for cell {cell_no} open. One card, soft with handling. You tilt it to the light:"
+    - gap: true
+    - title:
+        - "   CELL {cell_no}        NAME:  ____________"
+        - "   ADMITTED {admit_day_caps}, 02:40.  NO PAPERS."
+        - "   FILE No. {file_no}   (CABINETS, NORTH)"
+        - "   ATTACHED: TRANSFER SLIP."
+    - gap: true
+    - say: There is no transfer slip. Just a little rust stain where a pin was.
+  take_file:
+    - set: fileTaken
+    - give: file
+    - say: "Drawer {digits}, right where the card said. One file, thin as a letter. (Taken.)"
+    - say: It is stamped with the number, and almost nothing else. EXAMINE it.
+  free_chest:
+    - set: chestFree
+  take_plan:
+    - set: alarm
+    - give: blueprint
+    - say: You lift the whole plan from its tray and roll it tight. (Taken.)
+    - gap: true
+    - alert: " ALARM. ALARM. ALARM. "
+    - gap: true
+    - say: A bell goes off somewhere over your head, so loud in the dry room that the cabinets hum with it.
+    - say: Down the corridor, a door bangs. Boots. Someone shouting for the keys.
+    - say: In the north wall, with a heavy clunk, the magnets on the fire door let go.
+  escape:
+    - say: You throw your weight on the push bar. The fire door swings out onto a landing of bare painted concrete.
+    - say: "Behind you, boots in the corridor. Ahead, a stairwell going down, and a green sign: INFIRMARY."
+    - say: You take the stairs two at a time, the plan under your arm and the bell hammering the whole way.
+    - mode: won
+
+# ── Rules shared by several rooms ───────────────────────────────────────
+rulesets:
+  uniform_talk:
+    rules:
+      - nouns: [$uniform]
+        say: A guard's uniform, a size too big. It gets you past anyone who is not looking closely. So far, that is everyone.
+
+# ── Puzzles ─────────────────────────────────────────────────────────────
+puzzles:
+  # The microfiche reader only asks about the record in your hand.
+  fiche:
+    type: terminal-quiz
+    status: FICHE.EXE
+    prompt: "FICHE>"
+    shuffle: true
+    start:
+      - sys: 'C:\> FICHE.EXE'
+      - sys: RECORDS MICROFICHE INDEX. NIGHT ACCESS.
+      - sys: CONFIRM THAT YOU HOLD THE RECORD. 3 QUESTIONS.
+      - dim: (Type QUIT to log off.)
+      - gap: true
+    questions:
+      - q: Q1/3  IN WHICH CELL WAS THE PRISONER HELD?
+        a: ["{cell_no}", "{cell_word}"]
+      - q: Q2/3  ON WHICH DAY OF THE WEEK WAS THE PRISONER ADMITTED?
+        a: ["{admit_day}"]
+      - q: Q3/3  WHICH LEVEL IS STAMPED ON THE TRANSFER?
+        a: [lower, lower level]
+    quit: [quit, exit, logoff, log off, bye, leave]
+    logoff: LOGGED OFF.
+    correct: "> CORRECT."
+    denied: "> ACCESS DENIED. TRY AGAIN.  (Type QUIT to log off.)"
+    done:
+      - set: ficheDone
+      - run: free_chest
+      - gap: true
+      - sys: "RECORD No. {file_no}: CONFIRMED."
+      - sys: "CROSS-REFERENCE, LOWER LEVEL: ESTATE PLAN, 1861. ONE SHEET."
+      - sys: "HELD IN: PLAN CHEST, RECORDS, BACK CORNER. ALARMED STORE."
+      - sys: REMOVAL OF ANY PLAN SOUNDS THE BUILDING ALARM.
+      - sys: "CATCH RELEASED. LOGGED OFF."
+
+  # The torn plan, cut into nine squares and set in a tray. The bottom-right square is the gap.
+  slide:
+    type: slide
+    title: " ESTATE PLAN 1861 "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - "╔═══════════════════╗"
+      - "║ PLAN OF THE DRAINS║"
+      - "║ AND OLD WORKS 1861║"
+      - "║ [CHAPEL] [KITCHEN]║"
+      - "║   ||          ||  ║"
+      - "║ [CRYPT]==========+║"
+      - "║                  |║"
+      - "║     [PUMP HOUSE]-+║"
+      - "║          |        ║"
+      - "║ ~[SHAFT]~~~~~~~~~~║"
+      - "║ TUNNELS   TUNNELS ║"
+      - "╚═══════════════════╝"
+    done_text: CLICK.
+    step_back: plan
+    if: "room:records_plans & !planSolved"
+    onSolved:
+      - set: planSolved
+      - gap: true
+      - say: The last square drops home. The plan is whole.
+      - say: A chapel. A crypt. A passage under the kitchens. A pump house, a shaft, and brick tunnels under all of it.
+      - say: Nothing on it says where the tunnels end.
+
+# ── Rooms ───────────────────────────────────────────────────────────────
+rooms:
+  # ── The admin corridor ──
+  admin_hall:
+    area: ADMIN BLOCK
+    include: [uniform_talk]
+    look:
+      - title: Admin corridor
+      - say: A long corridor with a carpet that has seen better decades. One strip light flickers over a noticeboard.
+      - say: The laundry door is behind you. A door stands open to the east. At the north end is a heavy door with a keypad.
+    rules:
+      - nouns: [laundry, door, steel door]
+        verbs: [open, use, go, take]
+        say: It only opens one way, and you came the one way. Plain steel, no handle.
+      - nouns: [laundry, steel door]
+        say: Plain steel, no handle on this side. You are not going back.
+      - nouns: [noticeboard, board, notice, notices, pins]
+        say:
+          - "Memos in plastic pockets. LOCKDOWN: ALL BLOCKS SEALED UNTIL FURTHER ORDERS. ALL STAFF TO THEIR POSTS."
+          - "Under it, in a different typeface: STAFF ARE REMINDED THAT NIGHT CODES ARE NOT TO BE LEFT LYING AROUND."
+      - verbs: [search]
+        say: Carpet, dust and an old pin. Nothing worth having.
+    exits:
+      east: duty_office
+      north: records_door
+    blocked: Plain walls.
+
+  duty_office:
+    area: ADMIN BLOCK
+    include: [uniform_talk]
+    look:
+      - title: Duty office
+      - say: A cramped office, left in a hurry. A desk with an open book on it, a chair pushed back, a kettle still faintly warm.
+      - say: A grey metal cabinet is bolted to one wall and a calendar hangs on another. A big ledger rests on a sloped stand by the window.
+    rules:
+      # The duty log: in layout A it holds the records door code.
+      - nouns: [$logbook]
+        verbs: [examine, search, open, take, use]
+        do:
+          - say: "The duty log. The last page, in tidy block capitals:"
+          - gap: true
+          - title: "   01:00  LOCKDOWN. ALL BLOCKS SEALED. -R.H."
+          - if: "!codeInKeys & !codeOnCal"
+            title: "   03:10  RECORDS DOOR: NIGHT CODE NOW {door_code}. -R.H."
+          - if: "codeInKeys | codeOnCal"
+            title: "   03:10  RECORDS DOOR CODE RESET. NOT WRITING IT HERE. -R.H."
+          - title: "   03:20  RECORDS FIRE DOOR HELD ON MAGNETS. RELEASES ON ALARM ONLY. -R.H."
+          - title: "   03:25  KETTLE BROKEN AGAIN. -R.H."
+      # The key cabinet: in layout B the code is taped inside the door.
+      - nouns: [$keycab]
+        verbs: [open, examine, search, use]
+        if: codeInKeys
+        do:
+          - say: A grey cabinet of hooks and brass tags. Every hook is empty. Everything is signed out for the lockdown.
+          - say: "On the inside of the door, a strip of tape and a line of biro:"
+          - gap: true
+          - title: "   RECORDS NIGHT CODE  {door_code}"
+      - nouns: [$keycab]
+        verbs: [open, examine, search, use]
+        say: A grey cabinet of hooks and brass tags. Every hook is empty. Everything is signed out for the lockdown.
+      # The calendar: in layout C the code is written in tonight's square.
+      - nouns: [$calendar]
+        verbs: [examine, search, open, take, use]
+        if: codeOnCal
+        do:
+          - say: "A calendar from a firm of drain engineers: A BETTER FLOW. Every square has a shift written in it."
+          - say: "Tonight's square has a number in it, in biro, circled twice:"
+          - gap: true
+          - title: "   {door_code}"
+      - nouns: [$calendar]
+        verbs: [examine, search, open, take, use]
+        say: "A calendar from a firm of drain engineers: A BETTER FLOW. Every square has a shift written in it. Tonight's says \"BINS\"."
+      # The admissions register: the one entry with no name.
+      - nouns: [$register]
+        verbs: [examine, search, open, take, use]
+        run: see_register
+      - nouns: [kettle]
+        say: Still warm. Someone was drinking tea here a few minutes ago, and then something made them stop.
+      - nouns: [chair]
+        say: Pushed back, as if its owner stood up fast. The cushion is still dented.
+      - verbs: [search]
+        say: Biscuit crumbs, a pencil, a lot of paperclips. Nothing you need.
+    exits:
+      west: admin_hall
+    blocked: Plain walls and a window with a blind down.
+
+  records_door:
+    area: ADMIN BLOCK
+    include: [uniform_talk]
+    look:
+      - title: Corridor, records door
+      - if: recOpen
+        say: The records room door stands open. Dry, dusty air breathes out of it.
+        stop: true
+      - say: "A steel door. A plaque: RECORDS. AUTHORISED STAFF ONLY."
+      - say: Beside it a keypad, with a little green window showing four dashes.
+    rules:
+      - nouns: [$keypad]
+        verbs: [examine, search, use]
+        if: "!recOpen"
+        say: "A keypad. Ten buttons and a window: [- - - -]. Four digits."
+      - verbs: [enter]
+        if: recOpen
+        say: The door is already open.
+      - verbs: [enter]
+        code: "{door_code}"
+        run: open_records
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - ACCESS DENIED "
+      - verbs: [enter]
+        say: The window waits for four digits.
+      - nouns: [door, steel door, records]
+        verbs: [go, open]
+        if: recOpen
+        go: records_main
+      - nouns: [door, steel door, records]
+        verbs: [go, open, use, take]
+        say: Locked. Whoever set the keypad wants four digits.
+      - nouns: [door, steel door, records]
+        say: Solid steel, with a plaque and a keypad.
+    exits:
+      north:
+        to: records_main
+        if: recOpen
+        else: The records door is locked.
+      south: admin_hall
+    blocked: Plain walls.
+
+  # ── The records room ──
+  records_main:
+    area: RECORDS ROOM
+    include: [uniform_talk]
+    look:
+      - title: Records room
+      - say: Rows of grey steel cabinets run back into the dark, drawer after drawer, each with a little brass label frame. The air is dry and tastes of paper.
+      - say: There is a wooden index of tiny drawers to the west, and something humming to the east. The cabinets go on to the north. The door is south.
+    rules:
+      - nouns: [$cabinets]
+        say: Far too many drawers to try one by one. They are filed by number. You would need to know which.
+      - verbs: [search]
+        say: Paper. A great deal of paper.
+    exits:
+      south: records_door
+      west: records_index
+      east: records_fiche
+      north: records_cabs
+    blocked: Cabinets, wall to wall.
+
+  records_index:
+    area: RECORDS ROOM
+    include: [uniform_talk]
+    look:
+      - title: Records room, card index
+      - say: A tall wooden card index, a honeycomb of tiny drawers with brass pulls. Each drawer has a number in its frame. They are cells, in order.
+    rules:
+      - nouns: [$index]
+        verbs: [search, open, examine, take, use, pull]
+        if: cardFound
+        say: "You have what you came for. The card for cell {cell_no} says file {file_no}, in the cabinets to the north."
+      - nouns: [$index]
+        verbs: [search, open, examine, take, use, pull]
+        code: "{cell_no}"
+        run: found_card
+      - nouns: [$index]
+        verbs: [search, open, examine, take, use, pull]
+        digits: 1
+        say: "The card for cell {digits}: a name, a number, a sentence. It is someone else's."
+      - nouns: [$index]
+        verbs: [search, open, examine, take, use, pull]
+        digits: 2
+        say: "The card for cell {digits}: a name, a number, a sentence. It is someone else's."
+      - nouns: [$index]
+        say: There is a drawer for every cell in the prison. SEARCH the index with a cell number, like SEARCH INDEX 5, and it will open that one.
+      - verbs: [search]
+        say: Tiny drawers, a thousand cards. You need a number.
+    exits:
+      east: records_main
+      north: records_cabs
+    blocked: The index fills the wall.
+
+  records_cabs:
+    area: RECORDS ROOM
+    include: [uniform_talk]
+    look:
+      - title: Records room, cabinets
+      - say: A canyon of filing cabinets, taller than you. Each drawer is labelled in white paint with a range of numbers, running in order along the wall.
+    rules:
+      - nouns: [$cabinets]
+        verbs: [take, open, search, examine, use, pull]
+        if: has:file
+        say: You already have your file. The rest belong to other people.
+      - nouns: [$cabinets]
+        verbs: [take, open, search, examine, use, pull]
+        code: "{file_no}"
+        run: take_file
+      - nouns: [$cabinets]
+        verbs: [take, open, search, examine, use, pull]
+        digits: 4
+        say: "You find file {digits}. Thick, dog-eared, someone's whole life. It is not yours."
+      - nouns: [$cabinets]
+        say: The drawers are filed by number. TAKE FILE and a number, like TAKE FILE 1234, and it will find that one.
+      - verbs: [search]
+        say: Paper, in drawers, in numbers. You need to know which.
+    exits:
+      south: records_main
+      west: records_index
+      east: records_plans
+    blocked: Cabinets, wall to wall.
+
+  records_fiche:
+    area: RECORDS ROOM
+    include: [uniform_talk]
+    look:
+      - title: Records room, microfiche reader
+      - say: A steel desk with a microfiche reader on it, a sloped screen under a hood. A green panel glows beside it. Racks of little plastic cards line the wall.
+      - say: The back corner of the room is north.
+    rules:
+      - nouns: [$reader]
+        verbs: [examine]
+        say: 'A square of glass in a hood, and a green panel. The panel reads:  C:\> FICHE.EXE   READY'
+      - nouns: [$reader]
+        verbs: [use, open, go, enter, search, take]
+        if: ficheDone
+        say: "The panel is still lit: HELD IN: PLAN CHEST, RECORDS, BACK CORNER. CATCH RELEASED."
+      - nouns: [$reader]
+        verbs: [use, open, go, enter, search, take]
+        if: "!has:file"
+        say: "The panel asks:  IDENTIFY THE RECORD IN YOUR HAND. You have nothing in your hand to identify."
+      - nouns: [$reader]
+        verbs: [use, open, go, enter, search, take]
+        puzzle: fiche
+      - nouns: [racks, cards, fiche cards, plastic]
+        say: Hundreds of little plastic cards, each one a page of something. You could not read them without the machine.
+    exits:
+      west: records_main
+      north: records_plans
+    blocked: A rack of fiche cards.
+
+  records_plans:
+    area: RECORDS ROOM
+    include: [uniform_talk]
+    look:
+      - title: Records room, back corner
+      - say: A bare bulb over a wide, flat chest of shallow drawers. A label is taped to the top one.
+      - if: "!alarm"
+        say: In the north wall, a steel fire door with a push bar.
+      - if: alarm
+        say: The fire door in the north wall has swung a hand's width open. The magnets have let go of it.
+    rules:
+      - nouns: [label, tape, top]
+        say: "ESTATE PLANS. ALARMED. AUTHORISED REMOVAL ONLY."
+      # After the alarm.
+      - nouns: [$chest, $plan]
+        if: alarm
+        say: The top drawer hangs open, empty.
+      # After the plan is whole.
+      - nouns: [$plan, $chest]
+        verbs: [take, open, search, use, pull]
+        if: planSolved
+        run: take_plan
+      - nouns: [$plan, $chest]
+        if: planSolved
+        say: The plan lies whole in its tray, a chapel, a crypt, a passage, a pump house. It is the only thing in the drawer.
+      # Once the reader has released the catch.
+      - nouns: [$plan, $chest]
+        verbs: [open, examine, search, use, take, pull]
+        if: chestFree
+        do:
+          - if: "!chestSeen"
+            say: The catch lets go. The top drawer slides out, heavy and slow.
+          - if: "!chestSeen"
+            say: Inside, in a shallow tray, a plan on yellowed paper. It has been cut into nine squares and set in the tray with one missing, so that nobody could read it at a glance.
+          - if: "!chestSeen"
+            say: Someone did not want this read. It is a sliding picture.
+          - if: chestSeen
+            say: The plan lies in its tray, still in pieces. You bend over it again.
+          - set: chestSeen
+          - puzzle: slide
+      # Before.
+      - nouns: [$chest]
+        verbs: [open, take, search, use, pull]
+        say: The drawer will not move. The catch is electric, and dead. Something somewhere must be holding it shut.
+      - nouns: [$chest]
+        say: A wide steel chest of shallow drawers. The top one has an electric catch, and a label.
+      - nouns: [$plan]
+        say: You cannot see a plan. Perhaps it is in the drawer.
+      # The fire door.
+      - nouns: [$firedoor]
+        verbs: [examine]
+        if: alarm
+        say: The magnets have let go. The door is open a hand's width, and cold air comes through.
+      - nouns: [$firedoor]
+        verbs: [examine]
+        say: "A steel fire door held shut by two big magnets. A sign: HELD ON MAGNETS. RELEASES WHEN THE BUILDING ALARM SOUNDS. Behind it, the back stairs."
+      - nouns: [$firedoor]
+        verbs: [open, use, go, take]
+        if: alarm
+        run: escape
+      - nouns: [$firedoor]
+        verbs: [open, use, go, take]
+        say: You lean on the bar. It does not move a hair. The magnets are strong, and they only let go for the alarm.
+      - verbs: [go]
+        dir: [north]
+        if: alarm
+        run: escape
+      - verbs: [go]
+        dir: [north]
+        say: The fire door will not move. The magnets hold it.
+    exits:
+      west: records_cabs
+      south: records_fiche
+    blocked: Cabinets, wall to wall.
+
+# ── Hints ───────────────────────────────────────────────────────────────
+# The first stage whose "if" holds is the one the player is in. Never rename an id
+# once the chapter is released.
+hints:
+  - id: fiche-quiz
+    if: "mode:quiz"
+    lines:
+      - The reader only asks about the file in your hand. You can QUIT and EXAMINE FILE.
+      - It wants the cell, the day of the week, and the level on the transfer stamp.
+      - "Answers: {cell_no}, {admit_day}, lower."
+  - id: escape
+    if: alarm
+    lines:
+      - The bell is the key. The fire door is held by magnets, and the alarm lets them go.
+      - The fire door is in the north wall of the back corner, where the plan chest stands. Go NORTH from there.
+      - "From the back corner, type: NORTH"
+  - id: plan-take
+    if: planSolved
+    lines:
+      - The plan is whole in its tray. Take it. The alarm will sound, and that is what you want.
+      - "Type: TAKE PLAN"
+  - id: plan
+    if: chestFree
+    lines:
+      - The reader released the catch on the plan chest. It is in the back corner of the room, north of the reader.
+      - OPEN CHEST. The plan is a sliding picture. Slide squares into the gap until the picture is whole.
+      - Get the top row right first, then the middle row, and the last squares fall into place.
+      - "Type: OPEN CHEST (in the back corner), then work the sliding picture."
+  - id: reader
+    if: has:file
+    lines:
+      - The file in your hand is what the reader wants. The microfiche reader is EAST of the middle of the room.
+      - It will ask about the file. EXAMINE FILE first, so the answers are fresh.
+      - "Type: USE READER. Answers: {cell_no}, {admit_day}, lower."
+  - id: file
+    if: cardFound
+    lines:
+      - The card gave a file number. The filing cabinets are NORTH of the middle of the room.
+      - TAKE FILE and the number from the card.
+      - "Type: TAKE FILE {file_no}"
+  - id: index
+    if: "recOpen & regSeen"
+    lines:
+      - The card index, to the WEST of the middle of the room, is sorted by cell number. You know whose cell is yours.
+      - SEARCH INDEX and your cell number.
+      - "Type: SEARCH INDEX {cell_no}"
+  - id: register
+    if: recOpen
+    lines:
+      - You are in, but you do not know which cell is yours. Somebody must keep a list of who came in, and when.
+      - The duty office is EAST of the corridor. EXAMINE the big ledger by the window and look for the entry with no name.
+      - "Your cell is {cell_no}. Go back to the middle of the room and WEST to the card index, then type: SEARCH INDEX {cell_no}"
+  - id: door
+    if: "!recOpen"
+    lines:
+      - The records room is NORTH, and its door has a keypad. The night code is written down somewhere in the duty office.
+      - "{code_hint_a}"
+      - "{code_hint_b}"
+      - "Type: ENTER {door_code}  (at the keypad, north of the corridor)"
+  - id: anything-else
+    lines:
+      - Look around. Examine everything.
+
+# ── Proof the chapter can be finished ───────────────────────────────────
+solution:
+  - look
+  - e
+  - "{fetch_code}"
+  - examine register
+  - w
+  - n
+  - enter {door_code}
+  - n
+  - w
+  - search index {cell_no}
+  - e
+  - n
+  - take file {file_no}
+  - examine file
+  - s
+  - e
+  - use reader
+  - solve: fiche
+  - n
+  - open chest
+  - solve: slide
+  - take plan
+  - n
