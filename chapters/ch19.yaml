@@ -39,7 +39,9 @@ variants:
       low_time_text: "03:21"
       low_time_a: "0321"
       low_time_b: "321"
-      high_time_text: "21:10"
+      high_time_text: "09:27"
+      tide_row1: "   MON                    08:01    01:55"
+      tide_row2: "   TUE                    08:44    02:38"
       handle_place: ON THE HOOKS BY THE HUT DOOR.
       handle_hint_a: The keeper's rules card in the hut says where the handle is kept. It is in the hut itself.
       handle_hint_b: "Go to the hut, north of the landing, and type: SEARCH HOOKS"
@@ -66,7 +68,9 @@ variants:
       low_time_text: "04:15"
       low_time_a: "0415"
       low_time_b: "415"
-      high_time_text: "22:05"
+      high_time_text: "10:28"
+      tide_row1: "   TUE                    08:55    02:43"
+      tide_row2: "   WED                    09:42    03:30"
       handle_place: IN THE TOOLBOX ON THE CATWALK.
       handle_hint_a: The keeper's rules card in the hut says where the handle is kept. It is on the catwalk, east of the landing.
       handle_hint_b: "Go EAST to the catwalk and type: SEARCH TOOLBOX"
@@ -93,7 +97,9 @@ variants:
       low_time_text: "01:09"
       low_time_a: "0109"
       low_time_b: "109"
-      high_time_text: "19:00"
+      high_time_text: "07:22"
+      tide_row1: "   SUN                    05:50    23:37"
+      tide_row2: "   MON                    06:36    00:23"
       handle_place: ON THE STEPS BELOW THE LANDING.
       handle_hint_a: The keeper's rules card in the hut says where the handle is kept. It is on the steps below the landing.
       handle_hint_b: "Go SOUTH from the landing, down the steps, and type: SEARCH STEPS"
@@ -197,8 +203,8 @@ snippets:
     - gap: true
     - title:
         - "   TIDES THIS WEEK        HIGH     LOW"
-        - "   SUN                    08:50    02:35"
-        - "   MON                    09:35    03:20"
+        - "{tide_row1}"
+        - "{tide_row2}"
         - "   TONIGHT                {high_time_text}    {low_time_text}"
     - gap: true
     - say: The line for TONIGHT has been underlined, twice.

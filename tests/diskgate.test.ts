@@ -3,7 +3,7 @@
 // profile, so no chapters are registered here.
 
 import { describe, it, expect } from 'vitest';
-import { newProfile, type Profile } from '../src/profile';
+import { newProfile, keepPurchases, type Profile } from '../src/profile';
 import { grantProduct } from '../src/entitlements';
 import { BOX, DISKS, MEMBERSHIPS } from '../src/store';
 import { canPlay, diskNumberOf, diskOf, gateOf, ownsChapterDisk } from '../src/diskgate';
@@ -132,5 +132,44 @@ describe('continuing from a win or a save', () => {
 
   it('the end-of-disk page keeps its own wording', () => {
     expect(insertDiskPage({} as App, 2).body!()[0]).toBe('End of Disk 1.');
+  });
+});
+
+describe('review fixes', () => {
+  it('the end of Disk 2 does not sell Disk 3 while its chapters are not in the game', () => {
+    const page = insertDiskPage({} as App, 3);
+    expect(page.body!()).toEqual(['End of Disk 2.', '', 'DISK 3 is not out yet. More chapters are coming.']);
+    expect(page.items().map((i) => i.label)).toEqual(['Abort']);
+  });
+
+  it('Retry starts the chapter once the disk has arrived, and only then', () => {
+    const p = finished(10);
+    const calls: string[] = [];
+    const app = {
+      profile: p, run: () => null,
+      startChapter: (n: number) => calls.push(`start ${n}`), continueGame: () => calls.push('continue'),
+      menu: { open: () => calls.push('message'), back: () => undefined },
+    } as unknown as App;
+    const retry = () => insertDiskPage(app, 2, 11).items().find((i) => i.label === 'Retry')!.act!();
+    retry();
+    expect(calls).toEqual(['message']);
+    grantProduct(p, product('disk02'), Date.now());
+    retry();
+    expect(calls).toEqual(['message', 'start 11']);
+  });
+
+  it('a save code brings progress, never purchases', () => {
+    const here = newProfile(NOW);
+    grantProduct(here, product('disk02'), NOW);
+    here.tokens.paid = 4;
+    const imported = finished(12);
+    imported.owned = ['disk02', 'disk03', 'boxset'];
+    imported.member = { until: NOW + 999 * DAY } as Profile['member'];
+    imported.tokens.paid = 500;
+    const p = keepPurchases(imported, here);
+    expect(p.chapters[12]?.done).toBe(true);
+    expect(p.owned).toEqual(['disk02']);
+    expect(p.member).toBeNull();
+    expect(p.tokens.paid).toBe(4);
   });
 });

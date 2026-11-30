@@ -5,7 +5,7 @@ import type { Menu, Page, Item } from './menu';
 import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
 import { statusFor, fmtTime, type State } from '../engine/game';
 import {
-  isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
+  isUnlocked, chaptersDone, exportCode, importCode, keepPurchases, SPEEDS, PHOSPHORS, SECRETS,
   type Membership, type Profile,
 } from '../profile';
 
@@ -279,8 +279,9 @@ function userPage(app: App): Page {
           app.menu.open(confirm(app, 'IMPORT', [
             `Found a save for ${data.p.name}: ${chaptersDone(data.p)} of ${LAST_CHAPTER} chapters escaped.`,
             '', 'This replaces everything on this device. Load it?',
+            'Purchases stay with this device (use Restore purchases on the other one).',
           ], () => {
-            app.importData(data.p, data.r);
+            app.importData(keepPurchases(data.p, app.profile), data.r);
             app.menu.open(message(app, 'IMPORT', ['Save loaded.'], () => app.menu.back()), true);
           }));
         },
