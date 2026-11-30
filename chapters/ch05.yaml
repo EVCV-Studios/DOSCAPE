@@ -85,7 +85,7 @@ start:
 
 intro:
   - The door from the laundry clicks shut behind you. It has no handle on this side.
-  - The uniform is a size too big and smells of starch and someone else. Nobody looks twice at a guard.
+  - The uniform is tight at the shoulder and smells of starch and someone else. Nobody looks twice at a guard.
   - Nobody is here to look. The admin block hums with strip lights and the smell of toner.
 
 extra_verbs: [pull]
@@ -189,7 +189,7 @@ rulesets:
   uniform_talk:
     rules:
       - nouns: [$uniform]
-        say: A guard's uniform, a size too big. It gets you past anyone who is not looking closely. So far, that is everyone.
+        say: A guard's uniform, a little tight at the shoulder. It gets you past anyone who is not looking closely. So far, that is everyone.
 
 # ── Puzzles ─────────────────────────────────────────────────────────────
 puzzles:
@@ -296,7 +296,7 @@ rooms:
         do:
           - say: "The duty log. The last page, in tidy block capitals:"
           - gap: true
-          - title: "   01:00  LOCKDOWN. ALL BLOCKS SEALED. -R.H."
+          - title: "   NIGHT  LOCKDOWN CALLED. ALL BLOCKS SEALED. -R.H."
           - if: "!codeInKeys & !codeOnCal"
             title: "   03:10  RECORDS DOOR: NIGHT CODE NOW {door_code}. -R.H."
           - if: "codeInKeys | codeOnCal"

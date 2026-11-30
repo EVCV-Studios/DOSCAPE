@@ -109,7 +109,7 @@ items:
   swipe:
     name: a swipe pass
     aliases: [swipe, pass, card, swipe pass, lanyard]
-    desc: A grey plastic pass on a lanyard. A photograph of someone else, and a magnetic stripe. It has been very useful so far.
+    desc: A white plastic swipe card on a lanyard, with a brown stain on one corner. It says STAFF - ALL AREAS - NIGHT. It has been very useful so far.
   hook:
     name: a meat hook
     aliases: [hook, meat hook, tool]

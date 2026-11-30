@@ -163,7 +163,7 @@ snippets:
     - sys: "GATEHOUSE ............. SEALED"
     - sys: "CAMERA LOOP ........... RUNNING (FRAME {frame_stamp})"
     - gap: true
-    - sys: "LEVEL  0   CONTROL"
+    - sys: "LEVEL  0   GROUND (CONTROL ROOM ABOVE)"
     - sys: "LEVEL -1   STORES"
     - sys: "LEVEL -2   PUMPING STATION     [NOT ON ANY PLAN]"
     - sys: "ACCESS, ALL LEVELS: MASTER KEY"

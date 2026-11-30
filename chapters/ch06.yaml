@@ -598,6 +598,19 @@ rooms:
 # The first stage whose "if" holds is the one the player is in. Never rename an id
 # once the chapter is released.
 hints:
+  # Spotted with the pass, the player is sent back to the glass door: the route depends on where they stand.
+  - id: exit-from-door
+    if: "has:swipe & room:pass_door"
+    lines:
+      - You have the pass, but you are back at the glass door. The cream door is at the far end, beyond the guard's chair.
+      - Watch his eyes through the glass (or wait here) until they are about to close, then go.
+      - "Type: N, N, N, then SWIPE DOOR, stepping only while his eyes are shut"
+  - id: exit-from-mid
+    if: "has:swipe & room:pass_mid"
+    lines:
+      - You have the pass. The cream door is beyond the guard's chair.
+      - Step only when his eyes are not going to land on you.
+      - "Type: N, N, then SWIPE DOOR, stepping only while his eyes are shut"
   - id: exit
     if: has:swipe
     lines:

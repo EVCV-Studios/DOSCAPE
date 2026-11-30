@@ -110,7 +110,7 @@ items:
   swipe:
     name: a swipe pass
     aliases: [swipe, pass, card, swipe pass, lanyard]
-    desc: A grey plastic pass on a lanyard. A photograph of someone else, and a magnetic stripe. The morgue door liked it anyway.
+    desc: A white plastic swipe card on a lanyard, with a brown stain on one corner. It says STAFF - ALL AREAS - NIGHT. The morgue door liked it anyway.
   hymnal:
     name: a hymnal
     aliases: [hymnal, hymn book, hymnbook, book]
