@@ -1,0 +1,643 @@
+# CHAPTER 9: THE CONTROL ROOM
+#
+# The goods lift (chapter 8) delivers you to the control room floor.
+#   Monitor wall (cycle the six cameras: learn what they show)
+#   -> frame store behind the wall (sliding picture: a clean frame for the loop)
+#   -> lockdown console (quiz about the live feeds; passing it starts the camera loop)
+#   -> duty office (the handover note says where the cabinet code comes from)
+#   -> key cabinet (keypad: the time the lockdown began; it only opens once the cameras loop)
+#   -> the brass master key -> the service stairs, down.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 9
+title: THE CONTROL ROOM
+blurb: Every camera sees you. Make them see nothing.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: dead cameras 4 and 6, dog on camera 2, van 47, lockdown began 21:52, note on the noticeboard
+#   B: dead cameras 2, 3 and 6, dog on camera 5, van 62, lockdown began 23:08, note in the desk drawer
+#   C: dead camera 5, dog on camera 3, van 83, lockdown began 22:31, note taped under the console keyboard
+# Each layout also has its own picture for the frame store. The clues use {placeholders}.
+variants:
+  A:
+    values:
+      dead_count: "2"
+      dead_word: two
+      dog_cam: "2"
+      dog_word: two
+      van_no: "47"
+      van_word: forty seven
+      cam2_view: A big grey dog sits at the foot of the wall in the rain. It is looking straight up into the lens.
+      cam3_view: A steel hatch in a brick wall, steam seeping round its edges. Nothing moves.
+      cam4_view: NO SIGNAL. Grey snow, and a steady hiss.
+      cam5_view: A loading dock. Crates, a pallet truck, a roller shutter half raised. Nothing moves.
+      cam6_view: NO SIGNAL. Grey snow, and a steady hiss.
+      lock_time: "21:52"
+      cab_code: "2152"
+      frame_stamp: "02:14"
+      note_hint: The note is pinned to the noticeboard in the duty office, north of the console.
+      fetch_note: [examine board, s]
+  B:
+    flags: [noteInDrawer]
+    values:
+      dead_count: "3"
+      dead_word: three
+      dog_cam: "5"
+      dog_word: five
+      van_no: "62"
+      van_word: sixty two
+      cam2_view: NO SIGNAL. Grey snow, and a steady hiss.
+      cam3_view: NO SIGNAL. Grey snow, and a steady hiss.
+      cam4_view: A tiled stairwell. A trolley stands abandoned on the half-landing. Nothing moves.
+      cam5_view: A big grey dog stands in the loading dock between the crates, head low. It is looking straight up into the lens.
+      cam6_view: NO SIGNAL. Grey snow, and a steady hiss.
+      lock_time: "23:08"
+      cab_code: "2308"
+      frame_stamp: "03:40"
+      note_hint: The note is in the drawer of the desk in the duty office, north of the console.
+      fetch_note: [search desk, s]
+  C:
+    flags: [noteUnderKeys]
+    values:
+      dead_count: "1"
+      dead_word: one
+      dog_cam: "3"
+      dog_word: three
+      van_no: "83"
+      van_word: eighty three
+      cam2_view: A floodlit stretch of the outer wall. Rain slants through the light. Nothing moves.
+      cam3_view: A big grey dog sits on the wet cobbles before a steel hatch. It is looking straight up into the lens.
+      cam4_view: A tiled stairwell. A trolley stands abandoned on the half-landing. Nothing moves.
+      cam5_view: NO SIGNAL. Grey snow, and a steady hiss.
+      cam6_view: A stone arch and a cracked wooden door, dim and grainy. Nothing moves.
+      lock_time: "22:31"
+      cab_code: "2231"
+      frame_stamp: "01:05"
+      note_hint: The note is taped under the keyboard of the console.
+      fetch_note: [s, search keyboard]
+
+start:
+  room: lift
+
+intro:
+  - The goods lift groans upward in the dark, hauled by a rope that has no business holding you.
+  - Then it stops. Cold air. A low hum. A blue glow beyond the gate.
+
+items:
+  master_key:
+    name: a brass master key
+    aliases: [key, master key, brass key, master, brass]
+    desc: A heavy brass key, warm from your hand. One letter is stamped into the bow, M, and a cardboard tag says ALL LEVELS.
+
+words:
+  console: [console, computer, terminal, screen, machine, monitor, display]
+  lamp: [lamp, red, light]
+  keyboard: [keyboard, keys, shelf]
+  board: [board, noticeboard, notice, pins, rota, roster, pinboard]
+  desk: [desk, drawer, drawers]
+  mug: [mug, kettle, cup, tea]
+  dial: [dial, selector, switch, knob]
+  screens: [screens, screen, monitors, monitor, wall, cameras, camera, cam, big]
+  rackscreen: [screen, frame, store, picture, tiles, tile, puzzle, unit, rack, racks, equipment, green]
+  plate: [plate, plaque, label, brass]
+  cables: [cables, cable, bundles, wires, roots]
+  dome: [dome, camera, ceiling, red, light, lens]
+  pad: [cabinet, keypad, pad, display, doors, door, buttons]
+  hooks: [key, keys, hook, hooks, master, brass, tags, tag]
+  door: [door, stairs, stairwell, lock, keyhole]
+
+snippets:
+  # The camera views. Camera 1 is the same in every layout; 2 to 6 come from the layout.
+  cam_1:
+    - title: "CAM 1  GATE LANE"
+    - say: A prison van waits in the gate lane, engine off, rain beading on its roof.
+    - say: "A number is painted on its door: {van_no}. Nothing else moves."
+  cam_2:
+    - title: "CAM 2  OUTER WALL"
+    - say: "{cam2_view}"
+  cam_3:
+    - title: "CAM 3  LAUNDRY HATCH"
+    - say: "{cam3_view}"
+  cam_4:
+    - title: "CAM 4  INFIRMARY STAIRS"
+    - say: "{cam4_view}"
+  cam_5:
+    - title: "CAM 5  KITCHEN DOCK"
+    - say: "{cam5_view}"
+  cam_6:
+    - title: "CAM 6  OLD CHAPEL"
+    - say: "{cam6_view}"
+  cam_looped:
+    - title: "LOOP RUNNING"
+    - say: "Every picture is the same still frame now: an empty room, stamped {frame_stamp}."
+    - say: The timestamp does not tick. Nothing moves. Nothing will.
+
+  # The handover note: where it is depends on the layout.
+  note_read:
+    - say: "A sheet in tight, tired handwriting:"
+    - gap: true
+    - title:
+        - "   SHIFT HANDOVER - LOCKDOWN"
+        - "   1. LOAD A CLEAN FRAME AT THE FRAME STORE,"
+        - "      BEHIND THE MONITOR WALL. THEN CONFIRM"
+        - "      THE LIVE FEEDS AT THE CONSOLE. THAT"
+        - "      STARTS THE CAMERA LOOP."
+        - "   2. KEY CABINET: NEVER OPEN IT WHILE CAM 7"
+        - "      IS LIVE. THE CODE IS THE TIME THE"
+        - "      LOCKDOWN BEGAN, FOUR DIGITS. THE"
+        - "      CONSOLE WILL TELL YOU. AFTER THE LOOP."
+        - "   3. THE MASTER KEY IS THE BRASS ONE."
+        - "   DO NOT WRITE ANY OF THIS DOWN.   - N."
+    - gap: true
+    - dim: (Somebody wrote it down.)
+
+  # The lockdown console, once the loop is running.
+  console_report:
+    - sys: "LOCKDOWN CONSOLE"
+    - sys: "LOCKDOWN INITIATED .... {lock_time}"
+    - sys: "CELL BLOCKS ........... SEALED"
+    - sys: "GATEHOUSE ............. SEALED"
+    - sys: "CAMERA LOOP ........... RUNNING (FRAME {frame_stamp})"
+    - gap: true
+    - sys: "LEVEL  0   CONTROL"
+    - sys: "LEVEL -1   STORES"
+    - sys: "LEVEL -2   PUMPING STATION     [NOT ON ANY PLAN]"
+    - sys: "ACCESS, ALL LEVELS: MASTER KEY"
+    - gap: true
+    - say: You read the last lines twice. The plans of this prison stop at a floor above that one.
+  console_locked:
+    - sys: "LOCKDOWN CONSOLE"
+    - sys: "OPERATOR CHECK ...... NOT AVAILABLE"
+    - sys: "CAMERA LOOP ........ NO CLEAN FRAME IN STORE"
+    - sys: "FRAME STORE ........ REFERENCE FRAME CORRUPT"
+    - gap: true
+    - say: The frame store must be somewhere behind the wall of monitors, where all the cables go.
+
+  # The stairs
+  go_down:
+    - say: The master key turns without a sound. The door swings away from a stairwell.
+    - say: Iron steps wind down into the dark, past a landing marked LEVEL -1, and on, past where any plan stops.
+    - say: Behind you, the monitors show an empty room, over and over. Nobody is watching you leave.
+    - mode: won
+
+
+puzzles:
+  # The lockdown console. It only asks about what the six cameras show.
+  lockdown:
+    type: terminal-quiz
+    status: LOCKDOWN.EXE
+    prompt: "LOCKDOWN>"
+    start:
+      - sys: 'C:\> LOCKDOWN.EXE'
+      - sys: CLEAN FRAME LOADED. OPERATOR CHECK REQUIRED.
+      - sys: CONFIRM THE LIVE FEEDS. 3 QUESTIONS.
+      - dim: (Type QUIT to log off. The cameras will still be there.)
+      - gap: true
+    questions:
+      - q: Q1/3  HOW MANY CAMERAS ARE SHOWING NO SIGNAL?
+        a: ["{dead_count}", "{dead_word}"]
+      - q: Q2/3  WHICH CAMERA SHOWS THE DOG?
+        a: ["{dog_cam}", "{dog_word}"]
+      - q: Q3/3  WHAT NUMBER IS PAINTED ON THE VAN?
+        a: ["{van_no}", "{van_word}"]
+    quit: [quit, exit, logoff, log off, bye, leave]
+    logoff: LOGGED OFF.
+    correct: "> CORRECT."
+    denied: "> FEED MISMATCH. TRY AGAIN.  (Type QUIT to log off.)"
+    done:
+      - set: loopOn
+      - gap: true
+      - sys: ALL FEEDS CONFIRMED. OPERATOR VERIFIED.
+      - sys: STARTING CAMERA LOOP...
+      - say: From the next room comes a rattle like a hundred relays turning over. Then silence.
+      - gap: true
+      - run: console_report
+
+  # The frame store: a clean picture of this room, broken into nine tiles.
+  slide:
+    type: slide
+    title: " FRAME STORE - CAM 07 "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - "╔═══════════════════╗"
+      - "║ REC ● CAM 07 {frame_stamp}║"
+      - "║ ┌───┐ ┌───┐ ┌───┐ ║"
+      - "║ │▒▒▒│ │░░░│ │▒▒▒│ ║"
+      - "║ └─┬─┘ └─┬─┘ └─┬─┘ ║"
+      - "╟═══╧═════╧═════╧═══╢"
+      - "║  ▄▄▄▄▄      ╔═╤═╗ ║"
+      - "║  █▀▀▀█      ║▒│▒║ ║"
+      - "║ ─┴───┴─     ║▒│▒║ ║"
+      - "║ ░░░░░░░░░░░░╚═╧═╝░║"
+      - "║ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒║"
+      - "╚═══════════════════╝"
+    done_text: FRAME LOADED.
+    step_back: frame store
+    if: "room:rack & !frameDone"
+    onSolved:
+      - set: frameDone
+      - gap: true
+      - say: The last tile slides home. The green screen steadies on a picture of this room, empty and still.
+      - say: A line of text blinks beneath it. CLEAN FRAME LOADED. AWAITING OPERATOR.
+
+rooms:
+  # ── The goods lift ──
+  lift:
+    area: GOODS LIFT
+    look:
+      - title: Goods lift
+      - say: The cage has stopped. The rope above you still sways.
+      - say: Someone has already folded the gate back, on a long, low room full of blue light.
+    rules:
+      - nouns: [buttons, button, panel, lever, rope, cage, lift, gate]
+        say: The buttons are dead. The lift made one trip tonight, and it used it all up.
+      - verbs: [go]
+        dir: [south, down]
+        say: Down is a black shaft. The cage is not going anywhere.
+    exits:
+      north: floor
+    blocked: Wire mesh and darkness.
+
+  # ── The control room floor (hub) ──
+  floor:
+    area: CONTROL ROOM
+    look:
+      - title: Control room
+      - say: A long, low room full of fans and hum. The only light is blue, and it comes from screens.
+      - say: A wall of monitors fills the north end. A console desk stands to the west, and a grey steel cabinet is bolted to the east wall.
+      - if: loopOn
+        say: The screens hold perfectly still now. It is worse than the flicker.
+      - say: The goods lift waits behind you, gate open.
+    rules:
+      - nouns: [fans, fan, hum, vents]
+        say: The hum is everywhere. It is the sound of a building holding its breath.
+      - nouns: [lift, gate, cage]
+        verbs: [go, open, use]
+        go: lift
+      - nouns: [screens, monitors, monitor, wall]
+        say: Better seen close up. The wall of monitors is north.
+      - nouns: [cabinet, keypad]
+        say: Grey steel, bolted to the east wall. Better seen close up.
+      - nouns: [console, desk]
+        say: The console desk is to the west.
+    exits:
+      north: monitors
+      west: console
+      east: cabinet
+      south: lift
+    blocked: Steel panels and cable trunking.
+
+  # ── The monitor wall ──
+  monitors:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, monitor wall
+      - say: Rows of small screens climb the wall to the ceiling, nearly all of them grey snow.
+      - say: A big screen hangs above a selector dial marked 1 to 6. At the east end, a gap in the wall opens on an aisle of equipment.
+      - if: loopOn
+        say: Every picture on the wall is the same.
+    rules:
+      # A camera number: CAMERA 3, EXAMINE CAMERA 3, USE 3, or just 3.
+      - nouns: ["1", one]
+        if: loopOn
+        run: cam_looped
+      - nouns: ["2", two]
+        if: loopOn
+        run: cam_looped
+      - nouns: ["3", three]
+        if: loopOn
+        run: cam_looped
+      - nouns: ["4", four]
+        if: loopOn
+        run: cam_looped
+      - nouns: ["5", five]
+        if: loopOn
+        run: cam_looped
+      - nouns: ["6", six]
+        if: loopOn
+        run: cam_looped
+      - nouns: ["1", one]
+        run: cam_1
+      - nouns: ["2", two]
+        run: cam_2
+      - nouns: ["3", three]
+        run: cam_3
+      - nouns: ["4", four]
+        run: cam_4
+      - nouns: ["5", five]
+        run: cam_5
+      - nouns: ["6", six]
+        run: cam_6
+      - nouns: ["0", "7", "8", "9", seven, eight, nine]
+        say: The dial stops at six. Anything numbered higher is not on this wall. The console must run those.
+      - nouns: [$dial, $screens]
+        if: loopOn
+        say: The dial still clicks round, but every position shows the same still frame.
+      - nouns: [$dial, $screens]
+        say:
+          - The dial clicks from 1 to 6, and the big screen follows it.
+          - "The card taped under it says: 1 GATE LANE, 2 OUTER WALL, 3 LAUNDRY HATCH, 4 INFIRMARY STAIRS, 5 KITCHEN DOCK, 6 OLD CHAPEL."
+          - (CAMERA 1, CAMERA 2 and so on switch the big screen.)
+      - verbs: [wait]
+        say: The big screen shows what it shows. Switch it, if you want to see something else.
+    exits:
+      south: floor
+      east: rack
+    blocked: Screens, and behind them, more screens.
+
+  # ── The frame store (slide puzzle) ──
+  rack:
+    area: CONTROL ROOM
+    onEnter:
+      - set: seenRack
+    look:
+      - title: Control room, frame store
+      - say: A narrow aisle between racks of humming equipment. Cable bundles hang from the ceiling like roots.
+      - if: "!frameDone"
+        say: One unit at head height has a small green screen and a brass plate. The screen is a mess.
+      - if: frameDone
+        say: One unit at head height has a small green screen, steady, and a brass plate.
+    rules:
+      - nouns: [$plate]
+        say:
+          - "Engraved on the plate: FRAME STORE. A CLEAN FRAME OF EACH ROOM IS HELD HERE FOR THE LOOP."
+          - "Underneath, scratched in later: ASK ME HOW MANY TIMES THE POWER HAS GONE."
+      - nouns: [$cables]
+        say: Labels on the cable bundles, in several handwritings. CAM 1 to CAM 9. Whoever wired this did not trust the plans.
+      - nouns: [$rackscreen]
+        if: frameDone
+        say: The green screen holds the clean frame, an empty room. CLEAN FRAME LOADED. AWAITING OPERATOR.
+      - nouns: [$rackscreen]
+        do:
+          - say: The green screen shows a picture of this very room, empty, broken into nine tiles and shuffled. One square is missing.
+          - say: "REFERENCE FRAME CORRUPT. REASSEMBLE."
+          - puzzle: slide
+    exits:
+      west: monitors
+    blocked: Racks, cable and a brick wall.
+
+  # ── The lockdown console ──
+  console:
+    area: CONTROL ROOM
+    onEnter:
+      - set: seenConsole
+    look:
+      - title: Control room, lockdown console
+      - say: A heavy desk with a green screen, a keyboard worn smooth, and a red lamp marked LOCKDOWN.
+      - say: To the north is a glass-fronted office. The main room is east.
+    rules:
+      # Layout C: the handover note is taped under the keyboard.
+      - nouns: [$keyboard]
+        verbs: [search, take, open]
+        if: noteUnderKeys
+        run: note_read
+      - nouns: [$keyboard]
+        verbs: [examine]
+        if: noteUnderKeys
+        say: The letters have worn off the keys. A corner of paper sticks out from underneath.
+      - nouns: [$keyboard]
+        say: The letters have worn off the keys. Crumbs, a paperclip. Nothing useful.
+      - nouns: [$lamp]
+        say: A red lamp marked LOCKDOWN. It is lit. It has been lit for hours.
+      - nouns: [$console]
+        verbs: [use, open, go, enter]
+        if: loopOn
+        run: console_report
+      - nouns: [$console]
+        verbs: [use, open, go, enter]
+        if: "!frameDone"
+        run: console_locked
+      - nouns: [$console]
+        verbs: [use, open, go, enter]
+        puzzle: lockdown
+      - nouns: [$console]
+        if: loopOn
+        say: The screen shows the status report. USE the console to read it again.
+      - nouns: [$console]
+        if: frameDone
+        say: "The screen reads: LOCKDOWN CONSOLE. CLEAN FRAME IN STORE. OPERATOR CHECK REQUIRED. (USE the console to log on.)"
+      - nouns: [$console]
+        say: "The screen reads: LOCKDOWN CONSOLE. NO CLEAN FRAME IN STORE. OPERATOR CHECK UNAVAILABLE."
+      - verbs: [enter]
+        say: The console does not want typing yet. You have to log on to it first.
+    exits:
+      east: floor
+      north: office
+    blocked: The desk and the wall.
+
+  # ── The duty office ──
+  office:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, duty office
+      - say: A glass-fronted cubicle with a desk, a kettle and a noticeboard.
+      - say: A mug on the desk is still faintly warm.
+    rules:
+      - nouns: [$mug]
+        say: The tea in the mug is still warm. Whoever was drinking it did not finish.
+      # Layout A: the note is pinned to the board. In B and C it is elsewhere.
+      - nouns: [$board]
+        do:
+          - say: A rota for the night shift. Four names. Three have been crossed out in the same pen.
+          - if: "!noteInDrawer & !noteUnderKeys"
+            say: A handwritten sheet is pinned over the rota.
+          - if: "!noteInDrawer & !noteUnderKeys"
+            run: note_read
+      # Layout B: the note is in the desk drawer.
+      - nouns: [$desk]
+        verbs: [search, open, examine, take]
+        if: noteInDrawer
+        run: note_read
+      - nouns: [$desk]
+        say: Pens, a stapler, a tin of mints. Nothing about keys or cameras.
+    exits:
+      south: console
+    blocked: Glass. Your reflection looks tired.
+
+  # ── The key cabinet ──
+  cabinet:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, key cabinet
+      - if: "!cabOpen"
+        say: A tall grey steel cabinet with double doors and a four-digit keypad.
+      - if: cabOpen
+        say: The cabinet doors stand open on rows of labelled hooks.
+      - if: "!loopOn"
+        say: A black dome in the ceiling above it holds a small red light, and the light is aimed at you.
+      - if: loopOn
+        say: A black dome in the ceiling above it holds a red light, steady, aimed at an empty room.
+      - say: A steel door marked STAIRS is to the south.
+    rules:
+      - nouns: [$dome]
+        if: "!loopOn"
+        say: A camera dome. Its red light follows you when you move. Its housing says CAM 7.
+      - nouns: [$dome]
+        say: A camera dome, still glowing. It is not looking at you. It is looking at a picture of nobody.
+      # The keypad.
+      - verbs: [enter]
+        if: cabOpen
+        say: The cabinet is already open.
+      - verbs: [enter]
+        if: "!loopOn"
+        alert: " DISPLAY: CAM 7 LIVE. KEYPAD LOCKED. "
+      - verbs: [enter]
+        code: "{cab_code}"
+        do:
+          - set: cabOpen
+          - say: You punch in {digits|1}. A relay thumps behind the steel.
+          - say: The cabinet doors swing open on rows of hooks, each with a numbered tag. Near the top, one hook holds a brass key.
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - WRONG "
+      - verbs: [enter]
+        say: The display waits for four digits.
+      - nouns: [$hooks]
+        verbs: [take, search, open]
+        if: "cabOpen & has:master_key"
+        say: The hook is empty now. The others are just cell keys.
+      - nouns: [$hooks]
+        verbs: [take, search, open]
+        if: cabOpen
+        do:
+          - give: master_key
+          - say: You lift the brass key off its hook. One letter is stamped in the bow, M. (Taken.)
+      - nouns: [$hooks]
+        if: cabOpen
+        say: Rows of hooks, rows of tags, cell numbers and wing letters. One brass key hangs near the top.
+      - nouns: [$pad]
+        verbs: [open, use, take]
+        if: cabOpen
+        say: The cabinet is already open.
+      - nouns: [$pad]
+        verbs: [open, use, take]
+        if: "!loopOn"
+        say: The keypad display reads CAM 7 LIVE. The cabinet will not open while the dome is watching.
+      - nouns: [$pad]
+        verbs: [open, use, take]
+        say: Locked. The keypad wants four digits. ENTER, then the digits.
+      - nouns: [$pad]
+        if: cabOpen
+        say: The cabinet stands open.
+      - nouns: [$pad]
+        say: A grey steel cabinet, a keypad and a small display. The display reads CAM 7.
+    exits:
+      west: floor
+      south: stairs_door
+    blocked: Steel panels.
+
+  # ── The service stairs ──
+  stairs_door:
+    area: CONTROL ROOM
+    look:
+      - title: Control room, service stairs
+      - say: "A bare landing and a heavy steel door, stencilled STAIRS. A plate beside it reads LEVEL -1: STORES."
+      - if: loopOn
+        say: Under the plate is a rectangle of cleaner paint, where another plate once hung.
+    rules:
+      - nouns: [plate, sign, paint, rectangle]
+        if: loopOn
+        say: "LEVEL -1: STORES. Below it, a clean rectangle the size of a second plate. You can guess what it said."
+      - nouns: [plate, sign, paint, rectangle]
+        say: "LEVEL -1: STORES."
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        if: "!has:master_key"
+        say: Locked. The keyhole is brass-lined, the kind that wants a master key.
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        run: go_down
+      - verbs: [go]
+        dir: [down]
+        if: "!has:master_key"
+        say: Locked. The keyhole is brass-lined, the kind that wants a master key.
+      - verbs: [go]
+        dir: [down]
+        run: go_down
+      - nouns: [$door]
+        say: Heavy steel, with a brass-lined keyhole.
+    exits:
+      north: cabinet
+    blocked: Bare concrete.
+
+hints:
+  - id: stairs
+    if: has:master_key
+    lines:
+      - You have the brass master key. The way down is the steel door marked STAIRS.
+      - It is south of the key cabinet. Go EAST from the main room, then SOUTH.
+      - "Type: OPEN DOOR"
+  - id: take-key
+    if: cabOpen
+    lines:
+      - The cabinet is open. One brass key hangs near the top.
+      - "Type: TAKE KEY"
+  - id: cabinet
+    if: loopOn
+    lines:
+      - The cameras are looping. The key cabinet is on the east wall of the main room, and its keypad wants four digits.
+      - The code is the time the lockdown began, which the console told you. The handover note says the same. {note_hint}
+      - "Type: ENTER {cab_code}"
+  - id: quiz
+    if: "frameDone & !loopOn"
+    lines:
+      - The frame is loaded. The console will start the loop once it believes you are an operator, and it asks about the live feeds.
+      - "Look at all six cameras on the monitor wall: CAMERA 1 to CAMERA 6. Count the ones with no signal, find the one with the dog, read the number on the van. You can QUIT the console and go back to look."
+      - "Answers: {dead_count}, {dog_cam}, {van_no}. Go to the console and type: USE CONSOLE"
+  - id: frame
+    if: "seenRack & !frameDone"
+    lines:
+      - The frame store is a sliding picture of the room. EXAMINE SCREEN to work on it.
+      - Slide tiles into the gap. Get the top row right first, then the middle.
+      - From the rack, go back WEST, then SOUTH, then WEST to the console. Once the picture is whole, USE CONSOLE.
+  - id: frame-find
+    if: "seenConsole & !frameDone"
+    lines:
+      - The console says the frame store is empty. The cables lead somewhere behind the monitors.
+      - Go back EAST to the main room, NORTH to the monitor wall, then EAST through the gap to the equipment racks.
+      - "At the rack, type: EXAMINE SCREEN"
+  - id: explore
+    lines:
+      - "This is the control room floor. Walk around: the monitor wall is NORTH, the console WEST, a key cabinet EAST."
+      - On the monitor wall you can switch cameras. Try CAMERA 1. There is more behind the wall, through the gap to the east.
+
+win:
+  lines:
+    - The door swings shut behind you, and the cameras go on watching an empty room.
+    - There is a floor below the floor the plans admit to. You are on your way to it.
+  area: THE STAIRS
+
+solution:
+  - n
+  - w
+  - use console
+  - e
+  - n
+  - e
+  - examine screen
+  - solve: slide
+  - w
+  - camera 1
+  - camera 2
+  - camera 3
+  - camera 4
+  - camera 5
+  - camera 6
+  - s
+  - w
+  - n
+  - "{fetch_note}"
+  - use console
+  - solve: lockdown
+  - e
+  - e
+  - enter 1234
+  - enter {cab_code}
+  - take key
+  - s
+  - open door
