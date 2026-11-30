@@ -264,7 +264,7 @@ describe('POST /v1/purchases/verify (Stripe)', () => {
     expect(r.json).toMatchObject({ ok: true, attached: true });
     await verify(w, { productId: 'hints_50', transaction: 'cs_test_second00001' }, token);
     const ent = await w.get('/v1/entitlements', { token });
-    expect(ent.json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 50, revoked: [] });
+    expect(ent.json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 50, revoked: [], undelivered: [] });
     // The same receipt on another device without a login still gets the disk (it is theirs), and tokens only once.
     expect((await verify(w, { productId: 'disk02' })).json.grants.owned).toEqual(['disk02']);
   });
@@ -627,7 +627,7 @@ describe('refunds and lost replies (Stripe)', () => {
       const { token, accountId } = await w.signup('ALICE');
       await webhook(w, 'charge.dispute.created', { id: 'dp_1', payment_intent: intent });
       await webhook(w, 'checkout.session.async_payment_succeeded', paid('hints_50', accountId));
-      expect(await owned(w, token)).toMatchObject({ tokens: 0 });
+      expect(await owned(w, token)).toMatchObject({ tokens: 0, undelivered: [] }); // nothing to collect for a refunded pack
       expect(await rows(w)).toEqual([{ status: 'revoked', tokens: 50 }]);
     });
 

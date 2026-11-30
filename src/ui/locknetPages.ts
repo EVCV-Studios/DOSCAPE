@@ -133,10 +133,13 @@ function enter(app: App, handle: string, password: string, create: boolean): voi
     setSession({ token: l.token, handle: l.handle, accountId: l.accountId, expiresAt: l.expiresAt, rev: 0 });
     const lines = [create ? `Welcome to ${B.net}, ${l.handle}.` : `Logged in as ${l.handle}.`];
     try { // what this account has bought comes back with the login
-      const { added, removed } = applyEntitlements(app.profile, await locknet.getEntitlements());
+      const ent = await locknet.getEntitlements();
+      const { added, removed } = applyEntitlements(app.profile, ent);
       if (added.length || removed.length) { app.saveProfile(); app.applySettings(); }
       if (added.length) lines.push('', `Purchases restored: ${added.join(', ')}.`);
       if (removed.length) lines.push('', `Refunded, so removed: ${removed.join(', ')}.`);
+      const got = await app.collectTokens(ent);
+      if (got.tokens) lines.push('', `${got.tokens} hint tokens you paid for have arrived.`);
     } catch { /* the login worked; Sync purchases can try again */ }
     lines.push('', 'Use Upload save / Download save to move your game.');
     return message(app, create ? 'ACCOUNT CREATED' : 'LOGGED IN', lines);
@@ -172,9 +175,16 @@ function deletePage(app: App): Page {
 function syncPurchases(app: App): void {
   online(app, 'SYNC PURCHASES', async () => {
     if (!locknet) throw new LocknetError(0, 'offline');
-    const { added, removed } = applyEntitlements(app.profile, await locknet.getEntitlements());
+    const ent = await locknet.getEntitlements();
+    const { added, removed } = applyEntitlements(app.profile, ent);
     if (added.length || removed.length) { app.saveProfile(); app.applySettings(); }
-    const lines = [...(added.length ? ['Restored: ' + added.join(', ') + '.'] : []), ...(removed.length ? ['Refunded, so removed: ' + removed.join(', ') + '.'] : [])];
+    const got = await app.collectTokens(ent); // hint packs paid for and never received (saved by the time it resolves)
+    const lines = [
+      ...(added.length ? ['Restored: ' + added.join(', ') + '.'] : []),
+      ...(removed.length ? ['Refunded, so removed: ' + removed.join(', ') + '.'] : []),
+      ...(got.tokens ? [`${got.tokens} hint tokens you paid for have arrived (${got.packs} pack${got.packs === 1 ? '' : 's'}).`] : []),
+      ...(got.later ? ['Some hint tokens could not be collected yet. Try again in a moment.'] : []),
+    ];
     return message(app, 'PURCHASES', lines.length ? lines : ['Nothing new: this machine already has everything the account bought.']);
   });
 }

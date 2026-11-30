@@ -108,7 +108,7 @@ describe('Apple: verifying a signed transaction', () => {
     const { token, accountId } = await w.signup('ALICE');
     const r = await verify(w, await jws(tx()), 'disk02', token, { accountId });
     expect(r.json.attached).toBe(true);
-    expect((await w.get('/v1/entitlements', { token })).json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 0, revoked: [] });
+    expect((await w.get('/v1/entitlements', { token })).json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 0, revoked: [], undelivered: [] });
   });
 });
 

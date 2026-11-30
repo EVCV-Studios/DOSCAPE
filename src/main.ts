@@ -20,14 +20,15 @@ import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
 import { finishTurn } from './session';
 import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
-import { PREVIEW_GRANTS, loadPrices, recoverPurchases, type Ledger, type Receipt } from './billing';
+import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, type Ledger, type Receipt } from './billing';
 import { selectBilling } from './billing/index';
 import { CHANNEL } from './billing/channel';
 import { StripeBilling } from './billing/stripe';
 import { applyGrants, effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
 import { locknet } from './locknet';
-import type { Challenge } from './locknet/api';
+import type { Challenge, Entitlements } from './locknet/api';
+import { collectUndelivered, NOTHING, type Collected } from './locknet/collect';
 import { clearSession, loadSession, loggedIn, session as locknetSession } from './locknet/session';
 import { setSessionProvider } from './billing/verify';
 import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
@@ -645,11 +646,24 @@ async function submit(text: string) {
 }
 
 // ── The app object the menu pages talk to ───────────────────────────────
-/** Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back. */
+/**
+ * Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back.
+ * Beside them, the claim ids of hint packs being delivered (made at random and kept BEFORE the server is asked: see Ledger in src/billing.ts).
+ */
 const LEDGER_KEY = 'doscape.ledger.v1';
+const CLAIMS_KEY = 'doscape.ledger.claims.v1';
 const ledger: Ledger = {
   async load() { try { const r = JSON.parse((await getItem(LEDGER_KEY)) ?? '[]'); return Array.isArray(r) ? (r as Receipt[]) : []; } catch { return []; } },
   save(r) { setItem(LEDGER_KEY, JSON.stringify(r)); },
+  ...claimStore(
+    async () => {
+      try {
+        const c: unknown = JSON.parse((await getItem(CLAIMS_KEY)) ?? '{}');
+        return c && typeof c === 'object' && !Array.isArray(c) ? (c as Record<string, string>) : {};
+      } catch { return {}; }
+    },
+    (c) => setItem(CLAIMS_KEY, JSON.stringify(c)),
+  ),
 };
 
 /** Real billing by channel (App Store, Google Play, Stripe, or none); the free preview in dev builds. */
@@ -685,8 +699,17 @@ async function startBilling() {
   }
 }
 
+/** Collect the hint packs the logged-in LOCKNET account paid for and never received (src/locknet/collect.ts). Nothing happens when nobody is logged in. */
+async function collectTokens(ent?: Entitlements): Promise<Collected> {
+  const s = locknetSession();
+  if (!locknet || !s || !loggedIn()) return NOTHING;
+  const e = ent ?? await locknet.getEntitlements();
+  return collectUndelivered({ accountId: s.accountId, api: locknet, ledger, undelivered: e.undelivered, profile: () => profile, save: saveProfile });
+}
+
 const app: App = {
   billing,
+  collectTokens,
   menu,
   get profile() { return profile; },
   run: () => run,

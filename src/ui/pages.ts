@@ -15,7 +15,8 @@ import { storePage, badgeLines } from './storePages';
 import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
 import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
 import type { Billing } from '../billing';
-import type { Challenge } from '../locknet/api';
+import type { Challenge, Entitlements } from '../locknet/api';
+import type { Collected } from '../locknet/collect';
 import { locknetEnabled } from '../locknet';
 import { loggedIn, session } from '../locknet/session';
 import { locknetPage, openWeekly } from './locknetPages';
@@ -25,6 +26,11 @@ export interface App {
   menu: Menu;
   profile: Profile;
   billing: Billing;
+  /**
+   * Collect the hint packs the logged-in LOCKNET account paid for and never received, and add their tokens to the profile
+   * (already saved when it resolves). Does nothing when nobody is logged in. Pass the entitlements if they were just fetched.
+   */
+  collectTokens(ent?: Entitlements): Promise<Collected>;
   run(): State | null;
   device: boolean;
   continueGame(): void;

@@ -107,7 +107,7 @@ describe('cloud save', () => {
     expect(row!.profile).not.toMatch(/disk02|boxset|supporter|yearly|999999/);
     // And the account owns nothing: entitlements come only from purchases.
     const ent = await w.get('/v1/entitlements', { token });
-    expect(ent.json).toEqual({ ok: true, owned: [], member: null, tokens: 0, revoked: [] });
+    expect(ent.json).toEqual({ ok: true, owned: [], member: null, tokens: 0, revoked: [], undelivered: [] });
   });
 
   it('sanitizeProfile clamps free tokens, keeps the rest, and refuses a non-profile', () => {

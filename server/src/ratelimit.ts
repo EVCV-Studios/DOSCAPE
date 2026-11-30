@@ -38,5 +38,6 @@ export const LIMITS = {
   save: { name: 'save', max: 60, windowMs: 3_600_000 },
   score: { name: 'score', max: 30, windowMs: 3_600_000 },
   verify: { name: 'verify', max: 60, windowMs: 3_600_000 },
+  claim: { name: 'claim', max: 60, windowMs: 3_600_000 },
   checkout: { name: 'checkout', max: 30, windowMs: 3_600_000 },
 } satisfies Record<string, Limit>;

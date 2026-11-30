@@ -6,12 +6,20 @@ import { HttpError, ok, readJson } from './http';
 import { productById } from './catalog';
 import { rateLimit, LIMITS } from './ratelimit';
 import { requireSession, sessionOf } from './auth';
-import { entitlementsFor, PLATFORMS, recordPurchase } from './ledger';
+import { claimPurchase, entitlementsFor, PLATFORMS, recordPurchase } from './ledger';
 import { verifyAppleTransaction } from './apple';
 import { verifyGooglePurchase } from './google';
 import { verifyStripeSession } from './stripe';
 
-/** GET /v1/entitlements: { owned, member, tokens, revoked } for the logged-in account. `revoked` lists what was refunded, so a device can take it back. */
+/** A claim id: made up by the game (random, 32 hex characters), 8 to 64 of these characters. */
+const CLAIM_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * GET /v1/entitlements: { owned, member, tokens, revoked, undelivered } for the logged-in account.
+ * `revoked` lists what was refunded, so a device can take it back. `undelivered` lists the hint packs it paid for
+ * that nobody has collected: [{ purchaseId, tokens }], to be collected with POST /v1/purchases/claim.
+ * `tokens` is the total ever bought, for information only: a device must never add it to its own wallet.
+ */
 export async function getEntitlements(ctx: Ctx): Promise<Response> {
   const s = await requireSession(ctx);
   return ok({ ...(await entitlementsFor(ctx, s.accountId)) });
@@ -25,8 +33,11 @@ export async function getEntitlements(ctx: Ctx): Promise<Response> {
  * A purchase is verified whether or not anyone is logged in (the game keeps it on the device).
  * It is attached to an account only for a caller who is logged in (Authorization: Bearer ...)
  * as that account; `accountId` in the body is checked against the login, never trusted by itself.
- * `claimId` (optional, made up by the game) makes the hand-over of a consumable's tokens repeatable: if the reply
- * is lost, asking again with the same claimId returns the same tokens. Without it, only the first call gets them.
+ * `claimId` (optional; the game makes it up at random, keeps it on the device and reuses it on a retry) is what a
+ * consumable's tokens are delivered to, exactly once: the first claimId the server sees for the purchase gets
+ * the tokens, the same claimId asking again (a lost reply) gets them again, anyone else gets `tokens: 0` and a
+ * `delivery` flag that says why (see ledger.ts, Delivery). Without a claimId only the first call gets the tokens.
+ * -> { ok, grants, transactionId, replay, attached, delivery }
  */
 export async function verifyPurchase(ctx: Ctx): Promise<Response> {
   await rateLimit(ctx, LIMITS.verify, ctx.ip);
@@ -36,7 +47,7 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
   if (!productById(productId)) throw new HttpError(400, 'unknown_product');
   if (typeof transaction !== 'string' || transaction.length < 1 || transaction.length > 16_000) throw new HttpError(400, 'bad_transaction');
   if (accountId !== undefined && accountId !== null && typeof accountId !== 'string') throw new HttpError(400, 'bad_account');
-  if (claimId !== undefined && claimId !== null && (typeof claimId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(claimId))) throw new HttpError(400, 'bad_claim');
+  if (claimId !== undefined && claimId !== null && (typeof claimId !== 'string' || !CLAIM_RE.test(claimId))) throw new HttpError(400, 'bad_claim');
 
   const session = await sessionOf(ctx);
   if (typeof accountId === 'string' && session && session.accountId !== accountId) throw new HttpError(403, 'account_mismatch');
@@ -49,5 +60,22 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
 
   const res = await recordPurchase(ctx, verified, session?.accountId ?? null, { deliver: true, authoritative: platform !== 'apple', claim: typeof claimId === 'string' ? claimId : undefined });
   await verified.settle?.(); // only now that the purchase is safely recorded (Google: acknowledge it)
-  return ok({ grants: res.grants, transactionId: res.transactionId, replay: res.replay, attached: res.attached });
+  return ok({ grants: res.grants, transactionId: res.transactionId, replay: res.replay, attached: res.attached, delivery: res.delivery });
+}
+
+/**
+ * POST /v1/purchases/claim { purchaseId, claimId }  (logged in)
+ * -> { ok: true, purchaseId, productId, grants: { owned: [], member: null, tokens }, delivery }
+ * Collect a hint pack the account bought and never received (an entry of `undelivered` in GET /v1/entitlements).
+ * The same rule as /verify: the first claimId binds the purchase and gets the tokens, the same claimId again repeats them,
+ * any other gets 0 with `delivery: 'already_delivered'`. 404 `unknown_purchase` for one that is not this account's.
+ */
+export async function claimTokens(ctx: Ctx): Promise<Response> {
+  const s = await requireSession(ctx);
+  await rateLimit(ctx, LIMITS.claim, s.accountId);
+  const { purchaseId, claimId } = await readJson(ctx.req, 4096);
+  if (!Number.isSafeInteger(purchaseId) || (purchaseId as number) < 1) throw new HttpError(400, 'bad_purchase');
+  if (typeof claimId !== 'string' || !CLAIM_RE.test(claimId)) throw new HttpError(400, 'bad_claim');
+  const r = await claimPurchase(ctx, s.accountId, purchaseId as number, claimId);
+  return ok({ purchaseId, productId: r.productId, grants: { owned: [], member: null, tokens: r.tokens }, delivery: r.delivery });
 }

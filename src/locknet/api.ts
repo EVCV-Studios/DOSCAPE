@@ -29,13 +29,25 @@ export interface SaveUpload {
   daily?: unknown;
 }
 
+/** A hint pack the account paid for and no device has collected yet. */
+export interface Undelivered { purchaseId: number; tokens: number }
+
 export interface Entitlements {
   owned: string[];
   member: { plan: 'monthly' | 'yearly'; until: number } | null;
-  /** Total hint tokens bought with this account (the service does not see them being spent). */
+  /** Total hint tokens ever bought with this account, for information. NEVER added to a device: tokens already delivered may be spent. */
   tokens: number;
   /** Products this account bought and had refunded (and does not own through another purchase). */
   revoked: string[];
+  /** Hint packs bought and never delivered (a Stripe purchase whose buyer never came back, say): collect each with claimPurchase. Missing from an older service. */
+  undelivered?: Undelivered[];
+}
+
+/** The answer to claiming one undelivered pack: the tokens (0 when another claim has them) and why. */
+export interface ClaimResult {
+  purchaseId: number;
+  tokens: number;
+  delivery: 'delivered' | 'repeated' | 'already_delivered' | 'account_only' | 'none';
 }
 
 export interface Challenge { week: string; chapter: number; seed: number; startsAt: number; endsAt: number }
@@ -106,6 +118,11 @@ export interface LocknetClient {
   /** Throws ConflictError (with the server's copy) if another device saved since. */
   putSave(upload: SaveUpload): Promise<{ revision: number; updatedAt: number }>;
   getEntitlements(): Promise<Entitlements>;
+  /**
+   * Collect a hint pack the account bought and never received. The first `claimId` the service sees for a purchase gets the tokens,
+   * the same one again repeats them (a lost reply), any other gets 0. Make the claimId at random and keep it before calling.
+   */
+  claimPurchase(purchaseId: number, claimId: string): Promise<ClaimResult>;
   getChallenge(): Promise<Challenge>;
   postScore(score: ScoreUpload): Promise<ScoreResult>;
   getLeaderboard(week?: string): Promise<Leaderboard>;
@@ -116,6 +133,21 @@ export interface LocknetClient {
  * sends every password in capitals: a password is the same on every device, as in the old BBS days.
  */
 export const wirePassword = (password: string): string => password.toUpperCase();
+
+const DELIVERIES: readonly string[] = ['delivered', 'repeated', 'already_delivered', 'account_only', 'none'];
+
+/** The service's list of undelivered packs, keeping only well-formed entries. */
+export function cleanUndelivered(list: unknown): Undelivered[] {
+  if (!Array.isArray(list)) return [];
+  const out: Undelivered[] = [];
+  for (const u of list) {
+    const x = u as Partial<Undelivered> | null;
+    if (x && Number.isSafeInteger(x.purchaseId) && (x.purchaseId as number) > 0 && typeof x.tokens === 'number' && Number.isFinite(x.tokens) && x.tokens > 0) {
+      out.push({ purchaseId: x.purchaseId as number, tokens: Math.floor(x.tokens) });
+    }
+  }
+  return out;
+}
 
 export function createClient(opts: ClientOptions): LocknetClient {
   const base = opts.base.replace(/\/+$/, '');
@@ -155,7 +187,16 @@ export function createClient(opts: ClientOptions): LocknetClient {
     whoAmI: () => call('GET', '/v1/accounts/me'),
     getSave: async () => (await call<{ save: CloudSave | null }>('GET', '/v1/save')).save,
     putSave: (upload) => call('PUT', '/v1/save', upload),
-    getEntitlements: () => call<Entitlements>('GET', '/v1/entitlements'),
+    getEntitlements: async () => {
+      const e = await call<Entitlements>('GET', '/v1/entitlements');
+      return { ...e, undelivered: cleanUndelivered(e.undelivered) };
+    },
+    claimPurchase: async (purchaseId, claimId) => {
+      const r = await call<{ purchaseId?: unknown; grants?: { tokens?: unknown }; delivery?: unknown }>('POST', '/v1/purchases/claim', { purchaseId, claimId });
+      const t = r.grants?.tokens;
+      const delivery = typeof r.delivery === 'string' && DELIVERIES.includes(r.delivery) ? (r.delivery as ClaimResult['delivery']) : 'none';
+      return { purchaseId, tokens: typeof t === 'number' && Number.isFinite(t) && t > 0 ? Math.floor(t) : 0, delivery };
+    },
     getChallenge: () => call<Challenge>('GET', '/v1/challenge/current', undefined, false),
     postScore: (score) => call<ScoreResult>('POST', '/v1/challenge/score', score),
     getLeaderboard: (week) => call<Leaderboard>('GET', `/v1/challenge/leaderboard${week ? `?week=${encodeURIComponent(week)}` : ''}`, undefined, false),

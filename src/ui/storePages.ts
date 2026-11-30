@@ -73,7 +73,7 @@ export function storePage(app: App): Page {
       { label: 'Supporter pack', value: () => priceOf(app, SUPPORTER), info: () => SUPPORTER.contents + '.', act: () => app.menu.open(productPage(app, SUPPORTER)) },
       {
         label: 'Restore purchases',
-        info: () => 'Already bought something on another phone? Get it back here. Hint tokens cannot be restored.',
+        info: () => 'Already bought something on another phone? Get it back here. Hint tokens you already received cannot be restored.',
         act: () => { void restore(app); },
       },
       back(app),
@@ -91,11 +91,16 @@ async function restore(app: App) {
     return;
   }
   if (added.length) { app.saveProfile(); app.applySettings(); }
+  // Hint packs the account paid for and never received are delivered once; tokens already delivered are never restored.
+  let got = { tokens: 0, packs: 0, later: false };
+  try { got = await app.collectTokens(); } catch { /* the restore itself worked; the account's page can try again */ }
   const names = added.map((id) => productById(id)?.title ?? id);
   app.menu.open(message(app, 'RESTORE PURCHASES', [
     'Checking with the store...', '',
     added.length ? `Restored ${added.length} item${added.length === 1 ? '' : 's'}:` : 'Everything you have bought is already here.',
     ...names.map((t) => `  ${t}`),
+    ...(got.tokens ? ['', `${got.tokens} hint tokens you paid for have arrived.`] : []),
+    ...(got.later ? ['', 'Some hint tokens could not be collected yet. Try again in a moment.'] : []),
     '',
     app.billing.kind === 'preview' ? 'PREVIEW: on a phone this asks the App Store or Google Play for everything bought on your account.'
     : app.billing.kind === 'native' ? 'Checked with the App Store or Google Play, and with LOCKNET.'

@@ -1,11 +1,20 @@
 // The client half of the LOCKNET purchase-verification contract. The server is
 // built separately (server/); this file only talks to it. Base URL: VITE_LOCKNET_URL.
 //
-//   POST /v1/purchases/verify  { platform, productId, transaction, accountId? }
-//        -> 200 { ok: true, grants: { owned, member, tokens }, transactionId }
+//   POST /v1/purchases/verify  { platform, productId, transaction, accountId?, claimId? }
+//        -> 200 { ok: true, grants: { owned, member, tokens }, transactionId, attached, delivery }
 //        -> 4xx { ok: false, error }
 //   POST /v1/stripe/checkout   { productId, accountId?, returnUrl } -> { url }
-//   GET  /v1/entitlements?accountId=...   (Authorization: Bearer <session token>) -> { grants }
+//   GET  /v1/entitlements      (Authorization: Bearer <session token>) -> { owned, member, tokens, revoked, undelivered }
+//   POST /v1/purchases/claim   { purchaseId, claimId }  (src/locknet/api.ts) -> { grants: { tokens }, delivery }
+//
+// Hint packs are delivered to exactly ONE claim. For a hint pack the game makes a random `claimId`, keeps it
+// on the device BEFORE asking (Ledger.claimFor, src/billing.ts) and sends the same one on every retry. The first
+// claimId the server sees for a purchase gets the tokens, the same claimId again gets them again (a lost reply),
+// any other gets tokens: 0 and `delivery: 'already_delivered'`. A claimId is never made from the receipt:
+// anyone holding the receipt could make the same one. `delivery` is one of 'delivered', 'repeated',
+// 'already_delivered', 'account_only' (the purchase belongs to an account you are not logged in as) or 'none'.
+// What an account paid for and never received comes back as `undelivered` and is collected with /claim.
 //
 // A secret key never lives here: Stripe keys, Apple and Google credentials are the server's.
 
@@ -26,7 +35,17 @@ export class VerifyUnreachable extends Error {
   constructor(message: string) { super(message); this.name = 'VerifyUnreachable'; }
 }
 
-export interface Verified { grants: Grants; transactionId: string }
+/** What the server did with a hint pack's tokens (see the contract at the top of this file). */
+export type Delivery = 'none' | 'delivered' | 'repeated' | 'already_delivered' | 'account_only';
+const DELIVERIES: readonly string[] = ['none', 'delivered', 'repeated', 'already_delivered', 'account_only'];
+
+export interface Verified {
+  grants: Grants;
+  transactionId: string;
+  /** The server attached the purchase to the signed-in account (it is in the account's record now). */
+  attached: boolean;
+  delivery: Delivery;
+}
 
 export interface VerifierOptions {
   /** VITE_LOCKNET_URL. Unset means no server: `configured` is false and every call is unreachable. */
@@ -39,16 +58,6 @@ export interface VerifierOptions {
 let sessionProvider: () => Session | null = () => null;
 /** Called once by the account code when LOCKNET sign-in exists. */
 export const setSessionProvider = (fn: () => Session | null) => { sessionProvider = fn; };
-
-/**
- * A claim id made from the transaction itself, so asking again after a lost reply is the same claim
- * (the server then hands a hint pack's tokens over again instead of refusing them). 32 hex characters.
- */
-export async function claimIdFor(platform: Platform, transaction: string): Promise<string> {
-  const data = new TextEncoder().encode(`${platform}:${transaction}`);
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-  return [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 /** Headers for a JSON call, with the LOCKNET login when there is one (the server attaches the purchase to it). */
 const jsonHeaders = (s: Session | null): Record<string, string> =>
@@ -112,21 +121,24 @@ export class Verifier {
     throw new VerifyRejected(typeof body?.error === 'string' && body.error ? body.error : `refused (${status})`);
   }
 
-  /** Ask the server to check one transaction with Apple, Google or Stripe and say what it is worth. */
-  async verifyPurchase(a: { platform: Platform; productId: string; transaction: string }): Promise<Verified> {
+  /**
+   * Ask the server to check one transaction with Apple, Google or Stripe and say what it is worth.
+   * For a hint pack pass the `claimId` from Ledger.claimFor, made and kept before this call: it is what the tokens are delivered to.
+   */
+  async verifyPurchase(a: { platform: Platform; productId: string; transaction: string; claimId?: string }): Promise<Verified> {
     const s = this.session;
     const accountId = s?.accountId;
-    const claimId = await claimIdFor(a.platform, a.transaction);
     const { status, body } = await this.call('/v1/purchases/verify', {
       method: 'POST',
       headers: jsonHeaders(s),
-      body: JSON.stringify({ platform: a.platform, productId: a.productId, transaction: a.transaction, claimId, ...(accountId ? { accountId } : {}) }),
+      body: JSON.stringify({ platform: a.platform, productId: a.productId, transaction: a.transaction, ...(a.claimId ? { claimId: a.claimId } : {}), ...(accountId ? { accountId } : {}) }),
     });
     if (status >= 400 && status < 500) Verifier.rejected(status, body);
     if (status !== 200 || !body || body.ok !== true) throw new VerifyUnreachable(`server error (${status})`);
     const grants = sanitizeGrants(body.grants);
     if (!grants || typeof body.transactionId !== 'string' || !body.transactionId) throw new VerifyUnreachable('unreadable reply from server');
-    return { grants, transactionId: body.transactionId };
+    const delivery = typeof body.delivery === 'string' && DELIVERIES.includes(body.delivery) ? (body.delivery as Delivery) : 'none';
+    return { grants, transactionId: body.transactionId, attached: body.attached === true, delivery };
   }
 
   /** Ask the server for a Stripe Checkout Session; returns the page to send the player to. */

@@ -40,7 +40,8 @@ with an HTTP status. Logged-in calls send `Authorization: Bearer <token>`.
 | `GET /v1/save` | `{save: {revision, profile, run, daily, updatedAt} \| null}` |
 | `PUT /v1/save` `{revision, profile, run?, daily?}` | Upload. `revision` is the one this device last saw (0 if none). A stale revision gives **409** `{error: "conflict", save}` with the server's copy. Max 64 KB |
 | `POST /v1/purchases/verify` `{platform, productId, transaction, accountId?}` | Check a receipt (see below) |
-| `GET /v1/entitlements` | `{owned, member, tokens}` for the logged-in account |
+| `POST /v1/purchases/claim` `{purchaseId, claimId}` | Collect a hint pack the account paid for and never received (see Purchases). Needs the login |
+| `GET /v1/entitlements` | `{owned, member, tokens, revoked, undelivered}` for the logged-in account |
 | `POST /v1/stripe/checkout` `{productId, accountId?, returnUrl}` | `{url}` of a Stripe Checkout Session |
 | `POST /v1/stripe/webhook` | Stripe events (signature checked) |
 | `POST /v1/apple/notifications` | App Store Server Notifications v2 |
@@ -53,13 +54,24 @@ with an HTTP status. Logged-in calls send `Authorization: Bearer <token>`.
 
 `POST /v1/purchases/verify` takes `{platform: 'apple'|'google'|'stripe', productId, transaction, accountId?}`,
 where `transaction` is the Apple `signedTransaction` (JWS), the Google `purchaseToken`, or the Stripe Checkout Session
-id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId}` or `4xx {ok: false, error}`.
+id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId, replay, attached, delivery}` or `4xx {ok: false, error}`.
 
 - **The product ids are the same on all three** and never change after release (`src/store.ts`, `server/src/catalog.ts`).
-- **Idempotent.** A transaction is recorded once (`platform` + transaction id is unique). Replaying a receipt grants nothing new:
-  a consumable's tokens are handed out by the first `verify` only (the reply to a replay says `tokens: 0`). If that reply may have been lost, send a
-  `claimId` (any 8 to 64 letters, digits, `_` or `-` the game makes up) with the check: asking again with **the same claimId** repeats the tokens, nobody else gets them. A subscription is one row
+- **Idempotent.** A transaction is recorded once (`platform` + transaction id is unique). Replaying a receipt grants nothing new. A subscription is one row
   whose expiry moves on; Apple and Stripe renewals extend it, an older receipt never shortens it.
+- **A hint pack's tokens are delivered to exactly one claim.** The game sends a `claimId` (8 to 64 of `A-Z a-z 0-9 _ -`) with the check; the game makes it **at random**
+  (128 bits from `crypto.getRandomValues`), keeps it on the device under the store's transaction id *before* it asks, and sends the same one on every retry. The first
+  `claimId` the server sees for a purchase is bound to it (`delivered_claim`) and gets the tokens. Asking again with **the same claimId** (the reply was lost) gets the
+  same tokens again; **any other claimId, or none, gets `tokens: 0`** and `delivery` says why. It is never made from the receipt: anyone holding the receipt could make the
+  same one, and the tokens would be theirs again and again. `delivery` is `delivered` (yours, just now), `repeated` (your claim had them already), `already_delivered`
+  (they went to another claim), `account_only` (the purchase belongs to an account and you are not logged in as it) or `none` (not a hint pack, or a webhook, which never delivers).
+  A purchase attached to an account is handed over only to that account's login. Without a `claimId` only the first call gets the tokens, and nothing can repeat them.
+- **Collecting what was paid for and never received.** A Stripe purchase can be recorded by the webhook while the buyer never comes back (a closed tab), and a purchase can
+  be made on a device that is lost. `GET /v1/entitlements` lists the account's hint packs that no claim has taken as `undelivered: [{purchaseId, tokens}]`.
+  `POST /v1/purchases/claim {purchaseId, claimId}` (logged in) delivers one by the same rule: the first `claimId` binds it and gets the tokens, the same one again repeats them,
+  another gets `0` and `delivery: 'already_delivered'`. `purchaseId` is only ever valid for its own account (anything else is 404 `unknown_purchase`); a refunded pack
+  is 403 `purchase_revoked` and is not listed. **Delivered tokens are never listed again**: they may be spent, so a second device is not offered them.
+  The game collects them in *Sync purchases*, at login and in the shop's *Restore purchases* (`src/locknet/collect.ts`), keeping each claim until the answer is safely saved.
 - **Verified without an account.** The reply is the same; the game keeps the purchase on the device.
 - **Attaching to an account needs the login.** A purchase joins an account only when the call carries that account's
   `Authorization: Bearer` token. `accountId` in the body is *checked* against the login (403 `account_mismatch` if they differ), never trusted on its
@@ -76,7 +88,7 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId}` 
   (acknowledged, or consumed). A refused call (400, 404, 5xx) leaves it in the queue; the job looks the purchase up first, so a token Google no longer answers for is never marked settled.
 - **Entitlements come only from the purchases table.** `owned`, `member` and paid `tokens` in an uploaded profile are stripped on save, and
   the client never applies them from a downloaded one.
-- `GET /v1/entitlements` `tokens` is the **total bought** with the account. The server cannot see hint tokens being spent (see Open decisions).
+- `GET /v1/entitlements` `tokens` is the **total ever bought** with the account, **for information only**: a device never adds it to its wallet (some of it was delivered and spent). Only `undelivered` can be collected. The server cannot see hint tokens being spent (see Open decisions).
 - The Box Set grants every disk and pack in `RELEASED_PRODUCTS` *at the moment it is bought*. Add a product id there when a disk ships.
 - Refunds and revocations (Apple `REFUND`/`REVOKE`, Google voided purchases, Stripe subscription deletion) mark the purchase revoked or end the
   subscription. A revoked purchase stays revoked.
@@ -243,9 +255,14 @@ independent controllers; the deletion route; a contact address. There is **no pa
 
 - **No password reset.** A lost password is a lost account. An optional recovery code shown at sign-up would be the BBS-style fix.
 - **Hint tokens do not roam.** The server counts tokens bought, not tokens spent, so unspent paid tokens do not move to a new device with the cloud save (they
-  are an entitlement, so they are never in the save). A `POST /v1/tokens/spend` call would make the account the source of truth.
+  are an entitlement, so they are never in the save). Only a pack that was *never delivered* can be collected on another device. A `POST /v1/tokens/spend` call would make the account the source of truth.
+- **A claim can be replayed by whoever holds it.** The same `claimId` for the same purchase always repeats the tokens (that is what makes a lost reply safe). Only the device that made it
+  knows it, and the tokens are a number in a profile the player can edit anyway, so this is accepted; a repeat window or an acknowledge call would close it.
+- **A crash between saving the tokens and forgetting the claim** (two writes to separate storage keys) makes the next retry repeat them once. The other order would lose tokens that were paid for.
+- **A claim lost with the device.** If the server delivered a pack and the device was wiped before the game saved the tokens, the claim is gone and nobody can take that pack again
+  (that is the point of one claim). The tokens are lost; there is no support tool yet to clear `delivered_at` for such a purchase.
 - **Ranking** is moves, then hints, then first to post. A real speed-run board would need a time the server can trust (it cannot see the player's clock). Ranking by reported time instead is a one-line change in `server/src/challenge.ts`, at the price of an unverifiable tie-breaker.
 - **Inactive accounts** are never deleted. Decide a retention rule (for example 24 months without login) and add it to the daily cleanup.
 - **Apple grace periods** are not applied: access ends at the expiry date Apple reports.
 - **Refunds on a device.** LOCKNET lists refunded products in `GET /v1/entitlements` (`revoked`), and the game removes them when it syncs. A device that never syncs keeps them, and a refunded *membership* runs out on the device's own end date. Apple and Google also take refunded purchases off the store account.
-- **The purchase screens are not connected yet.** The shop (`src/ui/storePages.ts`, `src/billing.ts`) is another piece of work: it must call `/v1/stripe/checkout` and `/v1/purchases/verify` with the login token (and a `claimId` for hint packs), for LOCKNET purchases to exist at all. The service side is done and tested.
+- **The shop is connected.** The game calls `/v1/stripe/checkout` and `/v1/purchases/verify` with the login token and a random `claimId` for hint packs (`src/billing/`); see `docs/BILLING.md`.

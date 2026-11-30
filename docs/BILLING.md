@@ -36,6 +36,9 @@ Library 7 or newer; the Android plugin uses 8.0.0.
    `src/billing/verify.ts`). The server checks it with Apple, Google or Stripe and replies
    with the grants: owned product ids, the membership `until` (from the verified expiry,
    never "+30 days"), and tokens.
+   For a hint pack the client first makes a **random claim id**, writes it to the local ledger
+   under the store transaction id, and sends it with the check: the server delivers the tokens to that
+   one claim (a retry with the same claim repeats them; any other claim gets none).
 4. The client applies the grants (`applyGrants` in `src/entitlements.ts`) and saves.
 5. Only then is the purchase finished with the store: a hint pack is consumed, anything
    else is acknowledged. If the app dies before this, the store hands the purchase back
@@ -55,10 +58,16 @@ shows.
 
 Base URL: `VITE_LOCKNET_URL` (no trailing slash needed).
 
-- `POST /v1/purchases/verify` body `{ platform: 'apple'|'google'|'stripe', productId, transaction, accountId? }`
+- `POST /v1/purchases/verify` body `{ platform: 'apple'|'google'|'stripe', productId, transaction, accountId?, claimId? }`
   where `transaction` is the Apple JWS, the Google purchaseToken or the Stripe Checkout
-  Session id. `200 { ok: true, grants: { owned: string[], member: { plan: 'monthly'|'yearly', until: number } | null, tokens: number }, transactionId }`
-  or `4xx { ok: false, error }`. `tokens` is what this one transaction adds.
+  Session id, and `claimId` (hint packs only) is a random id the client made and stored first.
+  `200 { ok: true, grants: { owned: string[], member: { plan: 'monthly'|'yearly', until: number } | null, tokens: number }, transactionId, attached, delivery }`
+  or `4xx { ok: false, error }`. `tokens` is what this one transaction adds **to this claim**: the first
+  `claimId` the server sees for the purchase gets them, the same `claimId` again gets them again (a lost reply), any other
+  gets `0` and `delivery: 'already_delivered'` (`delivery` is also `delivered`, `repeated`, `account_only`, `none`).
+  `attached` says the purchase is now in the signed-in account's record.
+- `POST /v1/purchases/claim` body `{ purchaseId, claimId }` (login required): collect a hint pack the account bought and
+  never received. `200 { ok: true, purchaseId, productId, grants: { owned: [], member: null, tokens }, delivery }`, same rule as above.
 - `POST /v1/stripe/checkout` body `{ productId, accountId?, returnUrl }` -> `{ url }`.
   Stripe sends the player back to
   `<returnUrl>?checkout=success&product=<id>&session_id={CHECKOUT_SESSION_ID}`, or
@@ -66,8 +75,10 @@ Base URL: `VITE_LOCKNET_URL` (no trailing slash needed).
   `{CHECKOUT_SESSION_ID}` template (`server/src/returnUrls.ts`) and `tests/stripeReturn.test.ts`
   feeds those addresses to `StripeBilling.handleReturn`, so the two halves cannot drift apart.
   (`product` is a convenience: the server checks the session's own product against it.)
-- `GET /v1/entitlements?accountId=...` with `Authorization: Bearer <session token>` -> the
-  same `grants` (bare, or inside `{ grants }`). Used by Restore when signed in.
+- `GET /v1/entitlements` with `Authorization: Bearer <session token>` -> `{ owned, member, tokens, revoked, undelivered }`
+  (the client also accepts the grants inside `{ grants }`). `tokens` is the total ever bought, for information: it is never added to a
+  wallet. `undelivered: [{ purchaseId, tokens }]` lists hint packs paid for and never delivered; the game collects them
+  with `POST /v1/purchases/claim` in *Sync purchases*, at login and in *Restore purchases* (`src/locknet/collect.ts`).
 
 Sign-in is not part of this change: when LOCKNET accounts exist, call
 `setSessionProvider(() => ({ accountId, token }))` from `src/billing/verify.ts`.
@@ -217,8 +228,10 @@ delivery message shows.
 
 **What to check each time:** the price shown is the store's own; the item appears; Erase
 all data then Restore purchases brings non-consumables and membership back but never
-tokens; buying a hint pack twice adds twice; killing the app right after paying (before
-the "DELIVERED" screen) still delivers on the next start without granting twice;
+tokens that were already delivered; buying a hint pack twice adds twice; a pack paid for on the
+web whose page was closed before the return shows up once under Sync purchases (and a second
+device gets nothing); killing the app right after paying (before the "DELIVERED" screen)
+still delivers on the next start without granting twice;
 turning the server off gives "ONLINE ORDERS ARE DOWN" on the web and unverified local
 grants in the apps.
 

@@ -103,10 +103,14 @@ export class StripeBilling implements Billing {
 
     if (!this.o.verifier.configured) return { status: 'error', message: ORDERS_DOWN, retry: true };
     try {
-      const v = await this.o.verifier.verifyPurchase({ platform: 'stripe', productId: product.id, transaction: session });
+      // A hint pack's tokens go to one claim id: made at random and kept BEFORE the server is asked, so a reload sends the same one.
+      const claimKey = `stripe:${session}`;
+      const claimId = product.kind === 'tokens' ? await this.o.ledger.claimFor(claimKey) : undefined;
+      const v = await this.o.verifier.verifyPurchase({ platform: 'stripe', productId: product.id, transaction: session, ...(claimId ? { claimId } : {}) });
       const commit = async () => {
         const all = await this.o.ledger.load();
         if (!all.some((r) => r.txn === session)) { all.push({ id: product.id, at: (this.o.clock ?? Date.now)(), txn: session }); await this.o.ledger.save(all); }
+        if (claimId) await this.o.ledger.dropClaim(claimKey); // delivered for good: the receipt now says so
         await done();
       };
       return { status: 'delivered', productId: product.id, grants: v.grants, commit };

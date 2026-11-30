@@ -110,6 +110,8 @@ export class NativeBilling implements Billing {
     const plugin = this.plugin;
     if (!p || !plugin) return { ok: false, reason: 'unknown-product' };
     const txn = n.transactionId;
+    const isPack = p.kind === 'tokens';
+    const claimKey = `${this.o.platform}:${txn}`;
     this.active.add(txn);
     const release = () => { this.active.delete(txn); };
     try {
@@ -121,7 +123,9 @@ export class NativeBilling implements Billing {
         grants = { owned: grantedIds(p), member: null, tokens: 0 };
       } else if (this.o.verifier.configured) {
         try {
-          grants = (await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token })).grants;
+          // A hint pack's tokens go to one claim id: made at random and kept BEFORE the server is asked, so a retry sends the same one.
+          const claimId = isPack ? await this.o.ledger.claimFor(claimKey) : undefined;
+          grants = (await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token, ...(claimId ? { claimId } : {}) })).grants;
         } catch (e) {
           if (e instanceof VerifyRejected) { release(); return { ok: false, reason: 'rejected', message: e.message }; }
           console.warn('[billing] LOCKNET server unreachable; granting from the store\'s own transaction (unverified)', e);
@@ -135,6 +139,7 @@ export class NativeBilling implements Billing {
       const finish = async () => {
         try {
           if (!seen) await this.record(receipt);
+          if (isPack) await this.o.ledger.dropClaim(claimKey); // delivered for good: the receipt now says so
           await plugin.finish({ id: n.id, token: n.token, transactionId: txn, consume: p.kind === 'tokens' });
         } finally { release(); }
       };

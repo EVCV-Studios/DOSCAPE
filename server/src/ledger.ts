@@ -4,9 +4,15 @@
 //
 // Rules:
 //   * (platform, transaction_id) is unique, so a replayed receipt grants nothing new.
-//   * A consumable's tokens are handed to a client once (delivered_at); after that a replay says 0.
-//     A client may send its own `claim` id with the check: if the reply was lost, asking again with the
-//     same claim id repeats the hand-over. For accounts, GET /v1/entitlements reports the total bought.
+//   * A consumable's tokens are delivered to exactly ONE claim. The first claim id the server sees for a
+//     purchase (from /verify, or from /claim for a signed-in account) is bound to it (delivered_at,
+//     delivered_claim) and gets the tokens. Asking again with that same claim id repeats the hand-over,
+//     so a lost reply costs nothing; any other claim id (or none) gets 0 and is told so (`delivery`).
+//     The claim id is made up by the game, at random, and kept on the device, so holding the receipt is
+//     not enough to take the tokens again. A purchase that belongs to an account is handed over only to
+//     that account's login. What was bought but never delivered (a Stripe purchase the webhook recorded
+//     while the buyer was away) is listed for the account by GET /v1/entitlements (`undelivered`) and
+//     collected with POST /v1/purchases/claim. Tokens already delivered are never offered again.
 //   * A subscription is one row whose expiry moves on. A receipt can only ever extend it; a
 //     notification or the store's own API (renewal, refund, expiry) is what changes it.
 //   * A refund or revocation is permanent for that transaction. Updates are written as SQL that cannot
@@ -46,16 +52,35 @@ export interface Grants {
   tokens: number;
 }
 
-/** What GET /v1/entitlements says: the grants, and what the account bought but no longer has (refunded). */
-export interface Entitlements extends Grants { revoked: string[] }
+/** A hint pack the account bought and has not been given yet: collect it with POST /v1/purchases/claim. */
+export interface Undelivered { purchaseId: number; tokens: number }
+
+/**
+ * What GET /v1/entitlements says: the grants, what the account bought but no longer has (refunded), and the hint packs it
+ * paid for that no device has collected. `tokens` is the total bought, for information: only `undelivered` can be collected.
+ */
+export interface Entitlements extends Grants { revoked: string[]; undelivered: Undelivered[] }
+
+/**
+ * What became of a consumable's tokens in this reply:
+ *   delivered          these tokens went to your claim just now
+ *   repeated           your claim had them already (a repeat of a lost reply): the same tokens again
+ *   already_delivered  they went to another claim (or to a call with none): you get 0
+ *   account_only       the purchase belongs to an account and you are not logged in as it: you get 0
+ *   none               nothing to hand over (not a hint pack, or a call that does not deliver)
+ */
+export type Delivery = 'none' | 'delivered' | 'repeated' | 'already_delivered' | 'account_only';
 
 export interface Row {
   id: number; platform: string; transaction_id: string; product_id: string; kind: string;
   account_id: string | null; granted: string; tokens: number; plan: string | null;
-  expires_at: number | null; status: string; delivered_at: number | null; delivered_claim: string | null;
+  expires_at: number | null; status: string; delivered_at: number | null; delivered_claim: string | null; settled_at: number | null;
 }
 
-const COLUMNS = 'id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, delivered_at, delivered_claim';
+const COLUMNS = 'id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, delivered_at, delivered_claim, settled_at';
+
+const rowById = (ctx: Pick<Ctx, 'env'>, id: number) =>
+  ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE id = ?`).bind(id).first<Row>();
 
 export const getPurchase = (ctx: Pick<Ctx, 'env'>, platform: Platform, transactionId: string) =>
   ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE platform = ? AND transaction_id = ?`)
@@ -84,6 +109,7 @@ export interface Recorded {
   replay: boolean;
   /** It belongs to the caller's account now. */
   attached: boolean;
+  delivery: Delivery;
 }
 
 async function insertRow(ctx: Pick<Ctx, 'env'>, v: Verified, product: Product, accountId: string | null, now: number): Promise<void> {
@@ -157,34 +183,70 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
     row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
   }
 
-  // Attach to the account.
+  return await answerFor(ctx, row, accountId, opts, replay);
+}
+
+/**
+ * What a recorded purchase is worth to this caller: attach it to their account, refuse it if it is revoked or someone
+ * else's, and hand over a consumable's tokens (see handOver).
+ */
+async function answerFor(ctx: Ctx, start: Row, accountId: string | null, opts: RecordOptions, replay: boolean): Promise<Recorded> {
+  let row = start;
   if (accountId && row.account_id === null) {
-    await db.prepare('UPDATE purchases SET account_id = ?, updated_at = ? WHERE id = ? AND account_id IS NULL').bind(accountId, now, row.id).run();
-    row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
+    await ctx.env.LOCKNET_DB.prepare('UPDATE purchases SET account_id = ?, updated_at = ? WHERE id = ? AND account_id IS NULL').bind(accountId, ctx.deps.now(), row.id).run();
+    row = (await rowById(ctx, row.id)) ?? row;
   }
   if (accountId && row.account_id !== accountId) throw new HttpError(409, 'receipt_claimed');
   if (row.status !== 'active') throw new HttpError(403, 'purchase_revoked');
 
-  // Consumables: the tokens go to a client once (or again, to the same claim if the reply was lost).
-  let tokens = 0;
-  if (opts.deliver && row.tokens > 0) {
-    if (row.delivered_at === null) {
-      const r = await db.prepare('UPDATE purchases SET delivered_at = ?, delivered_claim = ? WHERE id = ? AND delivered_at IS NULL')
-        .bind(now, opts.claim ?? null, row.id).run();
-      if (r.meta.changes === 1) tokens = row.tokens;
-    } else if (opts.claim && row.delivered_claim === opts.claim) {
-      tokens = row.tokens;
-    }
-  }
+  const hand = opts.deliver ? await handOver(ctx, row, accountId, opts.claim) : { tokens: 0, delivery: 'none' as Delivery };
+  const now = ctx.deps.now();
   const member = row.kind === 'subscription' && row.expires_at !== null && row.expires_at > now
     ? { plan: (row.plan === 'yearly' ? 'yearly' : 'monthly') as Plan, until: row.expires_at }
     : null;
   return {
     transactionId: row.transaction_id,
-    grants: { owned: JSON.parse(row.granted) as string[], member, tokens },
+    grants: { owned: JSON.parse(row.granted) as string[], member, tokens: hand.tokens },
     replay,
     attached: accountId !== null && row.account_id === accountId,
+    delivery: hand.delivery,
   };
+}
+
+/**
+ * Deliver a consumable's tokens to exactly one claim: the first to ask binds the purchase to its claim id
+ * (one UPDATE that only the first caller can win, so two requests at the same moment cannot both be paid).
+ * The same claim asking again gets the same tokens (its reply may have been lost); anyone else gets 0.
+ * A purchase that belongs to an account is handed over only to that account's login.
+ */
+async function handOver(ctx: Ctx, row: Row, accountId: string | null, claim: string | undefined): Promise<{ tokens: number; delivery: Delivery }> {
+  if (row.kind !== 'consumable' || row.tokens <= 0) return { tokens: 0, delivery: 'none' };
+  if (row.account_id !== null && row.account_id !== accountId) return { tokens: 0, delivery: 'account_only' };
+  let now = row;
+  if (now.delivered_at === null) {
+    const r = await ctx.env.LOCKNET_DB.prepare(
+      'UPDATE purchases SET delivered_at = ?1, delivered_claim = ?2 WHERE id = ?3 AND delivered_at IS NULL AND (account_id IS NULL OR account_id = ?4)',
+    ).bind(ctx.deps.now(), claim ?? null, row.id, accountId).run();
+    if (r.meta.changes === 1) return { tokens: row.tokens, delivery: 'delivered' };
+    now = (await rowById(ctx, row.id)) ?? row; // someone was first (or it was attached to another account meanwhile)
+    if (now.delivered_at === null) return { tokens: 0, delivery: 'account_only' };
+  }
+  return claim !== undefined && now.delivered_claim === claim
+    ? { tokens: now.tokens, delivery: 'repeated' }
+    : { tokens: 0, delivery: 'already_delivered' };
+}
+
+/**
+ * POST /v1/purchases/claim: a signed-in account collects a hint pack it bought and never received (the same rule as
+ * /verify: the first claim id binds it, the same claim id again repeats it, any other gets 0).
+ * A purchase that is not the account's is "unknown", the same answer as one that does not exist.
+ */
+export async function claimPurchase(ctx: Ctx, accountId: string, purchaseId: number, claim: string): Promise<{ productId: string; tokens: number; delivery: Delivery }> {
+  const row = await rowById(ctx, purchaseId);
+  if (!row || row.account_id !== accountId) throw new HttpError(404, 'unknown_purchase');
+  if (row.kind !== 'consumable') throw new HttpError(400, 'not_consumable');
+  if (row.status !== 'active') throw new HttpError(403, 'purchase_revoked');
+  return { productId: row.product_id, ...(await handOver(ctx, row, accountId, claim)) };
 }
 
 /**
@@ -228,14 +290,15 @@ export async function tombstone(ctx: Ctx, v: Verified): Promise<void> {
   if (product) await insertRow(ctx, { ...v, revoked: true }, product, null, ctx.deps.now());
 }
 
-/** What an account owns: from its purchases only. `tokens` is the total bought (the server does not see them being spent). */
+/** What an account owns: from its purchases only. `tokens` is the total bought (the server does not see them being spent); `undelivered` is what can still be collected. */
 export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Entitlements> {
   const now = ctx.deps.now();
   const { results } = await ctx.env.LOCKNET_DB.prepare(
-    `SELECT kind, granted, tokens, plan, expires_at, status FROM purchases WHERE account_id = ?`,
-  ).bind(accountId).all<{ kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null; status: string }>();
+    `SELECT id, kind, granted, tokens, plan, expires_at, status, delivered_at FROM purchases WHERE account_id = ? ORDER BY id`,
+  ).bind(accountId).all<{ id: number; kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null; status: string; delivered_at: number | null }>();
   const owned = new Set<string>();
   const gone = new Set<string>();
+  const undelivered: Undelivered[] = [];
   let tokens = 0;
   let member: Grants['member'] = null;
   for (const r of results) {
@@ -247,9 +310,11 @@ export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Enti
       if (r.expires_at !== null && r.expires_at > now && (!member || r.expires_at > member.until)) {
         member = { plan: r.plan === 'yearly' ? 'yearly' : 'monthly', until: r.expires_at };
       }
-    } else if (r.kind === 'consumable') tokens += r.tokens;
-    else for (const id of JSON.parse(r.granted) as string[]) owned.add(id);
+    } else if (r.kind === 'consumable') {
+      tokens += r.tokens;
+      if (r.delivered_at === null && r.tokens > 0) undelivered.push({ purchaseId: r.id, tokens: r.tokens });
+    } else for (const id of JSON.parse(r.granted) as string[]) owned.add(id);
   }
   // Refunded, and not owned through another purchase (the Box Set refunded but the disk bought on its own stays).
-  return { owned: [...owned].sort(), member, tokens, revoked: [...gone].filter((id) => !owned.has(id)).sort() };
+  return { owned: [...owned].sort(), member, tokens, revoked: [...gone].filter((id) => !owned.has(id)).sort(), undelivered };
 }

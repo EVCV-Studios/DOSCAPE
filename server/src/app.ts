@@ -6,6 +6,7 @@
 //   POST   /v1/sessions                 log in                  DELETE /v1/sessions   log out
 //   GET    /v1/save   PUT /v1/save      cloud save
 //   POST   /v1/purchases/verify         check a receipt         GET /v1/entitlements
+//   POST   /v1/purchases/claim          collect a hint pack the account bought and never received
 //   POST   /v1/stripe/checkout   POST /v1/stripe/webhook
 //   POST   /v1/apple/notifications      POST /v1/google/rtdn
 //   GET    /v1/challenge/current        POST /v1/challenge/score   GET /v1/challenge/leaderboard
@@ -14,7 +15,7 @@ import { realDeps, type Ctx, type Deps, type Env } from './env';
 import { corsHeaders, fail, HttpError, ok, SECURITY_HEADERS } from './http';
 import { createAccount, deleteAccount, login, logout, whoAmI } from './accounts';
 import { getSave, putSave } from './save';
-import { getEntitlements, verifyPurchase } from './purchases';
+import { claimTokens, getEntitlements, verifyPurchase } from './purchases';
 import { createCheckout, stripeWebhook } from './stripe';
 import { appleNotification } from './apple';
 import { googleRtdn, settleBacklog } from './google';
@@ -30,6 +31,7 @@ const ROUTES: Record<string, Partial<Record<string, Handler>>> = {
   '/v1/save': { GET: getSave, PUT: putSave },
   '/v1/entitlements': { GET: getEntitlements },
   '/v1/purchases/verify': { POST: verifyPurchase },
+  '/v1/purchases/claim': { POST: claimTokens },
   '/v1/stripe/checkout': { POST: createCheckout },
   '/v1/stripe/webhook': { POST: stripeWebhook },
   '/v1/apple/notifications': { POST: appleNotification },

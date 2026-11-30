@@ -80,7 +80,7 @@ describe('NativeBilling purchase', () => {
     expect(p.owned).toContain('disk02');
     expect(f.calls).toHaveLength(1);
     expect(f.calls[0].url).toBe(`${BASE}/v1/purchases/verify`);
-    expect(f.calls[0].json).toEqual({ platform: 'apple', productId: 'disk02', transaction: 'tok-disk02-1', claimId: expect.stringMatching(/^[0-9a-f]{32}$/) });
+    expect(f.calls[0].json).toEqual({ platform: 'apple', productId: 'disk02', transaction: 'tok-disk02-1' }); // not a hint pack: no claim to make
     expect(plugin.finished).toEqual([{ id: 'disk02', token: 'tok-disk02-1', transactionId: 'txn-disk02-1', consume: false }]);
     expect((await ledger.load())[0]).toMatchObject({ id: 'disk02', txn: 'txn-disk02-1' });
   });
@@ -89,7 +89,7 @@ describe('NativeBilling purchase', () => {
     const f = mockFetch(() => ok({ owned: ['disk02'], member: null, tokens: 0 }));
     const v = verifier(f.fn, () => ({ accountId: 'acc-1', token: 'sess' }));
     await buy(native(mockPlugin({ buy: bought('disk02') }), v, memoryLedger(), 'google'), newProfile(T0), 'disk02', T0);
-    expect(f.calls[0].json).toEqual({ platform: 'google', productId: 'disk02', transaction: 'tok-disk02-1', accountId: 'acc-1', claimId: expect.stringMatching(/^[0-9a-f]{32}$/) });
+    expect(f.calls[0].json).toEqual({ platform: 'google', productId: 'disk02', transaction: 'tok-disk02-1', accountId: 'acc-1' });
   });
 
   it('a server 4xx shows an error, grants nothing and does not finish the purchase', async () => {
@@ -514,16 +514,16 @@ describe('LOCKNET login on purchase checks', () => {
     return new Response(JSON.stringify({ ok: true, grants: { owned: [], member: null, tokens: 10 }, transactionId: 't1', url: 'https://checkout.stripe.com/x' }), { status: 200 });
   }) as unknown as typeof fetch;
 
-  it('sends the login as a Bearer token and a stable claim id made from the transaction', async () => {
+  it('sends the login as a Bearer token, and the claim id it was given: it never makes one up from the receipt', async () => {
     calls.length = 0;
     const v = new Verifier({ baseUrl: 'https://ln.test', fetch: f, session: () => ({ accountId: 'acc1', token: 'tok1' }) });
-    await v.verifyPurchase({ platform: 'google', productId: 'hints_10', transaction: 'purchase-token-1' });
+    await v.verifyPurchase({ platform: 'google', productId: 'hints_10', transaction: 'purchase-token-1', claimId: 'claim-from-the-ledger-1' });
     await v.verifyPurchase({ platform: 'google', productId: 'hints_10', transaction: 'purchase-token-1' });
     const [a, b] = calls.map((c) => ({ h: c.init.headers as Record<string, string>, body: JSON.parse(String(c.init.body)) }));
     expect(a.h.authorization).toBe('Bearer tok1');
     expect(a.body.accountId).toBe('acc1');
-    expect(a.body.claimId).toMatch(/^[0-9a-f]{32}$/);
-    expect(b.body.claimId).toBe(a.body.claimId); // a retry is the same claim
+    expect(a.body.claimId).toBe('claim-from-the-ledger-1');
+    expect(b.body.claimId).toBeUndefined(); // nothing derived from the transaction: anyone with the receipt could derive it too
     await v.createCheckout('disk02', 'https://game.test/');
     expect((calls[2].init.headers as Record<string, string>).authorization).toBe('Bearer tok1');
   });

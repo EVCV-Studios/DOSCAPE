@@ -12,6 +12,7 @@
 import { applyGrants, applyRestore, grantProduct, type Grants, type Restored } from './entitlements';
 import type { Profile } from './profile';
 import { grantedIds, productById } from './store';
+import { memoryClaims, type ClaimBook } from './billing/claims';
 
 export { CHANNEL, sellsHere, isStorefrontChannel, type Channel } from './billing/channel';
 
@@ -61,15 +62,24 @@ export interface Billing {
   onUpdate?(fn: () => void): void;
 }
 
-/** Where billing keeps its receipts. In the app this is the saved-data store. */
-export interface Ledger {
+/**
+ * Where billing keeps its receipts, and the claim ids of hint packs it is delivering (see src/billing/claims.ts). In the app this is
+ * the saved-data store. A claim id is made at random and kept BEFORE the server is first asked about a purchase.
+ */
+export interface Ledger extends ClaimBook {
   load(): Promise<Receipt[]>;
   save(receipts: Receipt[]): void | Promise<void>;
 }
 
+export { claimStore, newClaimId, type ClaimBook } from './billing/claims';
+
 export const memoryLedger = (): Ledger => {
   let rs: Receipt[] = [];
-  return { load: async () => rs.map((r) => ({ ...r })), save: (r) => { rs = r.map((x) => ({ ...x })); } };
+  return {
+    load: async () => rs.map((r) => ({ ...r })),
+    save: (r) => { rs = r.map((x) => ({ ...x })); },
+    ...memoryClaims(),
+  };
 };
 
 /**
