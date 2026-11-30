@@ -288,6 +288,8 @@ rooms:
       - verbs: [go]
         dir: [up]
         say: Back up, into the bell and the boots? No.
+      - nouns: [drain, grate, grating]
+        say: A cast-iron drain, brown with rust, fed by a thin trickle from the stairs. Whatever goes down it does not come back up.
       - nouns: [door, green door, sign]
         verbs: [open, use, go]
         go: inf_hall
@@ -310,7 +312,7 @@ rooms:
       - nouns: [$chart]
         say: Charts hang on the rails of the beds. The wards are through the double doors to the east.
       # The glass door north: locked until you have the key from the drugs cabinet.
-      - nouns: [$glass]
+      - nouns: [$glass, guard, man]
         verbs: [examine, search, look]
         run: watch_guard
       - nouns: [$glass]
@@ -449,7 +451,23 @@ rooms:
       - nouns: [$chart]
         say: Three charts on this side, for beds 1, 2 and 3. EXAMINE CHART with a number, like EXAMINE CHART 2, to read one.
       - nouns: [$sleepers]
-        say: Sleepers in iron beds, breathing slowly. You are not here to wake anyone.
+        verbs: [examine, search, open, take, use]
+        code: "1"
+        say: "Bed 1. {bed1}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "2"
+        say: "Bed 2. {bed2}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "3"
+        say: "Bed 3. {bed3}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        digits: 1
+        say: There is no bed {digits} on this side of the ward.
+      - nouns: [$sleepers]
+        say: "Sleepers in iron beds, breathing slowly. You are not here to wake anyone. Their charts hang on the rails: EXAMINE CHART 1, 2 or 3."
       - verbs: [search]
         say: Blankets, bedpans, a smell of camphor. The charts are the only thing worth reading.
     exits:
@@ -483,7 +501,23 @@ rooms:
       - nouns: [$chart]
         say: Three charts on this side, for beds 4, 5 and 6. EXAMINE CHART with a number, like EXAMINE CHART 5, to read one.
       - nouns: [$sleepers]
-        say: Sleepers in iron beds. One of them is whispering without waking. You do not look to see which.
+        verbs: [examine, search, open, take, use]
+        code: "4"
+        say: "Bed 4. {bed4}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "5"
+        say: "Bed 5. {bed5}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "6"
+        say: "Bed 6. {bed6}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        digits: 1
+        say: There is no bed {digits} on this side of the ward.
+      - nouns: [$sleepers]
+        say: "Sleepers in iron beds. One of them is whispering without waking. You do not look to see which. Their charts hang on the rails: EXAMINE CHART 4, 5 or 6."
       - verbs: [search]
         say: Blankets, bedpans, a smell of camphor. The charts are the only thing worth reading.
     exits:
@@ -557,6 +591,8 @@ rooms:
         say: A white plastic swipe card. STAFF - ALL AREAS - NIGHT. It is the kind of card that opens a cream door.
       - nouns: [$chair]
         say: A green canvas chair, sagging under a man who has given up on the night.
+      - nouns: [flask, feet]
+        say: A dented steel flask, the cap off. It smells of cheap whisky, which explains the snoring and not much else.
       - include: guard_wait
     exits:
       north: pass_morgue
@@ -571,6 +607,10 @@ rooms:
       - say: The passage ends at a cream-painted door with a card reader beside it. A red light, a slot. Cold air seeps under it.
       - say: The guard's chair is just behind you.
     rules:
+      - nouns: [$lanyard]
+        verbs: [swipe, use, open, go]
+        if: has:swipe
+        run: escape
       - either: [$reader]
         verbs: [swipe, use, open, go]
         if: has:swipe
@@ -611,12 +651,35 @@ hints:
       - You have the pass. The cream door is beyond the guard's chair.
       - Step only when his eyes are not going to land on you.
       - "Type: N, N, then SWIPE DOOR, stepping only while his eyes are shut"
+  - id: exit-at-door
+    if: "has:swipe & room:pass_morgue"
+    lines:
+      - You are at the cream door with the pass in your hand.
+      - "Type: SWIPE DOOR"
   - id: exit
     if: has:swipe
     lines:
       - You have the pass. The cream door is at the far end of the passage, beyond the guard's chair. Watch his eyes before you step.
       - Take the pass back along to the door and swipe it. Step only when his eyes are not going to land on you.
       - "Type: N, then SWIPE DOOR"
+  - id: guard-morgue
+    if: "room:pass_morgue"
+    lines:
+      - You are at the cream door, but the pass is still on the guard. Go back to his chair.
+      - "{guard_hint_2}"
+      - "Type: S, then TAKE PASS (the guard's chair is just behind you)"
+  - id: guard-chair
+    if: "room:pass_chair"
+    lines:
+      - You are at the guard's chair, and the pass is within reach. Every move you make shifts his eyes, so pick your turn.
+      - "{guard_hint_2}"
+      - "Type: TAKE PASS (if he catches you, you are only sent back to the glass door)"
+  - id: guard-mid
+    if: "room:pass_mid"
+    lines:
+      - You are halfway along the passage. The guard's chair is next, and the pass is on him.
+      - "{guard_hint_2}"
+      - "Type: N, TAKE PASS, N, SWIPE DOOR  (if he catches you, go back to the glass door and watch again)"
   - id: guard
     if: "room:pass*"
     lines:
