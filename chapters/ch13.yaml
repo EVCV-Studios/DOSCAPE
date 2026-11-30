@@ -1,0 +1,733 @@
+# CHAPTER 13: THE STORE ROOMS
+#
+# The steel keypad door from the weir (chapter 12) shuts behind you; the lantern runs dry and is left behind.
+#   Inside the door (pitch dark: feel for a torch)
+#   -> the vault hall (hub): the cloakroom (grey coats), the clerk's counter (the manifest, the stock-taker's
+#      round sheet), the crate bays (lot numbers and coloured bands), and the dark aisles (a maze: follow the
+#      stock-taker's round, one category sign at a time)
+#   -> the clerk's cage (the stock terminal: it only talks to someone in grey, and asks about what you have seen;
+#      passing it issues the trolley gate code)
+#   -> the loading dock (keypad on the trolley gate) -> the narrow trolley rails, toward a deep hum.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 13
+title: THE STORE ROOMS
+blurb: Everything they took off you is down here. Nothing goes back.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: torch on the shelf;   round sheet pinned on the counter board; red band in bay 2; lot in bay 3: 5546; gate 7731
+#   B: torch on the hooks;   round sheet in a coat pocket;            red band in bay 4; lot in bay 3: 3129; gate 9264
+#   C: torch on the ledge;   round sheet in the counter drawer;       red band in bay 1; lot in bay 3: 2694; gate 4086
+# Each layout also has its own round through the aisles, its own crates and its own gate code.
+variants:
+  A:
+    values:
+      torch_noun: shelf
+      torch_hint: There is a shelf along the left-hand wall. Anything useful would be left where a hand could find it.
+      fetch_torch: [search shelf]
+      sheet_hint: The counter is east of the vault hall. Look at what is pinned to the cork board behind it.
+      sheet_cmd: "Type: E (to the counter), then EXAMINE SHEET"
+      lot_1: "2418"
+      lot_2: "3071"
+      lot_3: "5546"
+      lot_4: "1982"
+      band_1: blue
+      band_2: red
+      band_3: green
+      band_4: yellow
+      red_bay: "2"
+      red_bay_word: two
+      gate_code: "7731"
+      round: BOOTS - WATCHES - LETTERS - SPECTACLES - KEYS
+      route: [north, east, north, west, north]
+      route_key: "N, E, N, W, N"
+      route_cmds: [n, e, n, w, n]
+      junctions:
+        - "The aisles open out in front of you: tall shelving, canvas-wrapped bundles and boxes in rows that run off the edge of the beam. Rails are let into the floor between the racks. A sign is painted on each shelf-end in white. NORTH: BOOTS. EAST: PURSES. WEST: HATS."
+        - "More shelving, exactly like the last. The dust lies in a thick grey fur. The signs on the shelf-ends read NORTH: SCARVES. EAST: WATCHES. WEST: COATS."
+        - "A crossing of aisles. Your beam finds a sign on every corner. NORTH: LETTERS. EAST: RINGS. WEST: PIPES."
+        - "Shelves, and in the middle of the aisle a trolley with one bad castor, left where someone stopped pushing it. The signs read NORTH: BELTS. EAST: GLOVES. WEST: SPECTACLES."
+        - "The shelving thins. The air is a little warmer, and somewhere ahead a wire cage creaks. The last signs: NORTH: KEYS. EAST: BUTTONS. WEST: SHOES."
+      prep_cmds: [e, examine manifest, examine sheet, e, examine crate 1, examine crate 2, e, examine crate 3, examine crate 4, w, w, w, w, wear coat, e]
+  B:
+    flags: [torchOnHooks, sheetInCoat]
+    values:
+      torch_noun: hooks
+      torch_hint: There is a row of iron hooks along the right-hand wall. Something that was hung up would still be hanging.
+      fetch_torch: [search hooks]
+      sheet_hint: The stock-taker would have left it in his coat. The cloakroom is west of the vault hall.
+      sheet_cmd: "Type: W (to the cloakroom), then SEARCH POCKETS"
+      lot_1: "6205"
+      lot_2: "4883"
+      lot_3: "3129"
+      lot_4: "7740"
+      band_1: green
+      band_2: yellow
+      band_3: blue
+      band_4: red
+      red_bay: "4"
+      red_bay_word: four
+      gate_code: "9264"
+      round: SCARVES - BELTS - PURSES - WATCHES - BOOTS
+      route: [east, north, west, south, east]
+      route_key: "E, N, W, S, E"
+      route_cmds: [e, n, w, s, e]
+      junctions:
+        - "The aisles open out in front of you, row after row of tall shelving, wrapped bundles and boxes, the rails running between them into the dark. The shelf-end signs are painted in white. NORTH: COATS. EAST: SCARVES. WEST: HATS."
+        - "A long aisle, then a junction. Dust on everything, and not a footprint in it. The signs read NORTH: BELTS. EAST: RINGS. WEST: KEYS."
+        - "The racks lean in. Your beam crawls over bundle after bundle, each tied with the same grey tape. The signs read NORTH: SPECTACLES. EAST: PIPES. WEST: PURSES."
+        - "The aisles twist back on themselves here, and you are no longer sure which way you are facing. The signs read SOUTH: WATCHES. EAST: LETTERS. WEST: GLOVES."
+        - "The air is warmer. A wire cage stands somewhere ahead, and something metal ticks as it cools. The last signs read NORTH: SHOES. EAST: BOOTS. WEST: BUTTONS."
+      prep_cmds: [w, wear coat, search pockets, e, e, examine manifest, e, examine crate 1, examine crate 2, e, examine crate 3, examine crate 4, w, w, w]
+  C:
+    flags: [torchOnLedge, sheetInDrawer]
+    values:
+      torch_noun: ledge
+      torch_hint: There is a deep stone ledge by the door, low down. Something dropped or put down would end up there.
+      fetch_torch: [search ledge]
+      sheet_hint: Things that nobody should see go in a drawer. The counter is east of the vault hall.
+      sheet_cmd: "Type: E (to the counter), then SEARCH DRAWER"
+      lot_1: "1537"
+      lot_2: "8062"
+      lot_3: "2694"
+      lot_4: "5318"
+      band_1: red
+      band_2: green
+      band_3: yellow
+      band_4: blue
+      red_bay: "1"
+      red_bay_word: one
+      gate_code: "4086"
+      round: RINGS - HATS - KEYS - BOOTS - WATCHES
+      route: [west, north, north, east, south]
+      route_key: "W, N, N, E, S"
+      route_cmds: [w, n, n, e, s]
+      junctions:
+        - "Tall shelving, rank on rank of it, with the rails running off between the racks like the lines on a page. Each shelf-end carries a painted sign. NORTH: PURSES. EAST: SPECTACLES. WEST: RINGS."
+        - "The beam slides along bundles of canvas and brown paper. Everything is tied, everything is labelled, nothing is open. The signs read NORTH: HATS. EAST: COATS. WEST: SCARVES."
+        - "A crossing. The dust is stirred in one aisle, and only one, a long time ago. The signs read NORTH: KEYS. EAST: LETTERS. WEST: GLOVES."
+        - "A low shelf of small boxes, each with a number and no name. You do not read the numbers. The signs read NORTH: BELTS. EAST: BOOTS. WEST: PIPES."
+        - "The shelving ends in a rough brick wall, and the aisle turns. A cage creaks in the dark. The last signs read SOUTH: WATCHES. EAST: BUTTONS. WEST: SHOES."
+      prep_cmds: [w, wear coat, e, e, search drawer, examine manifest, e, examine crate 1, examine crate 2, e, examine crate 3, examine crate 4, w, w, w]
+
+# Chapter 13 begins just inside the steel door from the weir, in the dark, with nothing in your pockets.
+start:
+  room: store_door
+
+intro:
+  - The steel door closes behind you with a soft pneumatic sigh. Its keypad blinks twice on this side, then goes dark.
+  - The lantern coughs, drinks the last of its oil, and goes out. You set it down on the floor. It has brought you as far as it can.
+  - Dark. A dry, cold, shut-in dark that smells of dust, canvas and old paper. Somewhere close a cable ticks, cooling.
+
+extra_verbs: [wear, put, dress, change]
+
+items:
+  torch:
+    name: a steel torch
+    aliases: [torch, flashlight, steel torch, electric torch]
+    desc: A long steel torch, heavy as a club. A rubber switch on the barrel, and a little brass ring on the end for hanging it up.
+  round_sheet:
+    name: the stock-taker's round
+    aliases: [sheet, round, paper, ruled paper, stock taker, stocktaker, round sheet, list]
+    desc:
+      - "Ruled paper, pencilled in a tidy hand. Across the top: STOCK-TAKER'S ROUND (NIGHT)."
+      - "FROM THE VAULT HALL, TAKE THE AISLES IN THIS ORDER, AND NO OTHER:"
+      - "   {round}"
+      - "THE CLERK'S CAGE LIES BEYOND THE LAST. THE AISLES ARE ALL ALIKE. DO NOT WANDER."
+
+words:
+  shelf: [shelf, shelves, left, tin]
+  hooks: [hook, hooks, right, cord, loop]
+  ledge: [ledge, sill, floor, feet, ground]
+  door: [door, steel, keypad, pad, handle]
+  bulbs: [bulbs, bulb, cable, cables, lamps, lamp, lights, light, crown]
+  rails: [rails, rail, floor, trolley rails]
+  racks: [racks, rack, shelving, aisles, aisle, shelves, bundles, bundle]
+  coat: [coat, coats, grey coat, grey, peg, pegs, hook, hooks, wool]
+  pockets: [pocket, pockets, lining, sleeve, sleeves]
+  tags: [tags, tag, brass tags, numbers, number]
+  counter: [counter, bar, wood, edge, clerk]
+  manifest: [manifest, typed, notice, heading, board, cork, corkboard, cork board, pins, pin]
+  sheet: [sheet, round, ruled, pencilled, paper, stock taker, stocktaker]
+  drawer: [drawer, handle, desk]
+  crate: [crate, crates, bay, bays, band, stencil, paint, lot, timber]
+  terminal: [terminal, screen, computer, monitor, machine, keyboard, lens, camera]
+  desk: [desk, stool, chair, cage, mesh, trolleys, trolley]
+  shutter: [shutter, gate, trolley gate, steel, door, plate, brass]
+  keypad: [keypad, pad, buttons, display, panel]
+
+snippets:
+  # ── The torch ──
+  light_torch:
+    - set: torchLit
+    - say: A rubber switch under your thumb. A hard white beam jumps out and shows you your own hand, and a lot of dust hanging in the air.
+    - if: room:store_door
+      gap: true
+    - if: room:store_door
+      look: true
+  take_torch_shelf:
+    - set: torchTaken
+    - give: torch
+    - say: Your fingers walk along the shelf. Dust, a dry ring where a tin once stood, a pencil stub, and then something cold and heavy with a switch on it. A long steel torch. (Taken.)
+  take_torch_hooks:
+    - set: torchTaken
+    - give: torch
+    - say: You run a hand along the hooks. Empty, empty, empty, and then something hanging from one by a loop of cord. A long steel torch. (Taken.)
+  take_torch_ledge:
+    - set: torchTaken
+    - give: torch
+    - say: You crouch and sweep a hand along the stone ledge. Grit, a dead moth, and then something long, steel and lying on its side. A torch. (Taken.)
+
+  # ── The coat ──
+  put_on_coat:
+    - set: coatOn
+    - say: You take a grey coat from its peg and put it on. It fits as if it had been waiting for you, and it smells of cedar and nothing else.
+    - say: The grey wool is heavy, and strangely comforting. In it, from a distance, you could be one of them.
+
+  # ── The round sheet ──
+  sheet_text:
+    - say: "Ruled paper, pencilled in a tidy hand. Across the top: STOCK-TAKER'S ROUND (NIGHT)."
+    - say: "FROM THE VAULT HALL, TAKE THE AISLES IN THIS ORDER, AND NO OTHER:"
+    - gap: true
+    - title: "   {round}"
+    - gap: true
+    - say: THE CLERK'S CAGE LIES BEYOND THE LAST. THE AISLES ARE ALL ALIKE. DO NOT WANDER.
+  take_sheet_board:
+    - give: round_sheet
+    - say: A sheet of ruled paper is pinned beside the manifest. You work the pin out and take it. (Taken.)
+    - run: sheet_text
+  take_sheet_pocket:
+    - give: round_sheet
+    - say: In the pocket of one coat, folded in four, is a sheet of ruled paper, soft with handling. (Taken.)
+    - run: sheet_text
+  take_sheet_drawer:
+    - give: round_sheet
+    - say: Under the pencils and the string, folded flat, is a sheet of ruled paper. (Taken.)
+    - run: sheet_text
+
+  # ── The manifest ──
+  read_manifest:
+    - set: seenManifest
+    - say: "A typed manifest on plain paper, pinned to the cork board. There is no signature, only the initials R.H. in the corner."
+    - gap: true
+    - title:
+        - "   STORES - RECEIPT OF EFFECTS"
+        - "   SUBJECT EFFECTS - NOT TO BE RETURNED"
+        - "   BOOTS, COATS, TIMEPIECES, SPECTACLES,"
+        - "   CORRESPONDENCE, KEYS. HELD BY CATEGORY."
+        - "   BAYED BY LOT."
+        - "   ENQUIRIES FROM SUBJECTS: NONE EXPECTED."
+    - gap: true
+
+  # ── The crates ──
+  crate_1:
+    - say: "A stout timber crate, strapped and nailed shut. Stencilled in white on the side: SUBJECT EFFECTS. LOT {lot_1}."
+    - say: A band of {band_1} paint runs round the top.
+  crate_2:
+    - say: "A stout timber crate, strapped and nailed shut. Stencilled in white on the side: SUBJECT EFFECTS. LOT {lot_2}."
+    - say: A band of {band_2} paint runs round the top.
+  crate_3:
+    - say: "A stout timber crate, strapped and nailed shut. Stencilled in white on the side: SUBJECT EFFECTS. LOT {lot_3}."
+    - say: A band of {band_3} paint runs round the top.
+  crate_4:
+    - say: "A stout timber crate, strapped and nailed shut. Stencilled in white on the side: SUBJECT EFFECTS. LOT {lot_4}."
+    - say: A band of {band_4} paint runs round the top.
+
+  # ── The aisles and the cage ──
+  show_gate_code:
+    - sys: "TROLLEY GATE .... CODE {gate_code}"
+    - sys: SUBJECTS DO NOT PASS.
+  leave_aisles:
+    - say: You turn back the way you came, keeping the rails under your boots. The racks fall away on either side, and you are at the mouth of the vault.
+    - go: store_hall
+  leave_cage:
+    - say: You follow the rails out between the racks. They know the way, even if you do not. The vault hall opens ahead of you.
+    - go: store_hall
+  open_gate:
+    - set: gateOpen
+    - say: "You punch in {digits|1}. A relay thumps behind the steel."
+    - say: The shutter shudders, then rolls up into its hood with a long iron rattle, and a draught of warm, oily air blows into your face.
+    - say: Beyond it, narrow rails run on into a brick tunnel. From the far end of it comes a low, deep hum, slow as breathing.
+  go_rails:
+    - say: You duck under the shutter and set your feet either side of the rails.
+    - say: The shutter is already coming down behind you. The hum ahead is the only thing in the world.
+    - mode: won
+
+rulesets:
+  # The torch works anywhere, once you have it.
+  torch:
+    rules:
+      - verbs: [light, use]
+        nouns: [torch, flashlight]
+        if: "has:torch & torchLit"
+        say: The torch is already on.
+      - verbs: [light, use]
+        nouns: [torch, flashlight]
+        if: "has:torch & !torchLit"
+        run: light_torch
+      - verbs: [light]
+        noObj: true
+        if: "has:torch & !torchLit"
+        run: light_torch
+  # Putting the coat on works anywhere that has a coat to put on.
+  wardrobe:
+    rules:
+      - verbs: [wear, put, dress, change]
+        nouns: [$coat]
+        if: coatOn
+        say: You are already in a grey coat. It sits on you as if you belonged in it.
+      - verbs: [wear, put, dress, change]
+        noObj: true
+        if: coatOn
+        say: You are already in a grey coat. It sits on you as if you belonged in it.
+      - verbs: [wear, put, dress, change]
+        nouns: [coat, coats, grey coat]
+        if: "!coatOn & !room:store_pegs"
+        say: You have no coat to put on. The grey coats hang in the cloakroom, west of the vault hall.
+
+puzzles:
+  # The stock terminal in the clerk's cage. It only asks about what you have seen in the stores.
+  stock:
+    type: terminal-quiz
+    status: STORES.EXE
+    prompt: "STORES>"
+    shuffle: true
+    start:
+      - sys: 'C:\> STORES.EXE'
+      - sys: STAFF COAT RECOGNISED. STOCK RECONCILIATION. 3 QUESTIONS.
+      - dim: (Type QUIT to log off. The stores will still be there.)
+      - gap: true
+    questions:
+      - q: Q1/3  WHAT LOT NUMBER IS STENCILLED ON THE CRATE IN BAY 3?
+        a: ["{lot_3}"]
+      - q: Q2/3  WHICH BAY HOLDS THE CRATE WITH THE RED BAND?
+        a: ["{red_bay}", "{red_bay_word}"]
+      - q: Q3/3  COMPLETE THE MANIFEST HEADING. SUBJECT EFFECTS - NOT TO BE ...?
+        a: [returned, return]
+    quit: [quit, exit, logoff, log off, bye, leave]
+    logoff: LOGGED OFF.
+    correct: "> CORRECT."
+    denied: "> DOES NOT RECONCILE. TRY AGAIN.  (Type QUIT to log off.)"
+    done:
+      - set: quizDone
+      - gap: true
+      - sys: STOCK RECONCILED. NOTHING MISSING. NOTHING EXPECTED BACK.
+      - run: show_gate_code
+      - gap: true
+      - say: Somewhere beyond the cage a relay thumps, and goes quiet.
+
+  # The dark aisles: follow the stock-taker's round, one category sign at a time.
+  aisles:
+    type: maze
+    route: "{route}"
+    junctions: "{junctions}"
+    step: You follow the sign {dir}. The torch beam slides ahead of you along the racks.
+    lost:
+      - You go {dir}. The shelves close round you, and you pass the same sign twice, and then a third time.
+      - You give up and follow the rails back between the racks until the vault mouth opens in front of you again.
+    done:
+      - say: The shelving ends. In front of you, in the torch beam, is a cage of wire mesh and angle iron, and in the cage a desk, a stool, and the pale green glow of a screen.
+      - say: You have walked the round. Whoever you were following, you have not lost them.
+      - go: clerk_cage
+
+rooms:
+  # ── Inside the steel door (dark until you find a light) ──
+  store_door:
+    area: THE STORE ROOMS
+    include: [torch]
+    look:
+      - if: "!torchLit"
+        title: Inside the steel door
+      - if: "!torchLit"
+        say: "Dark. Your hands find the steel door behind you, cold and smooth, with no handle on this side. Along the left-hand wall there is a shelf. Along the right, a row of iron hooks. By your feet, a deep stone ledge."
+        stop: true
+      - title: Store rooms, inside the steel door
+      - say: A brick vestibule just wide enough for two, with a shelf along one wall, a row of hooks along the other and a deep stone ledge by the floor. The steel door behind you has no handle on this side.
+      - say: To the north the brick opens out into a long vault.
+    rules:
+      # Layout B: the torch hangs on a hook.
+      - nouns: [$hooks]
+        verbs: [search, take, open, examine, use]
+        if: "torchOnHooks & !torchTaken"
+        run: take_torch_hooks
+      # Layout C: the torch lies on the ledge.
+      - nouns: [$ledge]
+        verbs: [search, take, open, examine, use]
+        if: "torchOnLedge & !torchTaken"
+        run: take_torch_ledge
+      # Layout A: the torch is on the shelf.
+      - nouns: [$shelf]
+        verbs: [search, take, open, examine, use]
+        if: "!torchOnHooks & !torchOnLedge & !torchTaken"
+        run: take_torch_shelf
+      - nouns: [$shelf]
+        say: Empty dust, and the dry ring of a tin that is long gone. Nothing you can use.
+      - nouns: [$hooks]
+        say: Iron hooks, cold and a little greasy. Nothing hangs from them now.
+      - nouns: [$ledge]
+        say: Grit, a dead moth and a smell of damp. Nothing else.
+      - nouns: [$door]
+        say: Smooth steel. No handle, no keypad, no keyhole on this side. It closed itself, and it does not mean to open.
+      - verbs: [search]
+        noObj: true
+        say: You feel along the walls. A shelf on the left, hooks on the right, a ledge by your feet. Search which?
+      - verbs: [go]
+        dir: [south, back]
+        say: The steel door has no handle on this side. There is no going back.
+      - verbs: [examine, take, open, use]
+        if: "!torchLit"
+        say: You can't see to do that. You can still feel your way around. Try SEARCH.
+    exits:
+      north:
+        to: store_hall
+        if: torchLit
+        else: You cannot see where you are putting your feet. A step in the dark could be a step into anything. You need a light.
+    blocked: Brick, cold and dry.
+
+  # ── The vault hall (hub) ──
+  store_hall:
+    area: THE STORE ROOMS
+    include: [torch, wardrobe]
+    look:
+      - title: Store rooms, the vault hall
+      - say: The torch beam climbs a long brick vault, ribbed like the inside of some great animal. A new cable is clipped along the crown, with caged bulbs hung from it at intervals, every one of them dead. The air is dry as biscuit.
+      - say: Rails no wider than a hand are let into the floor and run off north between tall shelving. A counter stands to the east, a row of pegs to the west. The steel door is south.
+    rules:
+      - nouns: [$bulbs]
+        say: Caged bulbs on a new cable, strung along old brick. Not one of them is lit. Whoever pays for the light down here does not pay for it in the stores.
+      - nouns: [$rails]
+        say: Rails, narrow enough for a hand-trolley, let into the floor. They run north into the aisles, and they are polished bright on top.
+      - nouns: [$racks]
+        say: Tall racks of shelving, floor to roof, going off into the dark to the north. The aisles are that way.
+      - nouns: [$door]
+        say: Back south, the steel door. It will not open from this side.
+    exits:
+      south: store_door
+      west: store_pegs
+      east: store_counter
+      north: aisles
+    blocked: Brick, and old plaster.
+
+  # ── The cloakroom ──
+  store_pegs:
+    area: THE STORE ROOMS
+    include: [torch, wardrobe]
+    look:
+      - title: Store rooms, the cloakroom
+      - say: A long row of iron pegs runs the length of a whitewashed wall. From every peg hangs a heavy grey coat, plain, long and identical, each beside a small brass tag bearing only a number.
+      - say: There are no names. The hall is back east.
+    rules:
+      # Layout B: the stock-taker's round is in a coat pocket.
+      - nouns: [$pockets]
+        verbs: [search, take, open, examine, use]
+        if: "sheetInCoat & !has:round_sheet"
+        run: take_sheet_pocket
+      - nouns: [$pockets]
+        say: Empty pockets, smelling of cedar. Nothing in them but the lining.
+      - verbs: [wear, put, dress, change, take]
+        nouns: [$coat]
+        if: coatOn
+        say: You are already in a grey coat. It sits on you as if you belonged in it.
+      - verbs: [wear, put, dress, change, take]
+        nouns: [$coat]
+        run: put_on_coat
+      - verbs: [wear, put, dress, change]
+        noObj: true
+        run: put_on_coat
+      - nouns: [$tags]
+        say: Little brass tags, one by each peg. Numbers only. They run on past any number of coats you could use.
+      - nouns: [$coat]
+        say: Heavy grey wool, long in the sleeve, the same coat on every peg. The sort of coat that is worn by people who are not worried.
+    exits:
+      east: store_hall
+    blocked: Whitewash and pegs.
+
+  # ── The clerk's counter ──
+  store_counter:
+    area: THE STORE ROOMS
+    include: [torch, wardrobe]
+    look:
+      - title: Store rooms, the clerk's counter
+      - say: A brass-bound clerk's counter runs across the vault, worn pale along its edge. Behind it is a cork board, and under it a drawer.
+      - say: The vault opens east into bays of crates. The hall is back west.
+    rules:
+      # Layout A: the round sheet is pinned to the cork board.
+      - nouns: [$sheet]
+        verbs: [examine, search, take, open, use]
+        if: "!sheetInCoat & !sheetInDrawer & !has:round_sheet"
+        run: take_sheet_board
+      - nouns: [$sheet]
+        if: "!has:round_sheet"
+        say: There is no sheet here. A bare pin sticks out of the cork, and a pale rectangle where something hung once.
+      - nouns: [$manifest]
+        run: read_manifest
+      # Layout C: the round sheet is in the drawer.
+      - nouns: [$drawer]
+        verbs: [search, take, open, examine, use]
+        if: "sheetInDrawer & !has:round_sheet"
+        run: take_sheet_drawer
+      - nouns: [$drawer]
+        say: A shallow drawer of pencil stubs, loose string, and a bottle of ink gone to tar.
+      - nouns: [$counter]
+        say: Old, scarred wood, with a worn place in the middle where a clerk once leaned. There is a cork board on the wall behind it and a drawer beneath.
+      - verbs: [search]
+        noObj: true
+        say: A counter, a cork board and a drawer. Look at each.
+    exits:
+      west: store_hall
+      east: crate_bay
+    blocked: Brick, and the counter.
+
+  # ── The crate bays ──
+  crate_bay:
+    area: THE STORE ROOMS
+    include: [torch, wardrobe]
+    look:
+      - title: Store rooms, the crate bays
+      - say: Timber bays line the south wall, each with a number painted over it in white. Each holds one stout crate, strapped and nailed shut.
+      - say: Bays 1 and 2 are here. The bays go on to the east. The counter is west.
+    rules:
+      - nouns: ["1", one, first]
+        run: crate_1
+      - nouns: ["2", two, second]
+        run: crate_2
+      - nouns: [$crate]
+        say: Which crate? Bays 1 and 2 are here. Bays 3 and 4 are further east.
+    exits:
+      west: store_counter
+      east: crate_bay_far
+    blocked: Timber and brick.
+
+  crate_bay_far:
+    area: THE STORE ROOMS
+    include: [torch, wardrobe]
+    look:
+      - title: Store rooms, the far bays
+      - say: The bays go on along the wall. Over the next two, painted in white, are the numbers 3 and 4, and each holds a crate like the others.
+      - say: The vault ends in a blank brick wall. The first bays are back to the west.
+    rules:
+      - nouns: ["3", three, third]
+        run: crate_3
+      - nouns: ["4", four, fourth]
+        run: crate_4
+      - nouns: [$crate]
+        say: Which crate? Bays 3 and 4 are here. Bays 1 and 2 are further west.
+    exits:
+      west: crate_bay
+    blocked: Timber and brick.
+
+  # ── The dark aisles (the maze) ──
+  aisles:
+    area: THE AISLES
+    include: [torch]
+    onEnter:
+      - reset: aisles
+    look:
+      - title: The aisles
+      - show: aisles
+      - if: "maze:0"
+        say: The mouth of the vault is just behind you, to the south.
+    rules:
+      - verbs: [go]
+        dir: [south]
+        if: "maze:0"
+        run: leave_aisles
+      - verbs: [go]
+        dir: [north, south, east, west]
+        puzzle: aisles
+      - nouns: [$racks]
+        say: Shelving, canvas bundles tied with grey tape, boxes with numbers and no names. Each shelf-end has a word painted on it in white.
+      - nouns: [$rails]
+        say: The rails run on between the racks, but they are no help. Everyone's rails go everywhere.
+      - verbs: [go]
+        say: Which way? North, south, east or west.
+    blocked: Racks.
+
+  # ── The clerk's cage ──
+  clerk_cage:
+    area: THE CLERK'S CAGE
+    include: [torch, wardrobe]
+    look:
+      - title: The clerk's cage
+      - say: A cage of wire mesh and angle iron with a gate that has been left open. In it, a desk, a stool and a green-screened terminal under a small black lens. A rack of trolleys stands idle in one corner.
+      - say: East, the rails run through an arch to a loading dock. The aisles you came through are south.
+      - if: quizDone
+        say: The terminal's screen is steady, and waiting.
+    rules:
+      - nouns: [$terminal]
+        verbs: [use, open, go, enter]
+        if: quizDone
+        run: show_gate_code
+      - nouns: [$terminal]
+        verbs: [use, open, go, enter]
+        if: "!coatOn"
+        do:
+          - say: The little black lens above the screen turns, and looks you over. The screen shows a pale man in prison grey, and a line of text under him.
+          - sys: STAFF ONLY. NO COAT. NO LOGON.
+          - say: The picture of you goes out.
+      - nouns: [$terminal]
+        verbs: [use, open, go, enter]
+        puzzle: stock
+      - nouns: [$terminal]
+        if: quizDone
+        say: "The screen is steady. USE the terminal to read the gate code again."
+      - nouns: [$terminal]
+        say: A beige terminal with a green screen and a small black lens above it. The screen reads STORES.EXE  READY. It looks at you.
+      - nouns: [$desk]
+        say: A clerk's desk, a stool, a rack of idle trolleys. The desk has been wiped clean, and it still smells of tea.
+      - verbs: [enter]
+        say: The terminal does not want typing yet. You have to log on to it first.
+      - verbs: [go]
+        dir: [south, back]
+        run: leave_cage
+    exits:
+      east: rail_dock
+    blocked: Wire mesh.
+
+  # ── The loading dock ──
+  rail_dock:
+    area: THE LOADING DOCK
+    look:
+      - title: The loading dock
+      - say: A concrete apron where the rails come out of the cage and run on, side by side, to a steel shutter in the north wall.
+      - if: "!gateOpen"
+        say: The shutter is down. A brass plate beside it says TROLLEY GATE, and under it a small keypad whose display shows four dashes.
+      - if: gateOpen
+        say: The shutter is up. The rails run on into the dark beyond it, and from that dark comes a low, steady hum.
+    rules:
+      - nouns: [$shutter, $keypad]
+        verbs: [examine]
+        if: "!gateOpen"
+        say: "TROLLEY GATE. CODE ISSUED BY STOCK TERMINAL. A keypad, four digits."
+      - verbs: [enter]
+        if: gateOpen
+        say: The shutter is already up.
+      - verbs: [enter]
+        code: "{gate_code}"
+        run: open_gate
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - NOT ISSUED "
+      - verbs: [enter]
+        say: The keypad waits for four digits.
+      - nouns: [$shutter, $keypad]
+        verbs: [open, use]
+        if: "!gateOpen"
+        say: Locked. The keypad wants four digits. ENTER, then the digits.
+      - nouns: [$shutter]
+        verbs: [go, open, use]
+        if: gateOpen
+        run: go_rails
+      - verbs: [go]
+        dir: [north]
+        if: gateOpen
+        run: go_rails
+      - verbs: [go]
+        dir: [north]
+        say: The shutter is down.
+      - nouns: [rails, rail]
+        say: Two bright rails running north under the shutter. They go where the hum is.
+    exits:
+      west: clerk_cage
+    blocked: Concrete and steel.
+
+hints:
+  # ── Rails: the shutter is up ──
+  - id: rails
+    if: gateOpen
+    lines:
+      - The shutter is up. The trolley rails run on into the dark, toward the hum.
+      - Go through the gate, NORTH.
+      - "Type: N"
+  # ── The gate code is known ──
+  - id: gate
+    if: quizDone
+    lines:
+      - The terminal issued a code for the trolley gate. USE TERMINAL shows it again if you have lost it.
+      - The gate is in the loading dock, EAST of the clerk's cage.
+      - "Type: E, then ENTER {gate_code}"
+  # ── The terminal quiz is running ──
+  - id: quiz
+    if: "mode:quiz"
+    lines:
+      - Every question is about something you have already seen in the stores. You can QUIT and go and look again.
+      - The crates are in the bays east of the counter, and each has a lot number and a coloured band. The manifest is on the counter's cork board.
+      - "The answers: {lot_3} (the lot on the crate in bay 3), {red_bay} (the bay with the red band) and RETURNED (the manifest heading)."
+  # ── In the cage ──
+  - id: terminal-coat
+    if: "room:clerk_cage & !coatOn"
+    lines:
+      - The terminal only talks to staff, and it can see you are in prison grey.
+      - The grey coats hang from pegs in the cloakroom, west of the vault hall. Follow the rails back out (SOUTH), put one on, and come back.
+      - "Type: S, W, WEAR COAT, E, N, then {route_key}"
+  - id: terminal
+    if: "room:clerk_cage"
+    lines:
+      - The terminal wants to be logged on to. It asks only about what you have seen.
+      - It asks the lot number on a crate, which bay has the red band, and a word from the manifest. The crates are in the bays east of the counter.
+      - "Type: USE TERMINAL. The answers are {lot_3}, {red_bay} and RETURNED."
+  # ── The aisles ──
+  - id: maze
+    if: "room:aisles & has:round_sheet"
+    lines:
+      - Each junction has a sign on every shelf-end. The stock-taker's round says which sign to follow, one after another.
+      - "The round: {round}. At each junction go the way of the next word."
+      - "From the aisle mouth, type one at a time: {route_key}"
+  - id: sheet
+    if: "torchLit & !has:round_sheet"
+    lines:
+      - The aisles are all alike. Somebody here walked them every night and wrote the way down. Find that round.
+      - "{sheet_hint}"
+      - "{sheet_cmd}"
+  - id: ready
+    if: "has:round_sheet & !coatOn"
+    lines:
+      - You have the round. Before the aisles, the terminal at the end of them will want you in a grey coat, and the stock it asks about is in the crate bays and on the counter board.
+      - The cloakroom is WEST of the vault hall. The crate bays are EAST of the counter.
+      - "Type: W (from the hall), then WEAR COAT"
+  - id: aisles-go
+    if: "has:round_sheet"
+    lines:
+      - You have the round, and the coat. The terminal will ask about the crates in the bays and the manifest on the counter board, so look at them first.
+      - The aisles are NORTH of the vault hall. Follow the signs in the order the round gives.
+      - "From the hall, type: N, then {route_key}"
+  # ── In the dark ──
+  - id: dark-light
+    if: "!torchLit & has:torch"
+    lines:
+      - You are carrying something that makes light.
+      - "Type: LIGHT TORCH"
+  - id: dark
+    if: "!torchLit"
+    lines:
+      - You cannot see, but you can feel. There is a shelf, a row of hooks and a ledge. Something that makes light was left in one of them.
+      - "{torch_hint}"
+      - "Type: SEARCH {torch_noun}"
+  - id: explore
+    lines:
+      - Walk around. The vault hall is the middle of the stores. A cloakroom lies west, a clerk's counter east, aisles north.
+      - Examine everything. Somewhere in here is the way on, past the terminal.
+
+win:
+  lines:
+    - The shutter rattles down behind you, and the stores are gone.
+    - Everything they took off you is back there on a shelf, with a number on it.
+    - Ahead of you, the rails run on, bright with use, toward a hum so deep you feel it in your teeth.
+  area: THE RAILS
+
+solution:
+  - "{fetch_torch}"
+  - light torch
+  - n
+  - "{prep_cmds}"
+  - n
+  - "{route_cmds}"
+  - use terminal
+  - solve: stock
+  - e
+  - enter {gate_code}
+  - n
