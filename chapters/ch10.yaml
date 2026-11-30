@@ -110,7 +110,7 @@ words:
   lamps: [lamps, lamp, bulbs, lights, light, line]
   flywheel: [flywheel, flywheels, wheel, wheels, engine, iron, rust]
   pipes: [pipes, pipe, ceiling, brackets]
-  board: [board, interlock, studs, stud, glass, brass, plate, panel]
+  board: [board, interlock, studs, stud, glass, brass, plate, panel, lamps, lights, buttons]
   wheels: [wheel, wheels, valve, valves, rim]
   gauges: [gauge, gauges, dial, dials, needle, needles, pressure, "1", "2", "3", "4", one, two, three, four]
   order: [order, orders, card, standing, notice, paper, papers]
@@ -221,7 +221,7 @@ puzzles:
     junctions: "{junctions}"
     step: You follow the black pipe {dir}. The lantern light slides ahead of you along the brick.
     lost:
-      - You go {dir} until the pipe beside you turns out to be copper, and ends in solid brick.
+      - You go {dir} until the pipe beside you turns out to be copper, or the way gives out in solid brick.
       - You feel your way back through the dark, and the arches close round you, and then you are at the foot of the ladder again.
     done:
       - say: The black pipe runs on and on, and at last it ends in a low arch. You duck through it, lantern held high.
@@ -298,6 +298,16 @@ rooms:
       - nouns: [gallery, valves]
         verbs: [go]
         go: valves
+      - nouns: [gallery, valves, balcony]
+        say: A stone gallery along the north wall, with a brass board in the middle and the valve wheels either side. Go NORTH.
+      - nouns: [cabin, hut, windows, nest]
+        say: A timber cabin on stilts of iron, high on the east wall. Go EAST to reach it.
+      - nouns: [bolt, bolts, bright]
+        say: The bolt on the nearest flywheel is bright with use, and rust-locked solid. Whatever it once held, it does not hold now.
+      - nouns: [pit, pits, floor, bricks, hall]
+        say: Wet brick, rust, and the cold. The flywheels sit in their pits like two stopped clocks.
+      - nouns: [door, steel]
+        say: The steel door you came through, to the south.
     exits:
       north: valves
       east: cabin
@@ -333,6 +343,8 @@ rooms:
         puzzle: interlock
       - nouns: [$wheels]
         say: The wheels are along the gallery, two to the west and two to the east. Each has a number cast in its rim.
+      - nouns: [gauge, gauges, dials, needles]
+        say: The gauges are by the wheels, two along the gallery to the west and two to the east.
     exits:
       south: pump_floor
       west: valves_w
@@ -407,6 +419,8 @@ rooms:
         run: read_plan
       - nouns: [desk, papers, drawer]
         say: A logbook lies open on the desk. A card is nailed to the wall above it, and a framed plan hangs beside that.
+      - nouns: [cabin, window, windows, glass, dust, floor, wall, walls]
+        say: Dirty glass, old dust and the smell of damp timber. The desk is the only thing here anyone has touched.
       # Layout A (neither flag): the lantern hangs on a hook.
       - nouns: [$hooks]
         verbs: [search, take, open, examine]
@@ -505,6 +519,9 @@ rooms:
       - verbs: [go]
         nouns: [ladder]
         go: shaft
+      - nouns: [arch, arches, wall, walls, brick, bricks, drips, drip, roof, floor]
+        if: lampLit
+        say: Wet brick, slick and cold. The lantern shows arches and pipes, and not much else. The black pipe is the thing to follow.
       - nouns: [$tunnelpipes]
         if: "!lampLit"
         say: You can feel a pipe beside you, cold and thick. You cannot see which one.
@@ -559,7 +576,7 @@ hints:
     if: "!drained & seenBoard"
     lines:
       - The interlock board wants the order the wheels should be opened in. The engineer's cabin, east of the pump hall, should say which order.
-      - The standing order talks about pressure. You will need the readings from all four gauges, in the west and east wings of the gallery.
+      - The order is about pressure. You will need the readings from all four gauges, in the west and east wings of the gallery.
       - "In order, highest gauge reading first: {valve_order_words}. At the board, type: ENTER {valve_code}"
   - id: door
     if: "room:stair_foot"
