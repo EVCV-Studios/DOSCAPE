@@ -190,6 +190,14 @@ describe('StripeBilling hint packs', () => {
     expect(await ledger.claims()).toEqual({});
     expect((await ledger.load())[0]).toMatchObject({ id: 'hints_10', txn: 'cs_test_abc123' });
   });
+
+  it('passes on what the server did with the tokens, so the page can say the pack is waiting for its account', async () => {
+    for (const delivery of ['account_only', 'already_delivered', 'delivered'] as const) {
+      const f = mockFetch(() => ok(delivery === 'delivered' ? 10 : 0, { delivery }));
+      const r = await stripe(f.fn, memoryLedger()).handleReturn(RETURN);
+      expect(r, delivery).toMatchObject({ status: 'delivered', delivery });
+    }
+  });
 });
 
 // ── the client for the service ───────────────────────────────────────────

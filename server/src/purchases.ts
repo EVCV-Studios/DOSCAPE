@@ -28,7 +28,7 @@ export async function getEntitlements(ctx: Ctx): Promise<Response> {
 /**
  * POST /v1/purchases/verify { platform, productId, transaction, accountId?, claimId? }
  *   transaction: Apple signedTransaction (JWS) | Google purchaseToken | Stripe Checkout Session id
- * -> { ok: true, grants: { owned, member, tokens }, transactionId }  or  4xx { ok: false, error }
+ * -> { ok: true, grants: { owned, member, tokens }, transactionId, replay, attached, delivery }  or  4xx { ok: false, error }
  *
  * A purchase is verified whether or not anyone is logged in (the game keeps it on the device).
  * It is attached to an account only for a caller who is logged in (Authorization: Bearer ...)
@@ -37,7 +37,6 @@ export async function getEntitlements(ctx: Ctx): Promise<Response> {
  * consumable's tokens are delivered to, exactly once: the first claimId the server sees for the purchase gets
  * the tokens, the same claimId asking again (a lost reply) gets them again, anyone else gets `tokens: 0` and a
  * `delivery` flag that says why (see ledger.ts, Delivery). Without a claimId only the first call gets the tokens.
- * -> { ok, grants, transactionId, replay, attached, delivery }
  */
 export async function verifyPurchase(ctx: Ctx): Promise<Response> {
   await rateLimit(ctx, LIMITS.verify, ctx.ip);

@@ -10,7 +10,7 @@
 import type { Billing, Ledger, PurchaseResult } from '../billing';
 import type { Grants, Restored } from '../entitlements';
 import { productById } from '../store';
-import { VerifyRejected, type Verifier } from './verify';
+import { VerifyRejected, type Delivery, type Verifier } from './verify';
 
 export const ORDERS_DOWN = 'ONLINE ORDERS ARE DOWN';
 
@@ -38,7 +38,7 @@ export interface StripeBillingOptions {
 const safeUrl = (u: string) => /^https:\/\//i.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(u);
 
 export type CheckoutReturn =
-  | { status: 'delivered'; productId: string; grants: Grants; commit: () => Promise<void> }
+  | { status: 'delivered'; productId: string; grants: Grants; commit: () => Promise<void>; /** What the server did with a hint pack's tokens (none, for a reload that was already delivered). */ delivery?: Delivery }
   | { status: 'cancelled' }
   | { status: 'error'; message: string; retry: boolean };
 
@@ -119,7 +119,7 @@ export class StripeBilling implements Billing {
         if (claimId) await this.o.ledger.dropClaim(claimKey); // delivered for good: the receipt now says so
         await done();
       };
-      return { status: 'delivered', productId: product.id, grants: v.grants, commit };
+      return { status: 'delivered', productId: product.id, grants: v.grants, commit, delivery: v.delivery };
     } catch (e) {
       if (e instanceof VerifyRejected) { await done(); return { status: 'error', message: e.message.toUpperCase(), retry: false }; }
       return { status: 'error', message: `${ORDERS_DOWN}. YOUR PAYMENT IS SAFE. RELOAD THIS PAGE TO TRY AGAIN.`, retry: true };

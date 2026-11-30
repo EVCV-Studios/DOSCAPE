@@ -694,7 +694,13 @@ async function startBilling() {
       saveProfile();
       await r.commit();
       applySettings();
-      billingNotice = { title: 'DELIVERED', lines: [`${productById(r.productId)?.title ?? r.productId} is now in your collection.`] };
+      const title = productById(r.productId)?.title ?? r.productId;
+      billingNotice = r.delivery === 'account_only'
+        // Paid for while logged in to LOCKNET, and this device is not: the tokens wait for that account (Sync purchases collects them).
+        ? { title: 'PAID', lines: [`${title} is paid for and belongs to your ${BRAND.net} account.`, '', `Log in to ${BRAND.net}, then choose Sync purchases to receive it.`] }
+        : r.delivery === 'already_delivered'
+          ? { title: 'DELIVERED', lines: [`${title} was already delivered: its tokens went to a device that asked first.`] }
+          : { title: 'DELIVERED', lines: [`${title} is now in your collection.`] };
     }
   }
 }
