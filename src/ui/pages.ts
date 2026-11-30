@@ -5,13 +5,14 @@ import type { Menu, Page, Item } from './menu';
 import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
 import { statusFor, fmtTime, type State } from '../engine/game';
 import {
-  isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
+  isUnlocked, chaptersDone, exportCode, importCode, keepPurchases, SPEEDS, PHOSPHORS, SECRETS,
   type Membership, type Profile,
 } from '../profile';
 
 import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
 import { streakLine } from '../daily';
-import { storePage, badgeLines } from './storePages';
+import { storePage, badgeLines, insertDiskPage } from './storePages';
+import { gateOf } from '../diskgate';
 import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
 import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
 import type { Billing } from '../billing';
@@ -135,20 +136,28 @@ function chaptersPage(app: App): Page {
     items: () => [
       ...CHAPTER_META.map((c): Item => {
         const rec = app.profile.chapters[c.n];
-        const open = isUnlocked(app.profile, c.n);
+        const g = gateOf(app.profile, c.n);
+        const open = g.unlocked;
+        // Unlocked by progress but on a disk the player does not have: shown as that disk, and picking it asks for the disk.
+        const noDisk = open && !g.owned;
         return {
           label: open ? c.title : '????????',
-          value: () => (!open ? '[LOCKED]' : rec?.done ? rec.bestRank : 'NEW'),
+          value: () => (!open ? '[LOCKED]' : noDisk ? `[DISK ${g.disk}]` : rec?.done ? rec.bestRank : 'NEW'),
           disabled: () => !open,
-          info: () => (open ? c.blurb : `Finish Chapter ${c.n - 1} to unlock.`),
+          info: () => (!open ? `Finish Chapter ${c.n - 1} to unlock.` : noDisk ? `On DISK ${g.disk}. Insert the disk to play it, or order it.` : c.blurb),
           act: () => {
-            const s = app.run();
-            const busy = s && s.mode !== 'won';
-            if (busy) {
-              app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
-                `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
-              ], () => chooseRun(app, c.n)));
-            } else chooseRun(app, c.n);
+            const pick = () => {
+              const s = app.run();
+              const busy = s && s.mode !== 'won';
+              if (busy) {
+                app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
+                  `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
+                ], () => chooseRun(app, c.n)));
+              } else chooseRun(app, c.n);
+            };
+            // Retry on the insert-disk page picks the chapter again, asking before it replaces a run.
+            if (noDisk) { app.menu.open(insertDiskPage(app, g.disk, c.n, pick)); return; }
+            pick();
           },
         };
       }),
@@ -167,7 +176,9 @@ function progressPage(app: App): Page {
       const lines = ['CH  TIME     MOVES  HINTS  RANK', '──  ───────  ─────  ─────  ─────────'];
       for (const c of CHAPTER_META) {
         const r = p.chapters[c.n];
-        if (!isUnlocked(p, c.n)) lines.push(`${c.n}   locked`);
+        const g = gateOf(p, c.n);
+        if (!g.unlocked) lines.push(`${c.n}   locked`);
+        else if (!g.owned) lines.push(`${c.n}   DISK ${g.disk}`);
         else if (!r?.done) lines.push(`${c.n}   ${r?.plays ? 'not escaped yet' : 'not played'}`);
         else lines.push(`${c.n}   ${fmtTime(r.bestTimeMs).padEnd(7)}  ${String(r.bestMoves).padStart(5)}  ${String(r.fewestHints).padStart(5)}  ${r.bestRank}`);
       }
@@ -272,8 +283,9 @@ function userPage(app: App): Page {
           app.menu.open(confirm(app, 'IMPORT', [
             `Found a save for ${data.p.name}: ${chaptersDone(data.p)} of ${LAST_CHAPTER} chapters escaped.`,
             '', 'This replaces everything on this device. Load it?',
+            'Purchases stay with this device (use Restore purchases on the other one).',
           ], () => {
-            app.importData(data.p, data.r);
+            app.importData(keepPurchases(data.p, app.profile), data.r);
             app.menu.open(message(app, 'IMPORT', ['Save loaded.'], () => app.menu.back()), true);
           }));
         },

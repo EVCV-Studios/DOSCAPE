@@ -40,7 +40,7 @@ export const DISKS: Product[] = [
   { id: 'disk02', kind: 'disk', label: 'DISK 2', title: 'THE SEWERS', contents: 'Chapters 11-20',
     blurb: 'Under the prison runs a maze of brick tunnels, and something down there keeps the lights on.', price: '£2.99', status: 'sale' },
   { id: 'disk03', kind: 'disk', label: 'DISK 3', title: 'THE CITY', contents: 'Chapters 21-30',
-    blurb: 'Out in the open with no money, no name and a face on every TV.', price: '£2.99', status: 'sale' },
+    blurb: 'Out in the open with no money, no name and a face on every TV.', price: '£2.99', status: 'soon' },
   { id: 'disk04', kind: 'disk', label: 'DISK 4', title: 'NIGHT TRAIN', contents: 'Chapters 31-40',
     blurb: 'Eight carriages, one ticket inspector, and a locked guard van.', price: '£2.99', status: 'soon' },
   { id: 'disk05', kind: 'disk', label: 'DISK 5', title: 'THE BORDER', contents: 'Chapters 41-50',
@@ -119,9 +119,6 @@ export function grantedIds(p: Product): string[] {
 
 /** Does the player have it? A wrapper over the entitlements, so LOCKNET membership counts too. */
 export const owns = (p: Profile, id: string) => ownsProduct(p, id);
-
-/** Which disk a chapter is on. */
-export const diskOf = (chapter: number) => Math.ceil(chapter / 10);
 
 /** A 3.5" floppy with a handwritten label. */
 export function floppy(label: string, title: string): string[] {

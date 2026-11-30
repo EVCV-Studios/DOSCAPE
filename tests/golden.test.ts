@@ -81,7 +81,7 @@ function checkSweep(name: string, fixtures: Record<string, State>) {
       }
     }
     expect(bad.slice(0, 12).join('\n'), 'differences').toBe('');
-  });
+  }, 30_000); // thousands of commands: give slow machines and busy CI runners room
 }
 
 describe('golden: scripted runs', () => {

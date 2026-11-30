@@ -15,6 +15,8 @@ import { CHANNEL, buy, displayPrice, restorePurchases, sellsHere, type PurchaseR
 import { storefrontName } from '../billing/none';
 import type { Profile } from '../profile';
 import { BRAND as B } from '../brand';
+import { ownsChapterDisk, CHAPTERS_PER_DISK } from '../diskgate';
+import { getChapter } from '../engine/chapters';
 
 const back = (app: App): Item => ({ label: 'Back', act: () => app.menu.back(), info: () => 'Return to the previous menu.' });
 
@@ -278,22 +280,38 @@ async function pay(app: App, p: Product) {
   app.menu.open(message(app, 'DELIVERED', lines, () => app.menu.back()), true);
 }
 
-/** Shown when you reach the end of the last disk you own. */
-export function insertDiskPage(app: App, next: number): Page {
+/**
+ * Shown when you reach the end of the last disk you own, or (with `chapter`) when you try to start a
+ * chapter whose disk you do not have (not bought, or a membership that has run out).
+ * `again` is what was refused (start, resume, continue, the weekly challenge): Retry runs it once the disk is owned.
+ */
+export function insertDiskPage(app: App, next: number, chapter?: number, again?: () => void): Page {
   const d = DISKS[next - 1];
+  // Only offer a disk whose chapters this build has: one that is not out yet (or whose first chapter is not
+  // installed) cannot be ordered here, so the page says it is coming instead of selling an empty disk.
+  const orderable = !!d && d.status !== 'soon' && !!getChapter((next - 1) * CHAPTERS_PER_DISK + 1);
+  const retry = () => {
+    if (chapter && ownsChapterDisk(app.profile, chapter)) {
+      // The disk arrived while this page was open (a purchase, a restore, an account sync): do again
+      // exactly what was refused, so a saved run is resumed, not replaced.
+      if (again) again();
+      else app.startChapter(chapter);
+      return;
+    }
+    app.menu.open(message(app, 'DRIVE A:', ['Not ready reading drive A', '', 'There is still no disk in the drive.']));
+  };
   return {
     title: 'DRIVE A:',
     body: () => [
-      `End of Disk ${next - 1}.`,
+      chapter ? `Chapter ${chapter} is on Disk ${next}.` : `End of Disk ${next - 1}.`,
       '',
-      `Please insert DISK ${next} in drive A:`,
-      '',
-      'Not ready reading drive A',
-      'Abort, Retry, Order?',
+      ...(orderable
+        ? [`Please insert DISK ${next} in drive A:`, '', 'Not ready reading drive A', 'Abort, Retry, Order?']
+        : [`DISK ${next} is not out yet. More chapters are coming.`]),
     ],
     items: () => [
-      ...(d ? [{ label: `Order DISK ${next}`, value: () => priceOf(app, d), info: () => d.contents, act: () => app.menu.open(productPage(app, d), true) }] : []),
-      { label: 'Retry', info: () => 'Check the drive again.', act: () => app.menu.open(message(app, 'DRIVE A:', ['Not ready reading drive A', '', 'There is still no disk in the drive.'])) },
+      ...(orderable ? [{ label: `Order DISK ${next}`, value: () => priceOf(app, d), info: () => d.contents, act: () => app.menu.open(productPage(app, d), true) }] : []),
+      ...(orderable || chapter ? [{ label: 'Retry', info: () => 'Check the drive again.', act: retry }] : []),
       { label: 'Abort', info: () => 'Back to the main menu.', act: () => app.menu.back() },
     ],
   };

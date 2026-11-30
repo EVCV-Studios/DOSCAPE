@@ -160,3 +160,17 @@ export function importCode(code: string): { p: Profile; r: State | null } | null
     return { p: fixProfile(data.p), r };
   } catch { return null; }
 }
+
+/**
+ * A save code moves progress, never purchases: anyone can edit the code, so the imported profile keeps
+ * this device's own purchases, membership and bought hint tokens. Purchases come back through the store's
+ * Restore, or a LOCKNET account.
+ */
+export function keepPurchases(imported: Profile, current: Profile): Profile {
+  return {
+    ...imported,
+    owned: [...current.owned],
+    member: current.member ? { ...current.member } : null,
+    tokens: { ...imported.tokens, paid: current.tokens.paid },
+  };
+}
