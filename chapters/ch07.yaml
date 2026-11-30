@@ -242,7 +242,7 @@ puzzles:
     type: maze
     route: "{route}"
     junctions:
-      - The lantern shows a low brick passage. Shelves in the walls, and on them, shapes. Nothing is gained by looking at the shapes.
+      - The lantern shows a low brick passage, and this is where the pilgrim's road begins. Shelves in the walls, and on them, shapes. Nothing is gained by looking at the shapes.
       - The passage forks round a pillar. The air is dead still.
       - A stair of three worn steps, then a landing. Beyond it, the dark again.
       - Water drips somewhere ahead. The bricks are slick.
@@ -252,7 +252,7 @@ puzzles:
     step: You walk {dir}, the lantern held low. The dark folds back behind you.
     lost:
       - You walk {dir}. The bricks close in, then close in again.
-      - You find yourself groping back toward the lantern light, and the foot of the passage.
+      - You find yourself groping back toward the lantern light, and the start of the pilgrim's road.
     done:
       - say: The passage narrows to a brick stair. At the top is a plank hatch, and through its slats comes a cold that smells of meat and bleach. From further off, the smell of baking.
       - say: Above you, boots cross a floor. Somewhere a pan is set down, and a radio plays something slow. You are under the kitchens.
@@ -271,6 +271,9 @@ rooms:
       - if: "!lanternAtPorch"
         say: Dust sheets are heaped in one corner, over furniture no one has moved in years.
     rules:
+      - nouns: [swipe, pass, card, lanyard]
+        verbs: [swipe, use]
+        say: The reader on the frame only takes a pass from the other side, and there is nothing back there you want.
       - nouns: [$morgue]
         verbs: [go, open, use, take, enter]
         say: The reader is red. It only takes a pass from the other side, and there is nothing back there you want.
@@ -309,6 +312,12 @@ rooms:
       - nouns: [pew, pews]
         verbs: [go, use]
         say: You sit. The pew is colder than the floor. You get up.
+      - nouns: [$board]
+        say: The board is on the east wall, a few steps along. Go EAST to read it.
+      - nouns: [$organ]
+        say: The organ fills the alcove to the west. Go WEST.
+      - nouns: [$window, $altar]
+        say: Beyond the pews, up a few steps. Go NORTH.
     exits:
       south: chapel_porch
       north: chapel_altar
@@ -515,7 +524,7 @@ rooms:
       - say: Stone steps climb to a square of grey light. Vaulted brick closes in on every side.
       - say: A brass plate is screwed to the nearest pillar. It says THE PILGRIM'S WAY IS WRITTEN IN THE WINDOW ABOVE THE ALTAR. FOLLOW IT.
       - if: has:lantern
-        say: Your lantern shows a low passage running north.
+        say: Your lantern shows a low passage running north, where the pilgrim's road begins.
       - if: "!has:lantern"
         say: To the north the dark is total. You would not see the floor.
     rules:
