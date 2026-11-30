@@ -1,6 +1,6 @@
 import './style.css';
 import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
+import { startChapter, continuationSeed, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep } from './sound';
@@ -14,15 +14,24 @@ import { buildKeyboard, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickSet } from 
 import { createMenu } from './ui/menu';
 import { mainPage, helpPage, message, type App } from './ui/pages';
 import { insertDiskPage, storePage, packsPage } from './ui/storePages';
-import { diskOf } from './store';
+import { diskOf, productById } from './store';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
-import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
+import { fixProfile, newProfile, noteStarted, SPEED_MS, type Membership, type Profile } from './profile';
 import { finishTurn } from './session';
 import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
-import { PreviewBilling, type Ledger, type Receipt } from './billing';
-import { effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
+import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, storeMembership, type Ledger, type Receipt } from './billing';
+import { selectBilling } from './billing/index';
+import { CHANNEL } from './billing/channel';
+import { StripeBilling } from './billing/stripe';
+import { applyGrants, effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
 import { BRAND, spaced } from './brand';
+import { locknet } from './locknet';
+import type { Challenge, Entitlements } from './locknet/api';
+import { collectUndelivered, NOTHING, type Collected } from './locknet/collect';
+import { clearSession, loadSession, loggedIn, session as locknetSession } from './locknet/session';
+import { setSessionProvider } from './billing/verify';
+import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
 // prompt, or the hidden PANES desktop.
@@ -55,6 +64,8 @@ let run: State | null = null;
 let stash: State | null = null;
 /** An unfinished daily disk (today's or one from the archive), resumed when that day is played again. */
 let savedDaily: State | null = null;
+/** The LOCKNET weekly challenge, while it is the run on screen (it has its own save and transcript; see src/locknet/weekly.ts). */
+let weekly: WeeklySave | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
 let busy = false;
@@ -66,6 +77,7 @@ let setQuick: (q: QuickSet) => void = () => {};
 
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
+  if (weekly) { saveWeekly(weekly); return; } // the weekly challenge never overwrites the story save
   if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
     if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
     else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
@@ -87,6 +99,12 @@ async function load() {
       run = s;
     }
   } catch { run = null; }
+  await Promise.all([loadSession(), loadWeekly()]); // LOCKNET: the login and the weekly run, if any
+  // Purchases made while logged in to LOCKNET are attached to that account (and come back on any device).
+  setSessionProvider(() => {
+    const s = locknetSession();
+    return s && loggedIn() ? { accountId: s.accountId, token: s.token } : null;
+  });
   try {
     const d = JSON.parse((await getItem(DAILY_KEY)) ?? 'null') as State | null;
     savedDaily = d && d.v === 1 && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
@@ -187,11 +205,13 @@ function openPuzzle(id: PuzzleId) {
       if (!run) return;
       const was: string = run.mode;
       if (run.boards) { delete run.boards[id]; if (!Object.keys(run.boards).length) delete run.boards; }
+      if (weekly) notePuzzle(weekly, id);
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
-      if (finishTurn(profile, run, was, lines)) saveProfile();
+      const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
+      if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();
       saveRun();
-      void print(lines).then(focus);
+      void print(lines).then(() => (wonWeekly ? postWeekly() : undefined)).then(focus);
     },
   };
   if (cfg.type === 'wires') openWires(overlay, cfg, opts);
@@ -414,6 +434,7 @@ let activeMenu = menu;
 
 /** Leave the daily disk, if it is what is being played, and bring the story run back. */
 function endDaily() {
+  if (weekly) { saveRun(); weekly = null; run = stash; stash = null; return; } // the weekly challenge is set aside like the daily
   if (run?.chapter !== DAILY_CHAPTER) return;
   saveRun(); // keeps an unfinished daily for next time
   run = stash;
@@ -427,6 +448,7 @@ function showMenu() {
   if (run) saveRun();
   menu.close();
   menu.open(mainPage(app));
+  if (billingNotice) { const n = billingNotice; billingNotice = null; menu.open(message(app, n.title, n.lines)); }
   setQuick(QUICK_MENU);
   setInput('');
   updateStatus();
@@ -455,9 +477,11 @@ async function enterGame() {
   focus();
 }
 
-function beginChapter(n: number, classic = false) {
+function beginChapter(n: number, classic = false, after?: State) {
   // A random layout, unless CLASSIC (seed 0, layout A, puzzles scrambled by chance as they always were).
-  run = startChapter(n, Date.now(), classic ? 0 : 1 + Math.floor(Math.random() * 2_000_000_000));
+  // Carrying on from a finished chapter (`after`) keeps its layout, so what it told you is still true.
+  const seed = classic ? 0 : after ? continuationSeed(after, n, Math.random()) : 1 + Math.floor(Math.random() * 2_000_000_000);
+  run = startChapter(n, Date.now(), seed);
   run.sound = profile.settings.sound;
   noteStarted(profile, n);
   saveRun();
@@ -468,18 +492,45 @@ function beginChapter(n: number, classic = false) {
 function beginDaily(day = todayNumber(Date.now())) {
   if (run && run.chapter !== DAILY_CHAPTER) stash = run;
   // The same day left unfinished (closed, reloaded, or MENU) carries on where it was.
-  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day); run = savedDaily; }
+  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day, day === todayNumber(Date.now())); run = savedDaily; }
   else run = startDaily(day);
   run.sound = profile.settings.sound;
   void enterGame();
 }
 
+/** Start (or resume) this week's LOCKNET challenge: its chapter and seed, kept apart from the story. */
+function beginWeekly(c: Challenge) {
+  if (run && !weekly && run.chapter !== DAILY_CHAPTER) stash = run;
+  weekly = weeklyFor(c, savedWeekly());
+  run = weekly.run;
+  run.sound = profile.settings.sound;
+  repairRun(run);
+  saveRun();
+  void enterGame();
+}
+
+/** After a turn of the weekly challenge: if it was just won, tidy the win screen. True if so. */
+function weeklyTurn(was: string, lines: Line[]): boolean {
+  if (!weekly || was === 'won' || (run!.mode as string) !== 'won') return false;
+  tidyWinLines(lines);
+  return true;
+}
+
+/** The weekly run is won: send its score to LOCKNET and say how it went. */
+async function postWeekly() {
+  if (!weekly) return;
+  const w = weekly;
+  const lines = await submitWeekly(locknet, w);
+  saveWeekly(w);
+  if (lines.length) await print(lines);
+}
+
 function continueGame() {
   if (!run) return;
-  if (run.chapter === DAILY_CHAPTER) { showMenu(); return; }
+  if (run.chapter === DAILY_CHAPTER || weekly) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
-    if (ch < LAST_CHAPTER) beginChapter(ch + 1);
+    if (ch < LAST_CHAPTER) beginChapter(ch + 1, false, run);
     else { showMenu(); menu.open(insertDiskPage(app, diskOf(ch) + 1)); }
   } else void enterGame();
 }
@@ -543,10 +594,13 @@ async function runGame(text: string) {
   run.sound = profile.settings.sound;
   const was: string = run.mode;
   // The daily disk is the free daily puzzle: its hints never cost a token.
-  const gate = run.chapter === DAILY_CHAPTER ? undefined : hintGate(profile, Date.now(), saveProfile);
-  const lines = step(run, cmd, Date.now(), { hintGate: gate });
+  // (and in the weekly challenge, whose replay on LOCKNET has no token gate)
+  const gate = run.chapter === DAILY_CHAPTER || weekly ? undefined : hintGate(profile, Date.now(), saveProfile, run);
+  const sent = weekly ? noteCommand(weekly, cmd) : cmd; // the weekly challenge records exactly what the engine is given
+  const lines = step(run, sent, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
-  if (finishTurn(profile, run, was, lines)) saveProfile();
+  const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
+  if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
   snd(bad ? 'error' : 'enter');
@@ -556,6 +610,7 @@ async function runGame(text: string) {
     crt.classList.add('shake');
   }
   await print(lines);
+  if (wonWeekly) await postWeekly();
 }
 
 async function runDos(text: string) {
@@ -591,15 +646,82 @@ async function submit(text: string) {
 }
 
 // ── The app object the menu pages talk to ───────────────────────────────
-/** Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back. */
+/**
+ * Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back.
+ * Beside them, the claim ids of hint packs being delivered (made at random and kept BEFORE the server is asked: see Ledger in src/billing.ts).
+ */
 const LEDGER_KEY = 'doscape.ledger.v1';
+const CLAIMS_KEY = 'doscape.ledger.claims.v1';
 const ledger: Ledger = {
   async load() { try { const r = JSON.parse((await getItem(LEDGER_KEY)) ?? '[]'); return Array.isArray(r) ? (r as Receipt[]) : []; } catch { return []; } },
   save(r) { setItem(LEDGER_KEY, JSON.stringify(r)); },
+  ...claimStore(
+    async () => {
+      try {
+        const c: unknown = JSON.parse((await getItem(CLAIMS_KEY)) ?? '{}');
+        return c && typeof c === 'object' && !Array.isArray(c) ? (c as Record<string, string>) : {};
+      } catch { return {}; }
+    },
+    (c) => setItem(CLAIMS_KEY, JSON.stringify(c)),
+  ),
 };
 
+/** Real billing by channel (App Store, Google Play, Stripe, or none); the free preview in dev builds. */
+const billing = selectBilling({ channel: CHANNEL, preview: PREVIEW_GRANTS, ledger });
+
+/** A message about an order that finished outside the shop (a Stripe return, an approved purchase), shown at the next menu. */
+let billingNotice: { title: string; lines: string[] } | null = null;
+
+/** Store housekeeping at start-up: show the store's prices, finish checkouts and purchases left over, and listen for more. */
+async function startBilling() {
+  void loadPrices(billing);
+  const delivered = async () => {
+    const ids = await recoverPurchases(billing, profile, Date.now(), saveProfile);
+    if (!ids.length) return;
+    applySettings();
+    billingNotice = { title: 'DELIVERED', lines: ['Your order came through:', ...ids.map((id) => `  ${productById(id)?.title ?? id}`)] };
+  };
+  billing.onUpdate?.(() => { void delivered(); });
+  void delivered();
+  if (billing instanceof StripeBilling) {
+    const r = await billing.handleReturn(location.search);
+    if (!r) return;
+    if (r.status !== 'error' || !r.retry) window.history.replaceState(null, '', location.pathname); // keep the address when a reload should retry
+    if (r.status === 'cancelled') billingNotice = { title: 'NOT ORDERED', lines: ['The payment was cancelled. Nothing was charged.'] };
+    else if (r.status === 'error') billingNotice = { title: 'NOT ORDERED', lines: [r.message] };
+    else {
+      applyGrants(profile, r.grants, Date.now());
+      saveProfile();
+      await r.commit();
+      applySettings();
+      const title = productById(r.productId)?.title ?? r.productId;
+      billingNotice = r.delivery === 'account_only'
+        // Paid for while logged in to LOCKNET, and this device is not: the tokens wait for that account (Sync purchases collects them).
+        ? { title: 'PAID', lines: [`${title} is paid for and belongs to your ${BRAND.net} account.`, '', `Log in to ${BRAND.net}, then choose Sync purchases to receive it.`] }
+        : r.delivery === 'already_delivered'
+          ? { title: 'DELIVERED', lines: [`${title} was already delivered: its tokens went to a device that asked first.`] }
+          : { title: 'DELIVERED', lines: [`${title} is now in your collection.`] };
+    }
+  }
+}
+
+/** Collect the hint packs the logged-in LOCKNET account paid for and never received (src/locknet/collect.ts). Nothing happens when nobody is logged in. */
+async function collectTokens(ent?: Entitlements): Promise<Collected> {
+  const s = locknetSession();
+  if (!locknet || !s || !loggedIn()) return NOTHING;
+  const e = ent ?? await locknet.getEntitlements();
+  return collectUndelivered({ accountId: s.accountId, api: locknet, ledger, undelivered: e.undelivered, profile: () => profile, save: saveProfile });
+}
+
+/** What this device's own store receipts vouch for, apart from what LOCKNET's account record says (see storeMembership). */
+async function heldMembership(): Promise<Membership | null> {
+  return storeMembership(await ledger.load(), Date.now(), locknetSession()?.accountId);
+}
+
 const app: App = {
-  billing: new PreviewBilling(ledger),
+  billing,
+  collectTokens,
+  heldMembership,
   menu,
   get profile() { return profile; },
   run: () => run,
@@ -607,6 +729,8 @@ const app: App = {
   continueGame,
   startChapter: beginChapter,
   startDaily: beginDaily,
+  startWeekly: beginWeekly,
+  savedDaily: () => savedDaily,
   toDos,
   saveProfile,
   applySettings,
@@ -614,6 +738,9 @@ const app: App = {
     removeItem(RUN_KEY);
     removeItem(PROFILE_KEY);
     removeItem(DAILY_KEY); // (the purchase ledger is kept, so Restore purchases still works)
+    forgetWeekly();
+    clearSession(); // the LOCKNET login is data on this device too; the account itself is untouched
+    weekly = null;
     profile = newProfile();
     run = null;
     stash = null;
@@ -623,10 +750,14 @@ const app: App = {
     menu.open(mainPage(app));
     menu.open(message(app, 'ERASED', ['All data has been erased.']));
   },
-  importData(p, r) {
+  importData(p, r, d) {
     profile = p;
     run = r;
     if (run && !run.chapter) run.chapter = 1;
+    if (d !== undefined) { // a cloud save also carries the daily disk in progress
+      savedDaily = d && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
+      if (savedDaily) setItem(DAILY_KEY, JSON.stringify(savedDaily)); else removeItem(DAILY_KEY);
+    }
     saveProfile();
     saveRun();
     applySettings();
@@ -766,6 +897,7 @@ declare global {
 
 void load().then(async () => {
   applySettings();
+  void startBilling();
   // Hand over from the loading screen in index.html once everything is in.
   await window.__loader?.finish();
   return boot();

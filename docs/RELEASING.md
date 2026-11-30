@@ -17,6 +17,14 @@ Version numbers: players see `package.json`'s `version`. The number the
 stores need (Android `versionCode`, iOS build number) is the workflow's run
 number, so it goes up by itself.
 
+## Before launch
+
+Set the **daily disk epoch** (the date that is Daily Disk #1) to launch day. It is one build-time
+setting: `VITE_DAILY_EPOCH=YYYY-MM-DD` in the build's environment (for example the web and store
+workflows). Left unset, or if it is not a real date, the built-in date in `src/daily.ts` is used.
+Pick it once and never change it afterwards: it numbers every daily disk, so changing it after
+launch would renumber players' results and streaks.
+
 ## The keys (GitHub secrets)
 
 The shared store keys are **organisation secrets** of `EVCV-Studios`

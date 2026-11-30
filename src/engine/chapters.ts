@@ -87,6 +87,23 @@ export const layoutsOf = (n: number): readonly Chapter[] => layouts.get(n) ?? []
 /** Which layout a run plays, as its letter: "A" for classic runs and old saves. */
 export const layoutOf = (s: Pick<State, 'chapter' | 'seed'>): string => chapterOf(s)?.variant.name ?? 'A';
 
+/**
+ * The seed for chapter `n` when the player carries on from `prev` (a finished run): a run in the
+ * same layout letter, so what chapter 1 told the player is still true in chapter 2. A new seed is
+ * made from `rand` (0 up to but not including 1) so the puzzles still scramble differently. A run
+ * with no seed (CLASSIC, or an old save) carries on as CLASSIC, seed 0.
+ */
+export function continuationSeed(prev: Pick<State, 'chapter' | 'seed'>, n: number, rand: number): number {
+  if (!prev.seed) return 0;
+  const from = layoutsOf(prev.chapter ?? 1).length;
+  const count = layoutsOf(n).length;
+  const index = variantIndex(prev.seed, from);
+  if (count <= 1) return 1 + Math.floor(rand * 2_000_000_000);
+  const want = index < count ? index : 0;
+  const base = 1 + Math.floor(rand * 2_000_000_000);
+  return base - (base % count) + want || count + want; // (never 0: that would mean CLASSIC)
+}
+
 /** Make a one-off chapter (checked data, already prepared) playable under its own number. */
 export function setTransientChapter(ch: Chapter): void { transient.set(ch.n, ch); }
 

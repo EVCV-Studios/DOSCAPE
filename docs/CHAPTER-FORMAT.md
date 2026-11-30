@@ -895,6 +895,10 @@ rooms:
 
 Because layout A has no flags, a rule that says `if: spoonInBucket` never fires in A, and a rule for the old behaviour (`if: "!spoonInBucket"`, or no `if` at all) is just what A always did. **Add the new rule above the old one, and leave the old one alone.** That is how you keep A exactly as it was. You do not need to declare these flags anywhere else: a flag some layout switches on counts as set.
 
+### A chapter that continues from another keeps its layout
+
+When a player carries on from chapter 1 to chapter 2, the game gives chapter 2 the same layout letter (it derives a new seed with the same `seed % count`). So a fact chapter 1 showed (the clock time, the override digits, a code) must be the same in chapter 2's same layout: give chapter 2 the same value names and values as chapter 1 for each letter, and use `{placeholders}` in the carried-over rooms and hints. Give both chapters the same number of layouts. Starting chapter 2 fresh from the menu still works: every layout is complete on its own.
+
 ### The solution proves every layout
 
 The checker plays the chapter's `solution:` once **per layout**, with that layout's values filled in, and the chapter has to be won each time. So write the solution with values where it changes:

@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { step, stage, type State } from '../src/engine/game';
-import { startChapter } from '../src/engine/chapters';
+import { startChapter, layoutOf } from '../src/engine/chapters';
 import { fixProfile, newProfile } from '../src/profile';
 import {
   FREE_DAILY_TOKENS, applyRestore, effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor,
@@ -206,6 +206,57 @@ describe('the final hint line', () => {
     expect(saves).toBe(0);
     step(s, 'hint', T0, { hintGate: gate });
     expect(saves).toBe(1);
+  });
+
+  it('does not charge again for a final line already paid for, after a restart', () => {
+    const p = newProfile(T0);
+    const ask2 = (s: State) => text(step(s, 'hint', T0, { hintGate: hintGate(p, T0, undefined, s) }));
+    const s = fresh();
+    ask2(s);
+    expect(ask2(s)).toContain('HINT 2/2: Type: SEARCH FLOOR');
+    expect(tokenBalance(p, T0).free).toBe(2);
+    expect(p.paidHints['1:A']).toEqual(['dark']);
+    const again = fresh();                                       // restart: hintLevel is back to zero
+    ask2(again);
+    const out = ask2(again);
+    expect(out).toContain('HINT 2/2: Type: SEARCH FLOOR');
+    expect(out).toContain('no token used');
+    expect(tokenBalance(p, T0).free).toBe(2);                    // still 2: not charged again
+    expect(again.hints).toBe(2);                                 // but it still counts as a hint for rank
+  });
+
+  it('remembers paid stages per chapter and layout, and still charges for a different layout', () => {
+    const p = newProfile(T0);
+    const ask2 = (s: State) => text(step(s, 'hint', T0, { hintGate: hintGate(p, T0, undefined, s) }));
+    const a = startChapter(1, T0, 0);                             // layout A
+    ask2(a); ask2(a);
+    const b = startChapter(1, T0, 1);                             // layout B (seed 1 % 3)
+    expect(layoutOf(b)).toBe('B');
+    ask2(b);
+    expect(p.tokens.free).toBe(2);
+    ask2(b);
+    expect(p.tokens.free).toBe(1);                                // B's last line is a new payment
+    expect(Object.keys(p.paidHints).sort()).toEqual(['1:A', '1:B']);
+  });
+
+  it('keeps no record for a member (who paid nothing) or when a token is missing', () => {
+    const p = newProfile(T0);
+    p.tokens = { free: 0, day: utcDay(T0), paid: 0 };
+    const s = fresh();
+    const gate = hintGate(p, T0, undefined, s);
+    step(s, 'hint', T0, { hintGate: gate }); step(s, 'hint', T0, { hintGate: gate });
+    expect(p.paidHints).toEqual({});
+    grantProduct(p, product('locknet_monthly'), T0);
+    step(s, 'hint', T0, { hintGate: gate });
+    expect(p.paidHints).toEqual({});
+  });
+
+  it('is migrated with a default and cleaned when loaded', () => {
+    expect(fixProfile({ v: 1 } as never).paidHints).toEqual({});
+    expect(newProfile(T0).paidHints).toEqual({});
+    const p = fixProfile({ v: 1, paidHints: { '1:A': ['dark', 5, 'dark'], '2:B': 'x', '3:C': ['a'] } } as never);
+    expect(p.paidHints).toEqual({ '1:A': ['dark'], '3:C': ['a'] });
+    expect(fixProfile({ v: 1, paidHints: [1] } as never).paidHints).toEqual({});
   });
 
   it('is not applied at all when no gate is given (the default)', () => {

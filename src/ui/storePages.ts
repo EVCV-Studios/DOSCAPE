@@ -1,7 +1,7 @@
 // LOCK SYSTEMS MAIL ORDER: the in-game shop, drawn as a 90s mail-order
-// catalog. PREVIEW ONLY: ordering shows where the App Store / Google Play /
-// Stripe payment sheet will open. Nothing is charged. The shop only ever talks to
-// app.billing (src/billing.ts); to go live, swap the Billing behind it.
+// catalog. The shop only ever talks to app.billing (src/billing.ts), chosen by
+// channel: App Store / Google Play, Stripe, or none (Steam, itch.io); dev builds
+// use the free PREVIEW billing. See docs/BILLING.md.
 
 import type { Page, Item } from './menu';
 import { message, type App } from './pages';
@@ -11,7 +11,8 @@ import {
 import {
   FREE_DAILY_TOKENS, isMember, isSupporter, memberDaysLeft, memberStatus, tokenBalance, untilRefill,
 } from '../entitlements';
-import { PREVIEW_GRANTS, buy, restorePurchases, sellsHere } from '../billing';
+import { CHANNEL, buy, displayPrice, restorePurchases, sellsHere, type PurchaseResult } from '../billing';
+import { storefrontName } from '../billing/none';
 import type { Profile } from '../profile';
 import { BRAND as B } from '../brand';
 
@@ -20,7 +21,7 @@ const back = (app: App): Item => ({ label: 'Back', act: () => app.menu.back(), i
 /** What a product's price column says: OWNED, SOON, or the price. Hint packs and LOCKNET are never "owned". */
 const priceOf = (app: App, p: Product) => {
   if (p.kind !== 'tokens' && p.kind !== 'member' && owns(app.profile, p.id)) return 'OWNED';
-  return p.status === 'soon' ? 'SOON' : p.price;
+  return p.status === 'soon' ? 'SOON' : displayPrice(p);
 };
 
 const when = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -66,13 +67,13 @@ export function storePage(app: App): Page {
       { label: 'Story disks', value: () => `${n(DISKS)}/${DISKS.length}`, info: () => 'New chapters, ten per disk.', act: () => app.menu.open(disksPage(app)) },
       { label: `${B.gui} games`, value: () => `${n(PACKS)}/${PACKS.length}`, info: () => `Extra programs for the ${B.gui} 3.1 desktop. You have to find ${B.gui} first.`, act: () => app.menu.open(packsPage(app)) },
       { label: 'The Box Set', value: () => priceOf(app, BOX), info: () => BOX.blurb, act: () => app.menu.open(productPage(app, BOX)) },
-      { label: `${B.net} membership`, value: () => (isMember(app.profile) ? 'MEMBER' : '£1.99/mo'), info: () => 'Every disk, unlimited hints and the Daily archive.', act: () => app.menu.open(membershipPage(app)) },
+      { label: `${B.net} membership`, value: () => (isMember(app.profile) ? 'MEMBER' : displayPrice(MEMBERSHIPS[0]) + '/mo'), info: () => 'Every disk, unlimited hints and the Daily archive.', act: () => app.menu.open(membershipPage(app)) },
       { label: 'Hint tokens', value: () => (isMember(app.profile) ? 'UNLIMITED' : String(tokenBalance(app.profile).free + tokenBalance(app.profile).paid)), info: () => 'Hints are free. The last line of each costs a token.', act: () => app.menu.open(tokensPage(app)) },
       { label: 'Screens and sounds', value: () => `${n(COSMETICS)}/${COSMETICS.length}`, info: () => 'Screen themes, CRT glass, keyboard clicks and boot screens.', act: () => app.menu.open(cosmeticsPage(app)) },
       { label: 'Supporter pack', value: () => priceOf(app, SUPPORTER), info: () => SUPPORTER.contents + '.', act: () => app.menu.open(productPage(app, SUPPORTER)) },
       {
         label: 'Restore purchases',
-        info: () => 'Already bought something on another phone? Get it back here. Hint tokens cannot be restored.',
+        info: () => 'Already bought something on another phone? Get it back here. Hint tokens you already received cannot be restored.',
         act: () => { void restore(app); },
       },
       back(app),
@@ -82,17 +83,29 @@ export function storePage(app: App): Page {
 
 /** RESTORE PURCHASES: ask billing what this account owns and put it back. */
 async function restore(app: App) {
-  const added = await restorePurchases(app.billing, app.profile);
+  let added: string[];
+  try {
+    added = await restorePurchases(app.billing, app.profile);
+  } catch (e) {
+    app.menu.open(message(app, 'RESTORE FAILED', [e instanceof Error && e.message ? e.message.toUpperCase() : 'THE STORE COULD NOT BE REACHED.', '', 'Nothing was changed. Try again in a moment.']));
+    return;
+  }
   if (added.length) { app.saveProfile(); app.applySettings(); }
+  // Hint packs the account paid for and never received are delivered once; tokens already delivered are never restored.
+  let got = { tokens: 0, packs: 0, later: false };
+  try { got = await app.collectTokens(); } catch { /* the restore itself worked; the account's page can try again */ }
   const names = added.map((id) => productById(id)?.title ?? id);
   app.menu.open(message(app, 'RESTORE PURCHASES', [
     'Checking with the store...', '',
     added.length ? `Restored ${added.length} item${added.length === 1 ? '' : 's'}:` : 'Everything you have bought is already here.',
     ...names.map((t) => `  ${t}`),
+    ...(got.tokens ? ['', `${got.tokens} hint tokens you paid for have arrived.`] : []),
+    ...(got.later ? ['', 'Some hint tokens could not be collected yet. Try again in a moment.'] : []),
     '',
-    PREVIEW_GRANTS
-      ? 'PREVIEW: on a phone this asks the App Store or Google Play for everything bought on your account.'
-      : 'On a phone this asks the App Store or Google Play for everything bought on your account.',
+    app.billing.kind === 'preview' ? 'PREVIEW: on a phone this asks the App Store or Google Play for everything bought on your account.'
+    : app.billing.kind === 'native' ? 'Checked with the App Store or Google Play, and with LOCKNET.'
+    : app.billing.kind === 'stripe' ? 'On the web, sign in to LOCKNET to get back what you bought on any device.'
+    : 'Disks and packs bought on the store page are picked up automatically.',
   ]));
 }
 
@@ -125,8 +138,8 @@ export function tokensPage(app: App): Page {
       ...(isMember(app.profile) ? [] : [`NEXT FREE .... in ${untilRefill(Date.now())}`]),
     ],
     items: () => [
-      ...HINT_PACKS.filter(sellsHere).map((p): Item => ({
-        label: `${p.tokens} tokens`, value: () => p.price,
+      ...HINT_PACKS.filter((p) => sellsHere(p)).map((p): Item => ({
+        label: `${p.tokens} tokens`, value: () => displayPrice(p),
         info: () => 'Mobile and web only. Tokens never expire.',
         act: () => app.menu.open(productPage(app, p)),
       })),
@@ -158,7 +171,7 @@ export function membershipPage(app: App): Page {
     },
     items: () => [
       ...MEMBERSHIPS.map((m): Item => ({
-        label: m.title.replace(`${B.net} `, ''), value: () => m.price + (m.days === 365 ? '/yr' : '/mo'),
+        label: m.title.replace(`${B.net} `, ''), value: () => displayPrice(m) + (m.days === 365 ? '/yr' : '/mo'),
         info: () => m.blurb, act: () => app.menu.open(productPage(app, m)),
       })),
       back(app),
@@ -200,8 +213,9 @@ export function productPage(app: App, p: Product): Page {
     items: () => {
       if (p.kind !== 'tokens' && p.kind !== 'member' && owns(app.profile, p.id)) return [{ label: 'Already in your collection', disabled: () => true }, back(app)];
       if (p.status === 'soon') return [{ label: 'Not out yet', value: () => 'SOON', disabled: () => true }, back(app)];
+      if (app.billing.kind === 'none') return [{ label: `Buy on the ${storefrontName(CHANNEL === 'itch' ? 'itch' : 'steam')} page`, disabled: () => true }, back(app)];
       return [
-        { label: p.kind === 'member' && isMember(app.profile) ? 'Add more time' : 'Order', value: () => p.price, info: () => 'Opens the store to pay.', act: () => app.menu.open(orderPage(app, p)) },
+        { label: p.kind === 'member' && isMember(app.profile) ? 'Add more time' : 'Order', value: () => displayPrice(p), info: () => (app.billing.kind === 'stripe' ? 'Opens a secure card page.' : 'Opens the store to pay.'), act: () => app.menu.open(orderPage(app, p)) },
         back(app),
       ];
     },
@@ -214,31 +228,47 @@ function orderPage(app: App, p: Product): Page {
     body: () => [
       `SHIP TO .... ${app.profile.name}`,
       `ITEM ....... ${p.kind === 'disk' || p.kind === 'pack' ? `${p.label} ${p.title}` : p.title}`,
-      `TOTAL ...... ${p.price}${p.kind === 'member' ? (p.days === 365 ? ' a year' : ' a month') : ''}`,
+      `TOTAL ...... ${displayPrice(p)}${p.kind === 'member' ? (p.days === 365 ? ' a year' : ' a month') : ''}`,
       ...(p.kind === 'member' ? ['', 'Memberships renew until you cancel them in your store account.'] : []),
       '',
-      'PREVIEW: in the finished app the App Store, Google Play or card payment sheet opens here. No money is taken in this build.',
+      app.billing.kind === 'preview' ? 'PREVIEW: in the finished app the App Store, Google Play or card payment sheet opens here. No money is taken in this build.'
+      : app.billing.kind === 'stripe' ? 'You will be taken to a secure card payment page, then brought back here.'
+      : 'The payment sheet from your store opens next.',
     ],
     items: () => [
       { label: 'Cancel', act: () => app.menu.back() },
-      ...(PREVIEW_GRANTS ? [{
-        label: 'Pay (PREVIEW, free)',
-        info: () => 'Preview builds only: pretends the payment went through, so you can see it unlocked.',
-        act: () => { void pay(app, p); },
-      } satisfies Item] : []),
+      app.billing.kind === 'preview'
+        ? {
+          label: 'Pay (PREVIEW, free)',
+          info: () => 'Preview builds only: pretends the payment went through, so you can see it unlocked.',
+          act: () => { void pay(app, p); },
+        } satisfies Item
+        : { label: 'Pay now', value: () => displayPrice(p), info: () => 'Opens the payment screen.', act: () => { void pay(app, p); } } satisfies Item,
     ],
   };
 }
 
 /** Send the order to billing; if the store says yes, the profile records it. */
+/** The DOS-style words for an order that did not go through. */
+export function failureText(res: Extract<PurchaseResult, { ok: false }>): { title: string; lines: string[] } {
+  const why = res.message ?? '';
+  switch (res.reason) {
+    case 'cancelled': return { title: 'NOT ORDERED', lines: ['The payment was cancelled. Nothing was charged.'] };
+    case 'pending': return { title: 'ORDER PENDING', lines: ['Your payment is waiting for approval (Ask to Buy or a slow payment).', 'Nothing is lost: it arrives on its own once it goes through.'] };
+    case 'redirecting': return { title: 'TO THE TILL', lines: ['Taking you to the secure payment page...'] };
+    case 'rejected': return { title: 'NOT ORDERED', lines: [`THE ORDER COULD NOT BE VERIFIED: ${why.toUpperCase()}`, '', 'If you were charged, use RESTORE PURCHASES or contact support.'] };
+    case 'unavailable': return { title: 'NOT ORDERED', lines: [why || 'This cannot be ordered right now.', 'Nothing was charged.'] };
+    default: return { title: 'NOT ORDERED', lines: [why ? why.toUpperCase() : 'The store could not take the order.', 'Nothing was charged.'] };
+  }
+}
+
 async function pay(app: App, p: Product) {
-  const res = await buy(app.billing, app.profile, p.id);
+  const res = await buy(app.billing, app.profile, p.id, Date.now(), () => { app.saveProfile(); app.applySettings(); });
   if (!res.ok) {
-    app.menu.open(message(app, 'NOT ORDERED', [res.reason === 'cancelled' ? 'The payment was cancelled. Nothing was charged.' : 'The store could not take the order. Nothing was charged.']), true);
+    const f = failureText(res);
+    app.menu.open(message(app, f.title, f.lines), true);
     return;
   }
-  app.saveProfile();
-  app.applySettings();
   const lines = [
     p.kind === 'tokens' ? `${p.tokens} hint tokens added. You have ${tokenText(app.profile)}.`
     : p.kind === 'member' ? `Welcome to ${B.net}. Member until ${when(app.profile.member!.until)}.`

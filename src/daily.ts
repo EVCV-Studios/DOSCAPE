@@ -21,8 +21,22 @@ import { addDays, daysBetween, recordDay, streakOn, utcDate, type DailyResult, t
 
 export type { DailyResult };
 
-/** Day #1 of the daily disk. Fixed forever: changing it would renumber every player's results. */
-export const DAILY_EPOCH = '2026-07-01';
+/** The built-in day #1 of the daily disk. */
+const DEFAULT_DAILY_EPOCH = '2026-07-01';
+
+/** A build-time epoch ("YYYY-MM-DD", a real date), or the fallback when it is missing or not valid. */
+export function resolveEpoch(raw: unknown, fallback = DEFAULT_DAILY_EPOCH): string {
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return fallback;
+  const d = new Date(`${raw}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw ? fallback : raw; // rejects 2026-02-30 and the like
+}
+
+/**
+ * Day #1 of the daily disk: one launch setting. Set VITE_DAILY_EPOCH=YYYY-MM-DD at build time to
+ * start the numbering on launch day; otherwise it is the built-in date. Fixed once players have
+ * results: changing it after launch would renumber every player's results.
+ */
+export const DAILY_EPOCH = resolveEpoch(import.meta.env.VITE_DAILY_EPOCH);
 /** A daily run's seed is this plus the day number, so the run itself says which day it is. */
 export const DAILY_SEED_BASE = 1_000_000;
 
@@ -50,9 +64,16 @@ export const dayOfRun = (s: Pick<State, 'chapter' | 'seed'>): number =>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Data = Record<string, any>;
 
-interface Parts { puzzles: Data; room: Data; hints: string[]; solution: (string | { solve: string })[]; par: number; intro: string[] }
+interface Parts { puzzles: Data; room: Data; hints: string[]; solution: (string | { solve: string })[]; par: number; what: string }
 
 const DIRS = ['north', 'south', 'east', 'west'];
+
+/** The opening line: today's disk says "Today's puzzle", an archive day names its number and date. */
+function introLine(day: number, what: string, isToday: boolean): string {
+  return isToday
+    ? `Today's puzzle is ${what}. Everyone in the world has the same one.`
+    : `Daily disk #${day} (${dateOfDay(day)}) is ${what}. Everyone in the world had the same one.`;
+}
 
 function lamps(r: Rng): Parts {
   const code = r.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4).join('');
@@ -83,7 +104,7 @@ function lamps(r: Rng): Parts {
     ],
     solution: [`enter ${code}`],
     par: 40,
-    intro: ['Today\'s puzzle is a code lock. Everyone in the world has the same one.'],
+    what: 'a code lock',
   };
 }
 
@@ -118,7 +139,7 @@ function slide(r: Rng): Parts {
     ],
     solution: ['examine plate', { solve: 'slide' }],
     par: 40,
-    intro: ['Today\'s puzzle is a sliding picture. Everyone in the world has the same one.'],
+    what: 'a sliding picture',
   };
 }
 
@@ -152,7 +173,7 @@ function maze(r: Rng): Parts {
     ],
     solution: route.map((d) => `go ${d}`),
     par: length * 4,
-    intro: ['Today\'s puzzle is a crawl through an air duct. Everyone in the world has the same one.'],
+    what: 'a crawl through an air duct',
   };
 }
 
@@ -185,7 +206,7 @@ function wires(r: Rng): Parts {
     ],
     solution: ['examine wires', { solve: 'wires' }],
     par: 40,
-    intro: ['Today\'s puzzle is a fuse box. Everyone in the world has the same one.'],
+    what: 'a fuse box',
   };
 }
 
@@ -224,20 +245,23 @@ function quiz(r: Rng): Parts {
     ],
     solution: ['use computer', { solve: 'riddle' }],
     par: 20,
-    intro: ['Today\'s puzzle is a number riddle. Everyone in the world has the same one.'],
+    what: 'a number riddle',
   };
 }
 
 const BUILDERS: Record<DailyKind, (r: Rng) => Parts> = { lamps, slide, maze, wires, quiz };
 
-/** The daily disk of day `day` as chapter data (the same shape as a chapter file). */
-export function dailyData(day: number): Data {
+/**
+ * The daily disk of day `day` as chapter data (the same shape as a chapter file).
+ * `isToday` only changes the intro wording; the caller decides it (the engine never reads the clock).
+ */
+export function dailyData(day: number, isToday = true): Data {
   const kind = dailyKind(day);
   const p = BUILDERS[kind](makeRng(hashText(`doscape-daily-${day}`)));
   return {
     chapter: DAILY_CHAPTER, title: `DAILY DISK #${day}`, blurb: `Today's ${KIND_NAMES[kind].toLowerCase()}.`, par: p.par,
     start: { room: 'desk' },
-    intro: p.intro,
+    intro: [introLine(day, p.what, isToday)],
     puzzles: p.puzzles,
     rooms: { desk: { area: 'DAILY DISK', ...p.room, blocked: 'There is nowhere to go. Just the puzzle.' } },
     hints: [{ id: 'daily', lines: p.hints }],
@@ -247,8 +271,8 @@ export function dailyData(day: number): Data {
 }
 
 /** Build and check the daily disk of `day`, and make it playable. */
-export function loadDaily(day: number): Chapter {
-  const data = dailyData(day);
+export function loadDaily(day: number, isToday = true): Chapter {
+  const data = dailyData(day, isToday);
   assertChapter(data, `daily #${day}`);
   const ch = prepareChapter(data);
   setTransientChapter(ch);
@@ -257,7 +281,7 @@ export function loadDaily(day: number): Chapter {
 
 /** A fresh run of the daily disk of `day`. Its puzzles scramble from the day, the same for everyone. */
 export function startDaily(day: number, now = Date.now()): State {
-  loadDaily(day);
+  loadDaily(day, day === todayNumber(now));
   return startChapter(DAILY_CHAPTER, now, dailySeed(day));
 }
 
