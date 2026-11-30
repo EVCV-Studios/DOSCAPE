@@ -146,14 +146,18 @@ function chaptersPage(app: App): Page {
           disabled: () => !open,
           info: () => (!open ? `Finish Chapter ${c.n - 1} to unlock.` : noDisk ? `On DISK ${g.disk}. Insert the disk to play it, or order it.` : c.blurb),
           act: () => {
-            if (noDisk) { app.menu.open(insertDiskPage(app, g.disk, c.n)); return; }
-            const s = app.run();
-            const busy = s && s.mode !== 'won';
-            if (busy) {
-              app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
-                `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
-              ], () => chooseRun(app, c.n)));
-            } else chooseRun(app, c.n);
+            const pick = () => {
+              const s = app.run();
+              const busy = s && s.mode !== 'won';
+              if (busy) {
+                app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
+                  `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
+                ], () => chooseRun(app, c.n)));
+              } else chooseRun(app, c.n);
+            };
+            // Retry on the insert-disk page picks the chapter again, asking before it replaces a run.
+            if (noDisk) { app.menu.open(insertDiskPage(app, g.disk, c.n, pick)); return; }
+            pick();
           },
         };
       }),

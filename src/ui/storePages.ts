@@ -283,17 +283,18 @@ async function pay(app: App, p: Product) {
 /**
  * Shown when you reach the end of the last disk you own, or (with `chapter`) when you try to start a
  * chapter whose disk you do not have (not bought, or a membership that has run out).
+ * `again` is what was refused (start, resume, continue, the weekly challenge): Retry runs it once the disk is owned.
  */
-export function insertDiskPage(app: App, next: number, chapter?: number): Page {
+export function insertDiskPage(app: App, next: number, chapter?: number, again?: () => void): Page {
   const d = DISKS[next - 1];
   // Only offer a disk whose chapters this build has: one that is not out yet (or whose first chapter is not
   // installed) cannot be ordered here, so the page says it is coming instead of selling an empty disk.
   const orderable = !!d && d.status !== 'soon' && !!getChapter((next - 1) * CHAPTERS_PER_DISK + 1);
   const retry = () => {
     if (chapter && ownsChapterDisk(app.profile, chapter)) {
-      // The disk arrived while this page was open (a purchase, a restore, an account sync): carry on.
-      const s = app.run();
-      if (s && s.mode === 'won' && s.chapter === chapter - 1) app.continueGame();
+      // The disk arrived while this page was open (a purchase, a restore, an account sync): do again
+      // exactly what was refused, so a saved run is resumed, not replaced.
+      if (again) again();
       else app.startChapter(chapter);
       return;
     }

@@ -150,12 +150,17 @@ describe('review fixes', () => {
       startChapter: (n: number) => calls.push(`start ${n}`), continueGame: () => calls.push('continue'),
       menu: { open: () => calls.push('message'), back: () => undefined },
     } as unknown as App;
-    const retry = () => insertDiskPage(app, 2, 11).items().find((i) => i.label === 'Retry')!.act!();
-    retry();
+    const retry = (again?: () => void) => insertDiskPage(app, 2, 11, again).items().find((i) => i.label === 'Retry')!.act!();
+    const resume = () => calls.push('resume the refused run');
+    retry(resume);
     expect(calls).toEqual(['message']);
     grantProduct(p, product('disk02'), Date.now());
+    // It repeats exactly what was refused (resume a save, the weekly challenge...), never a fresh start over a saved run.
+    retry(resume);
+    expect(calls).toEqual(['message', 'resume the refused run']);
+    // With nothing to repeat, it starts the chapter.
     retry();
-    expect(calls).toEqual(['message', 'start 11']);
+    expect(calls).toEqual(['message', 'resume the refused run', 'start 11']);
   });
 
   it('a save code brings progress, never purchases', () => {
