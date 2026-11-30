@@ -115,7 +115,7 @@ describe('LOCKNET membership', () => {
     grantProduct(p, product('locknet_yearly'), T0);
     expect(ownsDisk(p, 'disk01', T0)).toBe(true);
     expect(ownsDisk(p, 'disk02', T0)).toBe(true);
-    expect(ownsDisk(p, 'disk03', T0)).toBe(true);
+    expect(ownsDisk(p, 'disk03', T0)).toBe(false);               // not out yet
     expect(ownsDisk(p, 'disk05', T0)).toBe(false);               // not out yet
     const later = T0 + 400 * DAY;
     expect(ownsDisk(p, 'disk02', later)).toBe(false);
@@ -350,7 +350,8 @@ describe('billing (preview) and RESTORE PURCHASES', () => {
     expect(fresh.owned.sort()).toEqual(old.owned.sort());
     expect(added.length).toBe(fresh.owned.length);
     expect(fresh.tokens.paid).toBe(0);                            // consumable: not restored
-    expect(owns(fresh, 'disk03')).toBe(true);                     // the Box Set's disks came back
+    expect(owns(fresh, 'pack01')).toBe(true);                     // the Box Set's disks and packs came back
+    expect(owns(fresh, 'disk03')).toBe(false);                    // a disk that is not out yet was never in it
     // Doing it again changes nothing.
     expect(await restorePurchases(b, fresh, T0)).toEqual([]);
   });

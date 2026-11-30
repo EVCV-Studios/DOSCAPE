@@ -131,9 +131,9 @@ describe('NativeBilling purchase', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const f = mockFetch(() => { throw new Error('must not be called'); });
     const p = newProfile(T0);
-    const res = await buy(native(mockPlugin({ buy: bought('disk03') }), new Verifier({ baseUrl: '', fetch: f.fn })), p, 'disk03', T0);
+    const res = await buy(native(mockPlugin({ buy: bought('disk02') }), new Verifier({ baseUrl: '', fetch: f.fn })), p, 'disk02', T0);
     expect(res.ok && res.receipt.unverified).toBe(true);
-    expect(p.owned).toContain('disk03');
+    expect(p.owned).toContain('disk02');
     expect(f.calls).toHaveLength(0);
     warn.mockRestore();
   });

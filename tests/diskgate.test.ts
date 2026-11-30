@@ -78,11 +78,11 @@ describe('canPlay: progress and the disk', () => {
     expect(gateOf(p, 11, NOW)).toMatchObject({ unlocked: false, owned: true });
   });
 
-  it('the box set opens the disks that are out', () => {
+  it('the box set opens the disks that are out, not one that is only "soon"', () => {
     const p = finished(20);
     grantProduct(p, BOX, NOW);
     expect(canPlay(p, 11, NOW)).toBe(true);
-    expect(canPlay(p, 21, NOW)).toBe(true);
+    expect(canPlay(p, 21, NOW)).toBe(false); // Disk 3 is not out yet
   });
 
   it('a LOCKNET member plays every disk that is out, and loses them when it runs out', () => {
@@ -96,7 +96,8 @@ describe('canPlay: progress and the disk', () => {
   it('a membership does not open a disk that is only "soon"', () => {
     const p = finished(30);
     grantProduct(p, monthly, NOW);
-    expect(canPlay(p, 21, NOW)).toBe(true);
+    expect(canPlay(p, 20, NOW)).toBe(true);
+    expect(canPlay(p, 21, NOW)).toBe(false); // Disk 3 is not out yet
     expect(canPlay(p, 31, NOW)).toBe(false);
   });
 });
