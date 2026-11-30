@@ -278,13 +278,16 @@ async function pay(app: App, p: Product) {
   app.menu.open(message(app, 'DELIVERED', lines, () => app.menu.back()), true);
 }
 
-/** Shown when you reach the end of the last disk you own. */
-export function insertDiskPage(app: App, next: number): Page {
+/**
+ * Shown when you reach the end of the last disk you own, or (with `chapter`) when you try to start a
+ * chapter whose disk you do not have (not bought, or a membership that has run out).
+ */
+export function insertDiskPage(app: App, next: number, chapter?: number): Page {
   const d = DISKS[next - 1];
   return {
     title: 'DRIVE A:',
     body: () => [
-      `End of Disk ${next - 1}.`,
+      chapter ? `Chapter ${chapter} is on Disk ${next}.` : `End of Disk ${next - 1}.`,
       '',
       `Please insert DISK ${next} in drive A:`,
       '',

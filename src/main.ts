@@ -14,7 +14,8 @@ import { buildKeyboard, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickSet } from 
 import { createMenu } from './ui/menu';
 import { mainPage, helpPage, message, type App } from './ui/pages';
 import { insertDiskPage, storePage, packsPage } from './ui/storePages';
-import { diskOf, productById } from './store';
+import { productById } from './store';
+import { diskNumberOf, ownsChapterDisk } from './diskgate';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Membership, type Profile } from './profile';
@@ -477,7 +478,19 @@ async function enterGame() {
   focus();
 }
 
+/**
+ * The disk for chapter n is not in the drive (never bought, or a membership that has run out): show the
+ * "insert disk" page, with the store a step away, instead of starting or resuming it. True if it did.
+ */
+function refuseWithoutDisk(n: number): boolean {
+  if (ownsChapterDisk(profile, n)) return false;
+  showMenu();
+  menu.open(insertDiskPage(app, diskNumberOf(n), n));
+  return true;
+}
+
 function beginChapter(n: number, classic = false, after?: State) {
+  if (refuseWithoutDisk(n)) return;
   // A random layout, unless CLASSIC (seed 0, layout A, puzzles scrambled by chance as they always were).
   // Carrying on from a finished chapter (`after`) keeps its layout, so what it told you is still true.
   const seed = classic ? 0 : after ? continuationSeed(after, n, Math.random()) : 1 + Math.floor(Math.random() * 2_000_000_000);
@@ -500,6 +513,7 @@ function beginDaily(day = todayNumber(Date.now())) {
 
 /** Start (or resume) this week's LOCKNET challenge: its chapter and seed, kept apart from the story. */
 function beginWeekly(c: Challenge) {
+  if (refuseWithoutDisk(c.chapter)) return; // the weekly chapter can be on a disk the player does not have
   if (run && !weekly && run.chapter !== DAILY_CHAPTER) stash = run;
   weekly = weeklyFor(c, savedWeekly());
   run = weekly.run;
@@ -531,8 +545,8 @@ function continueGame() {
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
     if (ch < LAST_CHAPTER) beginChapter(ch + 1, false, run);
-    else { showMenu(); menu.open(insertDiskPage(app, diskOf(ch) + 1)); }
-  } else void enterGame();
+    else { showMenu(); menu.open(insertDiskPage(app, diskNumberOf(ch) + 1)); }
+  } else if (!refuseWithoutDisk(ch)) void enterGame(); // a save in a chapter whose disk has lapsed asks for it
 }
 
 function toDos(clear = true) {

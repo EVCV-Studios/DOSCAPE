@@ -120,9 +120,6 @@ export function grantedIds(p: Product): string[] {
 /** Does the player have it? A wrapper over the entitlements, so LOCKNET membership counts too. */
 export const owns = (p: Profile, id: string) => ownsProduct(p, id);
 
-/** Which disk a chapter is on. */
-export const diskOf = (chapter: number) => Math.ceil(chapter / 10);
-
 /** A 3.5" floppy with a handwritten label. */
 export function floppy(label: string, title: string): string[] {
   const l = (t: string) => t.slice(0, 11).padEnd(11);
