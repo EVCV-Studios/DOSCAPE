@@ -1,0 +1,562 @@
+# CHAPTER 17: THE OFFICE
+#
+# An internal door from the tape room (chapter 16) opens into the night supervisor's office.
+#   Office door (the one safe spot) -> desk (the typed night order; a drawer)
+#                                   -> board wall (two lists, the tide timetable, a filing cabinet)
+#                                   -> the passage -> the iron stair gate (alarm panel + keypad).
+# A grey-coat supervisor walks his round between the desk, the board, the passage and the gate
+# (patrol: every command in the office moves him on one stop). Learn his round, fetch a screwdriver,
+# bypass the alarm loop (wires), then key in the gate code (the low water of the night on the lists).
+# Down the iron stair is an old railway platform: chapter 18.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 17
+title: THE OFFICE
+blurb: A grey coat walks his round. The way down is past him.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: screwdriver in the desk drawer;     round card on the board wall; lists say WEDNESDAY, gate code 0321
+#   B: screwdriver in the filing cabinet;  round card on the desk;       lists say THURSDAY,  gate code 0415
+#   C: screwdriver in the coat by the door; round card on the tape room door; lists say TUESDAY, gate code 0109
+# Each layout also has its own supervisor's round, wiring grid and timetable. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      night_day: WEDNESDAY
+      gate_code: "0321"
+      tide_rows:
+        - "MON    LOW 0155    HIGH 0801"
+        - "TUE    LOW 0238    HIGH 0844"
+        - "WED    LOW 0321    HIGH 0927"
+        - "THU    LOW 0404    HIGH 1010"
+        - "FRI    LOW 0447    HIGH 1053"
+      night_short: WED
+      first_list: "0412   2210   1745   0968"
+      second_list: "1187   0652   3305"
+      tiles: [IILI, LLLL, IILL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Run it along the top row to the third piece, down one, across to the right-hand end, then down to the bottom right piece.
+      cycle: [passage, gate, desk, desk, away, passage, board, desk, away, board]
+      round_pattern: "PASSAGE - GATE - DESK - DESK - OUT - PASSAGE - BOARD - DESK - OUT - BOARD -"
+      round_rest: He sits at his desk for two turns together and once more later, and he leaves the room twice.
+      round_hint: He goes passage, gate, desk, desk, out, passage, board, desk, out, board, then starts again.
+      driver_hint_a: A man keeps his tools in his desk. The desk is WEST of the door, and he is not always at it.
+      driver_hint_b: "From the door, once the desk is clear: W, then SEARCH DESK."
+      before_gate: [e, examine card, examine tides, examine lists, w, wait, wait, w, search desk, examine order, e]
+  B:
+    flags: [driverInCabinet, cardAtDesk]
+    values:
+      night_day: THURSDAY
+      gate_code: "0415"
+      tide_rows:
+        - "TUE    LOW 0243    HIGH 0855"
+        - "WED    LOW 0330    HIGH 0942"
+        - "THU    LOW 0415    HIGH 1028"
+        - "FRI    LOW 0502    HIGH 1115"
+        - "SAT    LOW 0549    HIGH 1202"
+      night_short: THU
+      first_list: "0733   1902   2561   0148"
+      second_list: "3017   1244   0899"
+      tiles: [ILII, LLIL, LIII]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Take it one piece along the top, down, back left, down the left edge, then all the way along the bottom row.
+      cycle: [passage, board, away, passage, gate, away, desk, desk]
+      round_pattern: "PASSAGE - BOARD - OUT - PASSAGE - GATE - OUT - DESK - DESK -"
+      round_rest: He passes down the passage twice on every round, and sits at his desk for two turns at the end.
+      round_hint: He goes passage, board, out, passage, gate, out, desk, desk, then starts again.
+      driver_hint_a: A man keeps odds and ends in a filing cabinet. It stands under the board wall, EAST of the door.
+      driver_hint_b: "From the door, once the board wall is clear: E, then SEARCH CABINET."
+      before_gate: [w, examine card, examine order, e, e, examine tides, examine lists, search cabinet, w, wait, wait]
+  C:
+    flags: [driverOnPeg, cardAtDoor]
+    values:
+      night_day: TUESDAY
+      gate_code: "0109"
+      tide_rows:
+        - "MON    LOW 0023    HIGH 0636"
+        - "TUE    LOW 0109    HIGH 0722"
+        - "WED    LOW 0156    HIGH 0809"
+        - "THU    LOW 0242    HIGH 0855"
+        - "FRI    LOW 0329    HIGH 0942"
+      night_short: TUE
+      first_list: "2406   0870   1593   3122"
+      second_list: "0345   2918   1066"
+      tiles: [LIII, ILIL, LLIL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Take it straight down the left edge to the bottom row, one piece along, then up, across the middle row, and down the right edge.
+      cycle: [passage, desk, passage, board, desk, board, gate, desk]
+      round_pattern: "PASSAGE - DESK - PASSAGE - BOARD - DESK - BOARD - GATE - DESK -"
+      round_rest: He never leaves the office for long. He is at his desk three times on every round.
+      round_hint: He goes passage, desk, passage, board, desk, board, gate, desk, then starts again.
+      driver_hint_a: A man hangs his coat by the door he comes in at. Something heavy may weigh down its pocket.
+      driver_hint_b: "At the tape room door, type: SEARCH COAT."
+      before_gate: [examine card, search coat, wait, wait, wait, e, examine tides, examine lists, w, w, examine order, e, wait]
+
+# Chapter 17 begins just inside the supervisor's office, with the tape room door shut behind you.
+start:
+  room: off_door
+  inv: [torch]
+
+intro:
+  - The door from the tape room has no handle on this side. It swings shut behind you, and the latch drops.
+  - A low brick room, painted cream, lit by one green-shaded lamp. A desk, a wall of papers, and a smell of cold tea.
+  - Somewhere in the passage to the north, boots are walking away from you, and a torch beam swings across the brick.
+
+extra_verbs: [bypass]
+
+items:
+  torch:
+    name: a torch
+    aliases: [torch, flashlight]
+    desc: A heavy rubber torch from the stores, its beam a little yellow. It has seen you this far.
+  driver:
+    name: a screwdriver
+    aliases: [screwdriver, driver, tool]
+    desc: A long flat-bladed screwdriver with a grey taped handle. Someone has scratched a tiny arrow into the tape.
+
+words:
+  desk: [desk, chair, lamp, swivel, in tray, tray]
+  drawer: [drawer, drawers]
+  order: [order, orders, sheet, typed, paper, papers, blotter, night order]
+  card: [card, round, rota, duty, chart, round card]
+  tides: [tides, tide, timetable, table, times, tide table]
+  lists: [lists, list, names, numbers, returned, pinned]
+  cabinet: [cabinet, filing, files, file, folders, folder, cupboard, drawer, drawers]
+  board: [board, boards, cork, wall, pins, notices, papers]
+  coat: [coat, coats, peg, pegs, pocket, pockets]
+  tapedoor: [door, tape room, tape, latch, handle]
+  passage: [passage, cable, brick, bricks, dark]
+  irongate: [gate, bars, iron, ironwork, stair, stairs, steps, spiral, latch, lock]
+  alarm: [panel, alarm, cover, screws, screw, loop, box, bell, wires, wiring, wire, grey]
+  keypad: [keypad, pad, buttons, button, display, post]
+  super: [supervisor, man, coat, grey coat, boots, footsteps, steps]
+
+snippets:
+  # ── What is written down ──
+  read_order:
+    - set: seenOrder
+    - say: A typed sheet on plain paper, tucked under the blotter. It has been read so often the folds have gone soft.
+    - gap: true
+    - title:
+        - "   NIGHT ORDER"
+        - "   THE IRON STAIR GATE IS FOR THE LINE ONLY."
+        - "   THE CODE IS THE LOW WATER, FOUR FIGURES,"
+        - "   24 HOUR CLOCK, FOR THE NIGHT ON THE LISTS."
+        - "   THE TIMETABLE IS ON THE BOARD."
+        - "   THE ALARM LOOP IS BROKEN AT ITS PANEL FIRST."
+        - "   NOBODY ELSE BREAKS IT."
+        - "   R.H."
+    - gap: true
+    - dim: No signature. Never a signature. Just the two letters.
+  read_lists:
+    - set: seenLists
+    - say: Two typed sheets are pinned side by side, on the same plain paper as everything else. Each is headed with a date, and underneath it, a line of numbers.
+    - gap: true
+    - title:
+        - "   TO BE RETURNED ABOVE"
+        - "   FOR THE NIGHT OF {night_day}"
+        - "   {first_list}"
+    - gap: true
+    - title:
+        - "   NOT TO BE RETURNED"
+        - "   FOR THE NIGHT OF {night_day}"
+        - "   {second_list}"
+    - gap: true
+    - say: Under the second list, in pencil, someone has added one more number and ringed it twice. You know it. It is the number from the photograph in the ward, and from the label on the reel. It is yours.
+    - dim: Under both lists, in ink, the same two letters. R.H.
+  read_tides:
+    - set: seenTides
+    - say: "A printed card, damp-curled at the corners. The heading says: THE OUTFALL, NIGHT TIDES. Times are on the 24 hour clock."
+    - gap: true
+    - title: "{tide_rows}"
+    - gap: true
+    - dim: Somebody has underlined the word LOW in every row.
+  read_card:
+    - set: seenCard
+    - say: "A card in a tidy, tired hand. Across the top: NIGHT SUPERVISOR - ROUND OF THE OFFICE. Under it:"
+    - gap: true
+    - title:
+        - "   {round_pattern}"
+        - "   {round_pattern}"
+    - gap: true
+    - say: "Under the round: One stop each time anything moves in this room. Be at the right place. Never early. Never late."
+    - say: "{round_rest}"
+    - say: "At the foot, in another hand: THE DOOR BY THE TAPE ROOM IS NOT ON THE ROUND."
+
+  # ── The screwdriver ──
+  take_driver_drawer:
+    - set: driverTaken
+    - give: driver
+    - say: In the top drawer, under a ration book of tea and a ball of string, lies a long screwdriver with a taped handle. (Taken.)
+  take_driver_cabinet:
+    - set: driverTaken
+    - give: driver
+    - say: You angle the torch into the lowest drawer. Behind a bundle of forms tied with string, a long screwdriver with a taped handle. (Taken.)
+  take_driver_coat:
+    - set: driverTaken
+    - give: driver
+    - say: The grey coat on the peg hangs heavy on one side. In the pocket, wrapped in a cloth, a long screwdriver with a taped handle. (Taken.)
+
+  # ── The iron stair gate ──
+  open_panel:
+    - set: panelOpen
+    - say: You set the blade into the four slotted screws one after another. The cover comes away and hangs on its wire.
+    - say: Inside, the loop wiring has been twisted out of place, so the bell stays live. Turn each piece until the loop is broken the right way.
+    - puzzle: wires
+  wires_again:
+    - say: The loop wiring is twisted out of place. Turn each piece until the power goes where it should.
+    - puzzle: wires
+  gate_opens:
+    - set: gateOpen
+    - say: You key in {digits|1}. A lamp on the pad goes green, and deep in the gate a bolt as thick as your wrist slides back.
+    - say: The iron gate swings inward on a long, cold breath of air. Beyond it, an iron stair spirals down into the dark.
+  bad_code:
+    - alert: " {digits|1} - WRONG. A BELL RINGS. "
+    - say: The bell clangs once, hard, and a voice somewhere calls out. You run for the dark by the tape room door, and flatten yourself against the wall.
+    - say: Boots stop. Wait. Start again. After a long minute, they go back to their round.
+    - move: off_door
+  go_down:
+    - say: You take the iron stair one slow step at a time, the torch beam wobbling across the brick.
+    - say: The air changes as you go down, damp and cold and tasting of iron and old soot. Far below, something like a dripping tap.
+    - say: At the bottom, a platform.
+    - mode: won
+
+rulesets:
+  # In the office you can always hold still and listen. The door by the tape room is the one safe place.
+  office_wait:
+    rules:
+      - verbs: [wait]
+        say: You hold still, and listen.
+  torch:
+    rules:
+      - verbs: [light, use]
+        nouns: [torch, flashlight]
+        say: The torch is already on. The beam shakes slightly in your hand.
+
+puzzles:
+  # The alarm loop on the iron stair gate: 4 x 3 pieces. I = straight, L = corner.
+  # Power comes in on the left of the top row; the lock is right of the bottom row.
+  wires:
+    type: wires
+    title: " ALARM LOOP - STAIR GATE "
+    tiles: "{tiles}"
+    done_text: LOOP BROKEN.
+    step_back: alarm panel
+    if: "room:off_gate & !alarmOff"
+    onSolved:
+      - set: alarmOff
+      - gap: true
+      - say: The last wire turns into place. The red lamp on the panel flickers, then dies. The brass bell gives a small, dry click.
+      - say: On the keypad beside it, a green lamp comes on, and under it the display says CODE.
+
+  # The supervisor's round. Every command you give in the office moves him one stop on.
+  # You are caught if he lands on the spot you are in. The door by the tape room is the one safe place.
+  round:
+    type: patrol
+    cycle: "{cycle}"
+    start: 0
+    says:
+      desk: A chair creaks. A pen scratches at the desk, and a cup is set down on the blotter.
+      board: Shoes stop at the board wall. A pin taps, and paper rustles.
+      passage: His boots cross to the passage. A torch beam sweeps along the brick, and goes out of sight.
+      gate: Keys jingle at the iron gate. He rattles it, then taps the bell.
+      away: His boots go off through a far door and fade. The office is empty, and the lamp hums.
+    area: [off_door, off_desk, off_board, off_passage, off_gate]
+    watch:
+      off_desk: desk
+      off_board: board
+      off_passage: passage
+      off_gate: gate
+    spotted:
+      - alert: " SPOTTED! A WHISTLE SHRILLS. "
+      - say: "A grey coat turns. \"Subject!\" he says, flat and unhurried, and the torch beam finds your face."
+      - say: You do not wait for the rest. You bolt for the dark by the tape room door, and press yourself into it.
+      - say: Boots come toward you, stop, and turn away. "Rats," he says, to nobody. He goes back to his round.
+      - move: off_door
+
+rooms:
+  # ── Just inside the tape room door (safe) ──
+  off_door:
+    area: THE OFFICE
+    include: [torch, office_wait]
+    look:
+      - title: Supervisor's office, by the tape room door
+      - say: A long, low brick room, painted cream, with a green-shaded lamp burning over a desk to the west. A wall of pinned papers is to the east. In the north wall, an opening leads into a dark passage.
+      - say: A grey coat hangs from a peg by the door you came through.
+      - if: cardAtDoor
+        say: A card is pinned to the back of the door.
+    rules:
+      # Layout C: the round card is on the tape room door, and the screwdriver is in the coat.
+      - nouns: [$card]
+        if: cardAtDoor
+        run: read_card
+      - nouns: [$coat]
+        verbs: [search, take, open, use]
+        if: "driverOnPeg & !driverTaken"
+        run: take_driver_coat
+      - nouns: [$coat]
+        verbs: [search, take, open, use]
+        say: The pockets hold a handkerchief and a tangle of string. Nothing you can use.
+      - nouns: [$coat]
+        say: A grey coat, too big for you, stiff with damp. It smells of cold tea.
+      - verbs: [search]
+        if: "driverOnPeg & !driverTaken"
+        run: take_driver_coat
+      - nouns: [$tapedoor]
+        verbs: [open, use, go, take]
+        say: There is no handle on this side. The latch dropped behind you, and you do not want to go back anyway.
+      - nouns: [$tapedoor]
+        say: A plain steel door, shut, with no handle on this side.
+      - nouns: [$passage]
+        say: The passage goes north, out of the lamplight. A cable is clipped along the brick, and from far away comes the tap of a bell.
+      - nouns: [$super]
+        say: You cannot see him from here. You can only hear him.
+      - verbs: [go]
+        dir: [south]
+        say: The tape room is behind a door with no handle. There is no going back.
+      - verbs: [go]
+        nouns: [desk]
+        go: off_desk
+      - verbs: [go]
+        nouns: [board, wall]
+        go: off_board
+      - verbs: [go]
+        nouns: [passage]
+        go: off_passage
+    exits:
+      west: off_desk
+      east: off_board
+      north: off_passage
+    blocked: Cream paint and brick.
+
+  # ── The desk ──
+  off_desk:
+    area: THE OFFICE
+    include: [torch, office_wait]
+    look:
+      - title: Supervisor's office, the desk
+      - say: A grey steel desk, a swivel chair pushed back from it, a green-shaded lamp. A blotter, an in-tray, a cold cup, and a drawer.
+      - if: cardAtDesk
+        say: A card is propped against the lamp.
+    rules:
+      # Layout B: the round card is propped against the lamp.
+      - nouns: [$card]
+        if: cardAtDesk
+        run: read_card
+      - nouns: [$order]
+        run: read_order
+      - nouns: [$drawer, $desk]
+        verbs: [search, open, take]
+        if: "!driverInCabinet & !driverOnPeg & !driverTaken"
+        run: take_driver_drawer
+      - nouns: [$drawer]
+        verbs: [search, open, take, examine]
+        say: A ration of tea, a ball of string, a stub of pencil. Nothing you can use.
+      - nouns: [$desk]
+        verbs: [search]
+        say: A typed sheet under the blotter, and a drawer, and nothing else.
+      - nouns: [$desk]
+        say: A tidy desk, for a man who works nights. A typed sheet lies under the blotter. There is a drawer.
+      - verbs: [search]
+        if: "!driverInCabinet & !driverOnPeg & !driverTaken"
+        run: take_driver_drawer
+      - verbs: [search]
+        say: A typed sheet under the blotter, and a drawer, and nothing else.
+    exits:
+      east: off_door
+    blocked: Brick, and the cold.
+
+  # ── The board wall ──
+  off_board:
+    area: THE OFFICE
+    include: [torch, office_wait]
+    look:
+      - title: Supervisor's office, the board wall
+      - say: The east wall is covered, floor to vault, with cork and brown paper. Typed sheets are pinned in rows, and a printed card hangs among them. A grey filing cabinet stands underneath.
+      - if: "!cardAtDesk & !cardAtDoor"
+        say: A card with a neat handwritten chart is pinned beside the lamp bracket.
+    rules:
+      # Layout A: the round card is on the board wall.
+      - nouns: [$card]
+        if: "!cardAtDesk & !cardAtDoor"
+        run: read_card
+      - nouns: [$lists]
+        run: read_lists
+      - nouns: [$tides]
+        run: read_tides
+      # Layout B: the screwdriver is in the filing cabinet.
+      - nouns: [$cabinet]
+        verbs: [search, open, take, examine]
+        if: "driverInCabinet & !driverTaken"
+        run: take_driver_cabinet
+      - nouns: [$cabinet]
+        verbs: [search, open, take, examine]
+        say: Forms tied in bundles with string, STORES RETURNS and NIGHT LOG, and a dead moth. Nothing you can use.
+      - nouns: [$board]
+        say: Typed sheets, a printed card, a card with a chart. Two long lists are pinned side by side. A grey cabinet stands underneath.
+      - verbs: [search]
+        if: "driverInCabinet & !driverTaken"
+        run: take_driver_cabinet
+      - verbs: [search]
+        say: Papers pinned over papers. The two long lists and the printed card are the ones that are read.
+    exits:
+      west: off_door
+    blocked: Cork and brown paper, to the vault.
+
+  # ── The passage ──
+  off_passage:
+    area: THE PASSAGE
+    include: [torch, office_wait]
+    look:
+      - title: The passage
+      - say: A narrow brick passage, unlit. Your torch finds a cable clipped along the wall, a drain in the floor, and nothing else. At the far end, to the north, the beam picks out black ironwork.
+    rules:
+      - nouns: [$passage]
+        say: Wet brick, an old drain, and a new cable. The cable runs north.
+      - nouns: [$irongate]
+        say: Black ironwork, at the far end of the passage.
+      - verbs: [go]
+        nouns: [gate]
+        go: off_gate
+    exits:
+      south: off_door
+      north: off_gate
+    blocked: Wet brick.
+
+  # ── The iron stair gate ──
+  off_gate:
+    area: THE PASSAGE
+    include: [torch, office_wait]
+    look:
+      - title: The iron stair gate
+      - say: The passage ends in a gate of black iron, floor to vault, set in the brick. Beyond it an iron stair spirals down into the dark.
+      - if: "!alarmOff"
+        say: Beside it, a grey alarm panel, its cover held by four screws, has a wire running up to a brass bell. A red lamp burns on a keypad post.
+      - if: "alarmOff & !gateOpen"
+        say: Beside it, the alarm panel hangs open and dead. A green lamp burns on the keypad post.
+      - if: gateOpen
+        say: The gate stands open on the stair.
+    rules:
+      - either: [$alarm]
+        verbs: [open, use, bypass, search, take]
+        if: "alarmOff"
+        say: The panel is open and dead. The bell does not move.
+      - either: [[$alarm], [driver, screwdriver, tool]]
+        verbs: [open, use, bypass]
+        if: "has:driver & panelOpen"
+        run: wires_again
+      - either: [[$alarm], [driver, screwdriver, tool]]
+        verbs: [open, use, bypass]
+        if: "has:driver & !panelOpen"
+        run: open_panel
+      - nouns: [driver, screwdriver, tool]
+        verbs: [use]
+        if: "has:driver & panelOpen"
+        run: wires_again
+      - nouns: [driver, screwdriver, tool]
+        verbs: [use]
+        if: "has:driver & !panelOpen"
+        run: open_panel
+      - either: [$alarm]
+        verbs: [open, use, bypass, take]
+        if: "!has:driver"
+        say: Four slotted screws hold the cover on. You have nothing to turn them with.
+      - nouns: [$alarm]
+        verbs: [examine, search]
+        if: "panelOpen & !alarmOff"
+        run: wires_again
+      - nouns: [$alarm]
+        if: "!alarmOff"
+        say: A grey metal alarm panel with four slotted screws, and a wire running up to a brass bell. A label says LOOP. The loop is live.
+      - nouns: [$keypad]
+        if: gateOpen
+        say: The lamp on the pad is green. The gate is open.
+      - nouns: [$keypad]
+        if: alarmOff
+        say: A keypad of ten buttons and a green lamp. The display says CODE.
+      - nouns: [$keypad]
+        say: A keypad of ten buttons, and a red lamp. The display says LOOP LIVE.
+      - nouns: [$irongate]
+        verbs: [open, use, go, take]
+        if: gateOpen
+        run: go_down
+      - nouns: [$irongate]
+        verbs: [open, use, go, take]
+        say: The gate does not move. It wants a code on the keypad, and the loop broken first.
+      - nouns: [$irongate]
+        say: Black iron, floor to vault, and beyond it a spiral stair going down.
+      - verbs: [go]
+        dir: [down]
+        if: gateOpen
+        run: go_down
+      - verbs: [go]
+        dir: [down]
+        say: The gate is in the way. It is locked.
+      - verbs: [enter]
+        if: gateOpen
+        say: The gate is already open.
+      - verbs: [enter]
+        if: "!alarmOff"
+        sys: "LOOP LIVE. RELEASE REFUSED."
+      - verbs: [enter]
+        code: "{gate_code}"
+        run: gate_opens
+      - verbs: [enter]
+        digits: 4
+        run: bad_code
+      - verbs: [enter]
+        say: The display shows four blank slots. It wants four figures.
+    exits:
+      south: off_passage
+    blocked: Black iron, and wet brick.
+
+hints:
+  # ── Gate open ──
+  - id: gate-down
+    if: gateOpen
+    lines:
+      - The gate stands open. The iron stair goes down.
+      - "Type: DOWN"
+  # ── The alarm is dead ──
+  - id: gate-code
+    if: alarmOff
+    lines:
+      - The alarm loop is broken. Now the keypad on the gate wants a code.
+      - "The night order on the desk said: the code is the LOW WATER, four figures, for the night on the lists. The timetable is on the board wall, and the lists say {night_day}."
+      - "On the timetable, the LOW for {night_short} is {gate_code}. At the gate, type: ENTER {gate_code}"
+  # ── The panel is open ──
+  - id: wires
+    if: "panelOpen"
+    lines:
+      - The loop wiring is scrambled. EXAMINE PANEL to work on it.
+      - Tap a piece of wire to turn it. Lit wire shows the power getting through.
+      - "{wires_hint}"
+  # ── You have the screwdriver ──
+  - id: to-gate
+    if: "has:driver"
+    lines:
+      - You have the tool. The alarm panel is on the iron gate at the end of the passage, north of the office door. Mind the supervisor's round.
+      - "{round_hint} The door by the tape room is not on his round: it is always safe."
+      - "Go to the gate when he is not due in the passage. From the door, type: N, N, then USE SCREWDRIVER ON PANEL"
+  # ── Nothing yet ──
+  - id: driver
+    if: "!has:driver"
+    lines:
+      - The gate down is alarmed, and the alarm panel is screwed shut. You need a screwdriver, and the supervisor's office is where a man keeps his tools. Walk round it and examine things.
+      - "The supervisor walks a round, and every command you give moves him one stop. He catches you if he lands on the place you stand. The card of his round will help. The door by the tape room is always safe."
+      - "{round_hint}"
+      - "{driver_hint_a}"
+      - "{driver_hint_b}"
+
+win:
+  area: THE PLATFORM
+
+solution:
+  - "{before_gate}"
+  - n
+  - n
+  - use screwdriver on panel
+  - solve: wires
+  - enter {gate_code}
+  - down
