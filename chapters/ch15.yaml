@@ -83,7 +83,7 @@ intro:
   - You switch the torch off. You do not need it. Every light in here is on.
   - A long, clean, quiet room. It smells of starch and warm dust. Somewhere, very low, there is a hum.
 
-extra_verbs: [sit, wear, put, listen, arrange, spread]
+extra_verbs: [sit, wear, put, listen, arrange, spread, insert, show, slide, feed, play]
 
 items:
   torch:
@@ -297,6 +297,8 @@ rooms:
         say: The door has closed behind you. There is no handle on this side. You are not going back that way.
       - nouns: [$hum]
         say: Very low, from the north. You feel it more than hear it.
+      - nouns: [tile, tiles, wall, walls, floor, paint, lobby]
+        say: Pale green to shoulder height, cream above, scrubbed so often that the pattern has gone out of the tiles. Nothing has been written on any of it.
     exits:
       north: ward_aisle
     blocked: Tiled wall.
@@ -337,6 +339,11 @@ rooms:
       - say: Four iron beds stand against the west wall, with a brass number plate at each head, 1 to 4. Each is made with hospital corners, and each pillow is smooth.
       - say: Over every bed head hangs a bulb of frosted glass, with a cord and a push button beside it. The card holders at the foot of the beds are empty.
     rules:
+      - verbs: [enter]
+        nouns: [button, buttons, cord, cords, push]
+        say: You press the nearest button. Nothing happens. The cord hangs, the bulb stays as it was. Nobody up here has been asked for.
+      - nouns: [$pillow]
+        say: Square, smooth and plump. No head has ever lain on it.
       - nouns: [$bulbs]
         if: callsAnswered
         say: The little bulbs over the four beds are dark now. Nobody is calling.
@@ -374,6 +381,9 @@ rooms:
         verbs: [search, take, open, use, examine]
         if: "photoInBed & !photoTaken"
         run: take_photo_bed
+      - verbs: [enter]
+        nouns: [button, buttons, cord, cords, push]
+        say: You press the nearest button. Nothing happens. The cord hangs, the bulb stays as it was. Nobody up here has been asked for.
       - nouns: [$bulbs]
         if: callsAnswered
         say: The little bulbs over the four beds are dark now. Nobody is calling.
@@ -387,6 +397,8 @@ rooms:
         say:
           - You lift a slat of the nearest blind. Behind the glass there is brick.
           - Someone has painted a pale blue sky on it, with a few small clouds and, high in one corner, a bird. The paint is fresh. It looks as if it is done again every so often.
+      - nouns: [$pillow]
+        say: Square, smooth and plump. No head has ever lain on it.
       - nouns: [$beds]
         verbs: [search, take, open]
         if: "photoInBed & !photoTaken"
@@ -430,6 +442,8 @@ rooms:
       - nouns: [station, office]
         verbs: [go, open, use]
         go: nurses_station
+      - nouns: [station, office]
+        say: A glass-fronted station, the size of a cupboard, its door ajar. A desk, a clipboard, a board on the back wall. It is to the west.
       - nouns: [$hum]
         say: It comes from the padded door, or from behind it. It has a pitch you can feel in your teeth.
     exits:
@@ -507,6 +521,8 @@ rooms:
         run: use_phones
       - nouns: [$phones]
         say: Heavy black headphones on a coiled cord. The cord runs into the padding. The cups are worn smooth.
+      - verbs: [listen]
+        say: The hum comes from everywhere at once. If you stop breathing, something small and patient underneath it seems to be counting.
       - nouns: [$hum]
         say: It does not come from any one place. It has no beat. It is the sound of something that never needs to stop.
       - nouns: [$padding]
@@ -530,6 +546,26 @@ rooms:
       - say: A narrow room behind a long panel of glass, from which the chair can be watched. A recording desk with a row of switches stands under a clock. Floor-to-ceiling shelves of flat grey boxes fill the back wall, each with a typed label.
       - say: In the north wall is a steel door marked ARCHIVE. Beside it, a slot the width of a reel box, with a lamp over it.
     rules:
+      # Putting the reel back on the shelf is not what it is for.
+      - verbs: [put, use, slide, insert, feed]
+        with: [shelf, shelves, boxes, gap]
+        if: has:reel
+        say: You hold the reel over the gap in the shelf, and stop. It is the one thing in the whole archive that is yours. You keep it.
+      - verbs: [put, use, slide, insert, feed, show]
+        with: [desk, switches, switch, glass, pane, strip, clock]
+        if: has:reel
+        say: The recording desk has nothing on it to thread a reel on. The only thing in here that wants one is the slot by the archive door.
+      # Showing the reel to the slot opens the archive door.
+      - verbs: [use, put, insert, show, slide, feed, open]
+        with: [slot, lamp, archive, steel, door]
+        if: has:reel
+        run: leave_ward
+      - verbs: [use, put, insert, show, slide, feed]
+        nouns: [reel, tape, spool]
+        if: has:reel
+        run: leave_ward
+      - verbs: [play, listen]
+        say: Nothing in the booth will play a reel. There is only the slot by the archive door, and a recording desk with nothing on it to thread.
       # Taking the reel: a number from the photograph.
       - nouns: [$shelf]
         verbs: [take, search, open, examine, use]
