@@ -487,8 +487,8 @@ hints:
     if: wardFree
     lines:
       - The lock has let go. The door marked WARD is at the south end of the hall, and the old man's round does not go that far.
-      - You still have to cross the engine floor to get there. Do not step onto it when he is at the engine. From the switchboard, go W when he is not at the engine, then S.
-      - "Type: W (from the switchboard, when he is not at the engine), then S, then OPEN DOOR"
+      - You still have to cross the engine floor to get there. He moves on as you move, so what matters is his NEXT stop. The line after each command says where he is now, and the card gives his round in order.
+      - "From the switchboard, type W only when his next stop on the card is not the engine. Then S, then OPEN DOOR."
   # ── The patch panel is open ──
   - id: patch
     if: "feederSet & !wardFree"
