@@ -342,6 +342,112 @@ describe('Google: settling with Google only once the purchase is safely recorded
   });
 });
 
+describe('Google: a lost reply for a hint pack that Google has already consumed', () => {
+  const CLAIM = 'claim-aaaaaaaaaaaaaaaa';
+  const OTHER = 'claim-bbbbbbbbbbbbbbbb';
+  const pack = (w: World, claimId?: string, token?: string, productId = 'hints_10', transaction = TOKEN) => verify(w, productId, transaction, token, claimId ? { claimId } : {});
+
+  /** The Play API after the purchase was consumed: it no longer answers for the token. */
+  function consumed(g: Fake, token = TOKEN) { delete g.products[token]; }
+
+  it('the same claim asking again still gets its tokens: the recorded purchase is served before Google is asked anything', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    const first = await pack(w, CLAIM);
+    expect([first.json.grants.tokens, first.json.delivery]).toEqual([10, 'delivered']);
+    expect(g.calls).toContainEqual({ method: 'POST', path: `purchases/products/hints_10/tokens/${TOKEN}:consume` }); // consumed BEFORE the reply
+    // ... the reply never arrived, and Google will not answer for a consumed token (404): the retry must not need Google.
+    consumed(g);
+    const before = w.outbound.length;
+    const retry = await pack(w, CLAIM);
+    expect([retry.status, retry.json.grants.tokens, retry.json.delivery]).toEqual([200, 10, 'repeated']);
+    expect(retry.json.replay).toBe(true);
+    expect(w.outbound.slice(before).filter((c) => c.url.includes('/purchases/products/') && !(c.init?.method === 'POST'))).toEqual([]); // no lookup at all
+  });
+
+  it('with Google down or erroring the retry is the same; a different claim gets 0 and the reason, not an error', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    await pack(w, CLAIM);
+    g.fail = 503;
+    expect((await pack(w, CLAIM)).json.grants.tokens).toBe(10);
+    const other = await pack(w, OTHER);
+    expect([other.status, other.json.grants.tokens, other.json.delivery]).toEqual([200, 0, 'already_delivered']);
+    expect((await pack(w)).json.delivery).toBe('already_delivered');
+  });
+
+  it('a token that was never recorded is still looked up (and an unknown one is still 404)', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    const unknown = await pack(w, CLAIM);
+    expect([unknown.status, unknown.json.error]).toEqual([404, 'unknown_transaction']);
+    g.products[TOKEN] = purchased();
+    expect((await pack(w, CLAIM)).json.grants.tokens).toBe(10);
+  });
+
+  it('respects a refund: a voided purchase is refused even though Google can no longer be asked', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    await pack(w, CLAIM);
+    consumed(g);
+    const data = toB64(utf8(JSON.stringify({ version: '1.0', packageName: PKG, voidedPurchaseNotification: { purchaseToken: TOKEN, orderId: 'GPA.1', productType: 2, refundType: 1 } })));
+    await w.post('/v1/google/rtdn?key=rtdn-test-secret-value-1234567890', { message: { data, messageId: '1' } });
+    const r = await pack(w, CLAIM);
+    expect([r.status, r.json.error]).toEqual([403, 'purchase_revoked']);
+  });
+
+  it('keeps the rules about accounts and products: another account\'s receipt, the wrong product, the owner\'s login', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    const a = await w.signup('ALICE');
+    const b = await w.signup('BOBBY');
+    g.products[TOKEN] = purchased();
+    expect((await pack(w, CLAIM, a.token)).json).toMatchObject({ attached: true, delivery: 'delivered', grants: { tokens: 10 } });
+    consumed(g);
+    expect((await pack(w, CLAIM, b.token)).json.error).toBe('receipt_claimed');
+    expect((await pack(w, CLAIM)).json).toMatchObject({ delivery: 'account_only', grants: { tokens: 0 } }); // belongs to Alice: not to someone who only holds the token
+    expect((await pack(w, CLAIM, a.token)).json).toMatchObject({ delivery: 'repeated', grants: { tokens: 10 } });
+    expect((await pack(w, CLAIM, a.token, 'hints_50')).json.error).toBe('product_mismatch');
+  });
+
+  it('a purchase verified anonymously and recorded is attached by a later login without asking Google', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    await pack(w, CLAIM);
+    consumed(g);
+    const a = await w.signup('ALICE');
+    expect((await pack(w, OTHER, a.token)).json).toMatchObject({ attached: true, delivery: 'already_delivered' });
+    expect((await w.get('/v1/entitlements', { token: a.token })).json).toMatchObject({ tokens: 10, undelivered: [] });
+  });
+
+  it('a one-off product that is not a hint pack is still checked with Google each time (its refund state and acknowledgement matter)', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    await verify(w, 'disk02');
+    const before = g.calls.length;
+    await verify(w, 'disk02');
+    expect(g.calls.slice(before)).toContainEqual({ method: 'GET', path: `purchases/products/disk02/tokens/${TOKEN}` });
+  });
+
+  it('the player\'s next check also finishes the settling that failed the first time', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    const down = (() => { const inner = w.outside; const s = { on: true }; w.outside = (u, i) => (s.on && u.endsWith(':consume') ? jsonReply({ error: 'x' }, 400) : inner(u, i)); return s; })();
+    await pack(w, CLAIM);
+    expect((await w.db.prepare('SELECT settled_at FROM purchases').first<{ settled_at: number | null }>())!.settled_at).toBeNull();
+    down.on = false;
+    const r = await pack(w, CLAIM); // answered from the ledger, and settled on the way
+    expect(r.json.grants.tokens).toBe(10);
+    expect((await w.db.prepare('SELECT settled_at FROM purchases').first<{ settled_at: number | null }>())!.settled_at).toBe(w.clock.now);
+  });
+});
+
 describe('Google: subscriptions', () => {
   it('grants membership until the expiry Google reports, and acknowledges the subscription', async () => {
     const w = world();

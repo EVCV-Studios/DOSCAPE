@@ -214,6 +214,22 @@ async function answerFor(ctx: Ctx, start: Row, accountId: string | null, opts: R
 }
 
 /**
+ * A hint pack we already have on record, answered from the ledger alone (null if the purchase is not one we recorded, or not a hint pack).
+ * Google CONSUMES a hint pack before the reply goes out, after which it may no longer answer for the token: a player whose reply was lost
+ * and who asks again with the same claim must still reach the claim recorded here, so the ledger is read before the store is asked anything.
+ * The same rules as any other answer apply: a revoked purchase is refused, someone else's is `receipt_claimed`, the wrong product is `product_mismatch`.
+ * (Subscriptions and one-off products are not served this way: a fresh look at the store also refreshes their expiry and refund state.)
+ */
+export async function recordedConsumable(
+  ctx: Ctx, platform: Platform, transactionId: string, productId: string, accountId: string | null, opts: RecordOptions,
+): Promise<(Recorded & { settled: boolean }) | null> {
+  const row = await getPurchase(ctx, platform, transactionId);
+  if (!row || row.kind !== 'consumable') return null;
+  if (row.product_id !== productId) throw new HttpError(409, 'product_mismatch');
+  return { ...(await answerFor(ctx, row, accountId, opts, true)), settled: row.settled_at !== null };
+}
+
+/**
  * Deliver a consumable's tokens to exactly one claim: the first to ask binds the purchase to its claim id
  * (one UPDATE that only the first caller can win, so two requests at the same moment cannot both be paid).
  * The same claim asking again gets the same tokens (its reply may have been lost); anyone else gets 0.

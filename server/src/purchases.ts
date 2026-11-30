@@ -6,9 +6,9 @@ import { HttpError, ok, readJson } from './http';
 import { productById } from './catalog';
 import { rateLimit, LIMITS } from './ratelimit';
 import { requireSession, sessionOf } from './auth';
-import { claimPurchase, entitlementsFor, PLATFORMS, recordPurchase } from './ledger';
+import { claimPurchase, entitlementsFor, PLATFORMS, recordedConsumable, recordPurchase } from './ledger';
 import { verifyAppleTransaction } from './apple';
-import { verifyGooglePurchase } from './google';
+import { retrySettle, verifyGooglePurchase } from './google';
 import { verifyStripeSession } from './stripe';
 
 /** A claim id: made up by the game (random, 32 hex characters), 8 to 64 of these characters. */
@@ -53,12 +53,26 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
   if (typeof accountId === 'string' && session && session.accountId !== accountId) throw new HttpError(403, 'account_mismatch');
 
   const pid = productId as string;
+  const opts = { deliver: true, authoritative: platform !== 'apple', claim: typeof claimId === 'string' ? claimId : undefined };
+
+  // A hint pack we have already recorded is answered from the ledger, BEFORE the store is asked anything: Google consumes the pack before
+  // the reply goes out and may not answer for the token afterwards, and a player whose reply was lost asks again with the same claim.
+  // (Apple's proof is checked without a call to Apple, and its transaction id is not the JWS the player sends, so there is nothing to look up first.)
+  if (platform === 'google' || platform === 'stripe') {
+    const known = await recordedConsumable(ctx, platform, transaction, pid, session?.accountId ?? null, opts);
+    if (known) {
+      const product = productById(pid);
+      if (platform === 'google' && !known.settled && product) await retrySettle(ctx, product, transaction); // finish what the first check could not
+      return ok({ grants: known.grants, transactionId: known.transactionId, replay: known.replay, attached: known.attached, delivery: known.delivery });
+    }
+  }
+
   const verified =
     platform === 'apple' ? await verifyAppleTransaction(ctx, pid, transaction)
     : platform === 'google' ? await verifyGooglePurchase(ctx, pid, transaction)
     : await verifyStripeSession(ctx, pid, transaction);
 
-  const res = await recordPurchase(ctx, verified, session?.accountId ?? null, { deliver: true, authoritative: platform !== 'apple', claim: typeof claimId === 'string' ? claimId : undefined });
+  const res = await recordPurchase(ctx, verified, session?.accountId ?? null, opts);
   await verified.settle?.(); // only now that the purchase is safely recorded (Google: acknowledge it)
   return ok({ grants: res.grants, transactionId: res.transactionId, replay: res.replay, attached: res.attached, delivery: res.delivery });
 }

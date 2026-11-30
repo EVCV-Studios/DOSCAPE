@@ -91,6 +91,21 @@ describe('a hint pack is delivered to exactly one claim', () => {
     expect(await w2.db.prepare('SELECT COUNT(*) AS n, SUM(tokens) AS t FROM purchases').first()).toEqual({ n: 1, t: 10 });
   });
 
+  it('a hint pack already recorded is served from the ledger: a lost reply is repeated even when Stripe cannot be asked', async () => {
+    const w = new World();
+    stripe(w, { [`/checkout/sessions/${SID}`]: session() });
+    expect(tokensOf(await verify(w, { claimId: C1 }))).toEqual([10, 'delivered']);
+    w.outside = () => jsonReply({ error: { message: 'down' } }, 503); // Stripe is down from now on
+    const before = w.outbound.length;
+    expect(tokensOf(await verify(w, { claimId: C1 }))).toEqual([10, 'repeated']);
+    expect(tokensOf(await verify(w, { claimId: C2 }))).toEqual([0, 'already_delivered']);
+    expect(w.outbound.length).toBe(before); // not one call to Stripe
+    // A refund still wins over a repeat.
+    await webhook(w, 'charge.refunded', { id: 'ch_1', payment_intent: INTENT, refunded: true });
+    const r = await verify(w, { claimId: C1 });
+    expect([r.status, r.json.error]).toEqual([403, 'purchase_revoked']);
+  });
+
   it('what is not a hint pack says so: nothing to deliver', async () => {
     const w = new World();
     stripe(w, { [`/checkout/sessions/${SID}`]: session({ metadata: { productId: 'disk02' } }) });

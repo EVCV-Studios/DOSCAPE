@@ -66,6 +66,9 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId, r
   same one, and the tokens would be theirs again and again. `delivery` is `delivered` (yours, just now), `repeated` (your claim had them already), `already_delivered`
   (they went to another claim), `account_only` (the purchase belongs to an account and you are not logged in as it) or `none` (not a hint pack, or a webhook, which never delivers).
   A purchase attached to an account is handed over only to that account's login. Without a `claimId` only the first call gets the tokens, and nothing can repeat them.
+  **A hint pack that is already recorded is answered from the ledger before the store is asked anything** (Google and Stripe; revocation, `receipt_claimed` and `product_mismatch`
+  still apply). This matters for Google: the server consumes the pack *before* it replies, and Google may not answer for a consumed token afterwards, so a player whose reply
+  was lost would otherwise be refused (404) and never reach the claim recorded for them. If that first consume failed, the next check settles it on the way (see Google below).
 - **Collecting what was paid for and never received.** A Stripe purchase can be recorded by the webhook while the buyer never comes back (a closed tab), and a purchase can
   be made on a device that is lost. `GET /v1/entitlements` lists the account's hint packs that no claim has taken as `undelivered: [{purchaseId, tokens}]`.
   `POST /v1/purchases/claim {purchaseId, claimId}` (logged in) delivers one by the same rule: the first `claimId` binds it and gets the tokens, the same one again repeats them,
