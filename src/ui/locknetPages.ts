@@ -134,10 +134,11 @@ function enter(app: App, handle: string, password: string, create: boolean): voi
     const lines = [create ? `Welcome to ${B.net}, ${l.handle}.` : `Logged in as ${l.handle}.`];
     try { // what this account has bought comes back with the login
       const ent = await locknet.getEntitlements();
-      const { added, removed } = applyEntitlements(app.profile, ent);
-      if (added.length || removed.length) { app.saveProfile(); app.applySettings(); }
+      const { added, removed, memberCut } = applyEntitlements(app.profile, ent, Date.now(), await app.heldMembership());
+      if (added.length || removed.length || memberCut) { app.saveProfile(); app.applySettings(); }
       if (added.length) lines.push('', `Purchases restored: ${added.join(', ')}.`);
       if (removed.length) lines.push('', `Refunded, so removed: ${removed.join(', ')}.`);
+      if (memberCut) lines.push('', memberCutLine(memberCut));
       const got = await app.collectTokens(ent);
       if (got.tokens) lines.push('', `${got.tokens} hint tokens you paid for have arrived.`);
     } catch { /* the login worked; Sync purchases can try again */ }
@@ -172,16 +173,21 @@ function deletePage(app: App): Page {
   });
 }
 
+/** What to say when the account's record took a membership away or shortened it. */
+const memberCutLine = (cut: 'ended' | 'shortened'): string =>
+  cut === 'ended' ? `Your ${B.net} membership is over on this account (ended or refunded), so it is removed here.` : `Your ${B.net} membership now ends sooner: that is what the account says.`;
+
 function syncPurchases(app: App): void {
   online(app, 'SYNC PURCHASES', async () => {
     if (!locknet) throw new LocknetError(0, 'offline');
     const ent = await locknet.getEntitlements();
-    const { added, removed } = applyEntitlements(app.profile, ent);
-    if (added.length || removed.length) { app.saveProfile(); app.applySettings(); }
+    const { added, removed, memberCut } = applyEntitlements(app.profile, ent, Date.now(), await app.heldMembership());
+    if (added.length || removed.length || memberCut) { app.saveProfile(); app.applySettings(); }
     const got = await app.collectTokens(ent); // hint packs paid for and never received (saved by the time it resolves)
     const lines = [
       ...(added.length ? ['Restored: ' + added.join(', ') + '.'] : []),
       ...(removed.length ? ['Refunded, so removed: ' + removed.join(', ') + '.'] : []),
+      ...(memberCut ? [memberCutLine(memberCut)] : []),
       ...(got.tokens ? [`${got.tokens} hint tokens you paid for have arrived (${got.packs} pack${got.packs === 1 ? '' : 's'}).`] : []),
       ...(got.later ? ['Some hint tokens could not be collected yet. Try again in a moment.'] : []),
     ];

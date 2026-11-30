@@ -17,10 +17,10 @@ import { insertDiskPage, storePage, packsPage } from './ui/storePages';
 import { diskOf, productById } from './store';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
-import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
+import { fixProfile, newProfile, noteStarted, SPEED_MS, type Membership, type Profile } from './profile';
 import { finishTurn } from './session';
 import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
-import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, type Ledger, type Receipt } from './billing';
+import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, storeMembership, type Ledger, type Receipt } from './billing';
 import { selectBilling } from './billing/index';
 import { CHANNEL } from './billing/channel';
 import { StripeBilling } from './billing/stripe';
@@ -707,9 +707,15 @@ async function collectTokens(ent?: Entitlements): Promise<Collected> {
   return collectUndelivered({ accountId: s.accountId, api: locknet, ledger, undelivered: e.undelivered, profile: () => profile, save: saveProfile });
 }
 
+/** What this device's own store receipts vouch for, apart from what LOCKNET's account record says (see storeMembership). */
+async function heldMembership(): Promise<Membership | null> {
+  return storeMembership(await ledger.load(), Date.now(), locknetSession()?.accountId);
+}
+
 const app: App = {
   billing,
   collectTokens,
+  heldMembership,
   menu,
   get profile() { return profile; },
   run: () => run,

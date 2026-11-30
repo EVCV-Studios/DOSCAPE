@@ -106,10 +106,16 @@ export class StripeBilling implements Billing {
       // A hint pack's tokens go to one claim id: made at random and kept BEFORE the server is asked, so a reload sends the same one.
       const claimKey = `stripe:${session}`;
       const claimId = product.kind === 'tokens' ? await this.o.ledger.claimFor(claimKey) : undefined;
+      const account = this.o.verifier.session?.accountId;
       const v = await this.o.verifier.verifyPurchase({ platform: 'stripe', productId: product.id, transaction: session, ...(claimId ? { claimId } : {}) });
       const commit = async () => {
         const all = await this.o.ledger.load();
-        if (!all.some((r) => r.txn === session)) { all.push({ id: product.id, at: (this.o.clock ?? Date.now)(), txn: session }); await this.o.ledger.save(all); }
+        if (!all.some((r) => r.txn === session)) {
+          // A membership receipt says how long it is good for and which account holds it: "Sync purchases" needs both (see storeMembership).
+          const until = product.kind === 'member' ? v.grants.member?.until : undefined;
+          all.push({ id: product.id, at: (this.o.clock ?? Date.now)(), txn: session, ...(until ? { until } : {}), ...(product.kind === 'member' && v.attached && account ? { acct: account } : {}) });
+          await this.o.ledger.save(all);
+        }
         if (claimId) await this.o.ledger.dropClaim(claimKey); // delivered for good: the receipt now says so
         await done();
       };

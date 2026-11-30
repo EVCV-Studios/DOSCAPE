@@ -215,10 +215,12 @@ describe('cloud save helpers', () => {
     expect(p.owned.sort()).toEqual(['disk02', 'theme_paper']);
     expect(p.member).toEqual({ plan: 'yearly', until: now + 1000 });
     expect(p.tokens.paid).toBe(3);
-    // A shorter membership does not replace a longer one, and an empty answer removes nothing.
+    // The account is the authority on its membership (tests/membership.test.ts): a shorter end replaces the device's longer one,
+    // and an answer with no membership ends it. Neither touches what the player owns.
     applyEntitlements(p, { owned: [], member: { plan: 'monthly', until: now + 10 }, tokens: 0, revoked: [] }, now);
-    expect(p.member!.until).toBe(now + 1000);
+    expect(p.member).toEqual({ plan: 'monthly', until: now + 10 });
     applyEntitlements(p, { owned: [], member: null, tokens: 0, revoked: [] }, now);
+    expect(p.member).toBeNull();
     expect(p.owned).toHaveLength(2);
   });
 

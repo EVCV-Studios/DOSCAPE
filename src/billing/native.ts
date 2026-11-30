@@ -117,7 +117,9 @@ export class NativeBilling implements Billing {
     try {
       const seen = (await this.o.ledger.load()).some((r) => r.txn === txn);
       let grants: Grants | undefined;
+      let attached = false;
       let unverified = false;
+      const account = this.account; // who the server will attach it to
       if (seen) {
         // Delivered before (the app died between saving and finishing): finish it, grant no tokens again.
         grants = { owned: grantedIds(p), member: null, tokens: 0 };
@@ -125,7 +127,9 @@ export class NativeBilling implements Billing {
         try {
           // A hint pack's tokens go to one claim id: made at random and kept BEFORE the server is asked, so a retry sends the same one.
           const claimId = isPack ? await this.o.ledger.claimFor(claimKey) : undefined;
-          grants = (await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token, ...(claimId ? { claimId } : {}) })).grants;
+          const v = await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token, ...(claimId ? { claimId } : {}) });
+          grants = v.grants;
+          attached = v.attached;
         } catch (e) {
           if (e instanceof VerifyRejected) { release(); return { ok: false, reason: 'rejected', message: e.message }; }
           console.warn('[billing] LOCKNET server unreachable; granting from the store\'s own transaction (unverified)', e);
@@ -135,7 +139,14 @@ export class NativeBilling implements Billing {
         console.warn('[billing] VITE_LOCKNET_URL is not set; granting from the store\'s own transaction (unverified)');
         unverified = true;
       }
-      const receipt: Receipt = { id: n.id, at: this.clock(), txn, ...(unverified ? { unverified: true } : {}) };
+      // A membership receipt says how long it is good for, and which account (if any) holds it: "Sync purchases" needs both (see storeMembership).
+      const until = p.kind === 'member' ? (grants?.member?.until ?? (unverified && this.o.platform === 'apple' ? appleExpiry(n.token) : null)) : null;
+      const receipt: Receipt = {
+        id: n.id, at: this.clock(), txn,
+        ...(unverified ? { unverified: true } : {}),
+        ...(until ? { until } : {}),
+        ...(p.kind === 'member' && attached && account ? { acct: account } : {}),
+      };
       const finish = async () => {
         try {
           if (!seen) await this.record(receipt);
@@ -153,6 +164,20 @@ export class NativeBilling implements Billing {
   private async record(r: Receipt) {
     const all = await this.o.ledger.load();
     if (!all.some((x) => x.txn === r.txn)) { all.push(r); await this.o.ledger.save(all); }
+  }
+
+  /**
+   * A subscription the store holds, seen by Restore: keep what was learned (its latest verified end, the account it now belongs to) in the
+   * ledger, making a receipt if this device never had one (it was bought elsewhere): it is this device's own evidence of the membership.
+   */
+  private async noteMembership(n: NativePurchase, until: number | null, attached: boolean): Promise<void> {
+    const all = await this.o.ledger.load();
+    let r = all.find((x) => x.txn === n.transactionId);
+    const before = JSON.stringify(r);
+    if (!r) { r = { id: n.id, at: this.clock(), txn: n.transactionId }; all.push(r); }
+    if (until) r.until = until;
+    if (attached && this.account) r.acct = this.account;
+    if (JSON.stringify(r) !== before) await this.o.ledger.save(all);
   }
 
   // ── pending and interrupted purchases ──────────────────────────────────
@@ -199,14 +224,16 @@ export class NativeBilling implements Billing {
         if (!p || p.kind === 'tokens' || n.pending) continue; // consumables are never restored
         if (!offline) {
           try {
-            take((await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token })).grants);
+            const v = await this.o.verifier.verifyPurchase({ platform: this.o.platform, productId: n.id, transaction: n.token });
+            take(v.grants);
+            if (p.kind === 'member' && v.grants.member) await this.noteMembership(n, v.grants.member.until, v.attached);
             continue;
           } catch (e) {
             if (e instanceof VerifyRejected) continue;      // the server says it is not valid: skip it
             offline = true;                                  // unreachable: use the store's own word from here on
           }
         }
-        this.restoreLocal(p, n, now, take);
+        await this.restoreLocal(p, n, now, take);
       }
     }
 
@@ -218,10 +245,13 @@ export class NativeBilling implements Billing {
   }
 
   /** No server to ask: trust the store's transaction. A subscription needs its expiry, which only Apple's JWS shows. */
-  private restoreLocal(p: Product, n: NativePurchase, now: number, take: (g: { owned: string[]; member: Restored['member'] }) => void) {
+  private async restoreLocal(p: Product, n: NativePurchase, now: number, take: (g: { owned: string[]; member: Restored['member'] }) => void): Promise<void> {
     console.warn(`[billing] restoring ${p.id} without the LOCKNET server (unverified)`);
     if (p.kind !== 'member') { take({ owned: grantedIds(p), member: null }); return; }
     const until = this.o.platform === 'apple' ? appleExpiry(n.token) : null;
-    if (until && until > now && until <= now + 400 * DAY_MS) take({ owned: [], member: { plan: (p.days ?? 30) >= 365 ? 'yearly' : 'monthly', until } });
+    if (until && until > now && until <= now + 400 * DAY_MS) {
+      take({ owned: [], member: { plan: (p.days ?? 30) >= 365 ? 'yearly' : 'monthly', until } });
+      await this.noteMembership(n, until, false); // the store's own word is this device's own evidence
+    }
   }
 }

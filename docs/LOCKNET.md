@@ -18,11 +18,11 @@ It is a Cloudflare Worker (the API) with a D1 database (SQLite), in `server/`. T
 
 | Folder / file | What it is |
 |---|---|
-| `server/src/` | The Worker: `app.ts` (routes), `accounts.ts`, `save.ts`, `ledger.ts` (the purchase ledger), `purchases.ts`, `stripe.ts`, `apple.ts`, `google.ts`, `challenge.ts`, `replay.ts` |
+| `server/src/` | The Worker: `app.ts` (routes), `accounts.ts`, `save.ts`, `ledger.ts` (the purchase ledger), `purchases.ts`, `stripe.ts`, `apple.ts`, `google.ts`, `returnUrls.ts` (Stripe's return address: shared with the game's tests), `challenge.ts`, `replay.ts` |
 | `server/migrations/` | The database schema (`wrangler d1 migrations`) |
 | `server/wrangler.toml` | Worker configuration. **Placeholders only**: no real ids or secrets |
-| `server/tests/` | 158 tests, run in the real Workers runtime against a real local D1 |
-| `src/locknet/` | The game's client: `api.ts`, `session.ts`, `sync.ts`, `weekly.ts` |
+| `server/tests/` | 199 tests, run in the real Workers runtime against a real local D1 (`e2e-collect.test.ts` runs the game's own client against the Worker) |
+| `src/locknet/` | The game's client: `api.ts`, `session.ts`, `sync.ts`, `collect.ts` (hint packs never delivered), `weekly.ts` |
 | `src/ui/locknetPages.ts` | User > LOCKNET, the weekly challenge and the leaderboard |
 
 ## The API
@@ -267,5 +267,11 @@ independent controllers; the deletion route; a contact address. There is **no pa
 - **Ranking** is moves, then hints, then first to post. A real speed-run board would need a time the server can trust (it cannot see the player's clock). Ranking by reported time instead is a one-line change in `server/src/challenge.ts`, at the price of an unverifiable tie-breaker.
 - **Inactive accounts** are never deleted. Decide a retention rule (for example 24 months without login) and add it to the daily cleanup.
 - **Apple grace periods** are not applied: access ends at the expiry date Apple reports.
-- **Refunds on a device.** LOCKNET lists refunded products in `GET /v1/entitlements` (`revoked`), and the game removes them when it syncs. A device that never syncs keeps them, and a refunded *membership* runs out on the device's own end date. Apple and Google also take refunded purchases off the store account.
+- **Refunds on a device.** LOCKNET lists refunded products in `GET /v1/entitlements` (`revoked`), and the game removes them when it syncs (*Sync purchases*, and at login).
+  **The account is authoritative for a membership it sold**: if it says *no membership* or a *shorter* one, the device takes that, unless its own store receipts vouch for more.
+  A device that never syncs keeps a refunded membership until its own end date. Apple and Google also take refunded purchases off the store account.
+  "Its own store receipts" are the subscription receipts in the local ledger (`storeMembership` in `src/billing.ts`): a store subscription bought while signed out, or one the server never
+  attached to this account, keeps its membership (the device keeps the longer of the account's end and what those receipts support, never more). A receipt the server **did** attach
+  to this account (`attached: true` at purchase or restore, stored as `acct`) is not independent evidence: the account is the authority on it, so a refund there removes it here.
+  The ledger keeps each membership receipt's latest verified end (`until`) and `acct`, and Restore purchases refreshes them.
 - **The shop is connected.** The game calls `/v1/stripe/checkout` and `/v1/purchases/verify` with the login token and a random `claimId` for hint packs (`src/billing/`); see `docs/BILLING.md`.

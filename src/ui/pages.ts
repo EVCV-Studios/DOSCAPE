@@ -6,7 +6,7 @@ import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
 import { statusFor, fmtTime, type State } from '../engine/game';
 import {
   isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
-  type Profile,
+  type Membership, type Profile,
 } from '../profile';
 
 import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
@@ -31,6 +31,11 @@ export interface App {
    * (already saved when it resolves). Does nothing when nobody is logged in. Pass the entitlements if they were just fetched.
    */
   collectTokens(ent?: Entitlements): Promise<Collected>;
+  /**
+   * The membership this device's own store receipts vouch for (src/billing.ts, storeMembership), or null. "Sync purchases" may take a
+   * membership away only when this cannot vouch for it: the LOCKNET account is the authority on what it sold.
+   */
+  heldMembership(): Promise<Membership | null>;
   run(): State | null;
   device: boolean;
   continueGame(): void;

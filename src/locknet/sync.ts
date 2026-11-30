@@ -4,7 +4,7 @@
 // The one rule: what a player OWNS (owned, member, paid hint tokens) never goes up and never
 // comes down in a save. LOCKNET keeps it separately, from purchases it verified itself.
 
-import { chaptersDone, fixProfile, type Profile } from '../profile';
+import { chaptersDone, fixProfile, type Membership, type Profile } from '../profile';
 import { LAST_CHAPTER } from '../engine/chapters';
 import { applyRestore } from '../entitlements';
 import type { State } from '../engine/game';
@@ -42,14 +42,31 @@ export const stamp = (ms: number): string => `${new Date(ms).toISOString().slice
 
 /**
  * Put what the account owns (from LOCKNET's purchase records) into the profile: disks and packs
- * are added, a longer membership replaces a shorter one, and what LOCKNET lists as refunded is taken
- * back out. It never adds hint tokens, and it removes only what the account itself bought and had
- * refunded: nothing else on this device is touched. Returns the product ids that were added and removed.
+ * are added and what LOCKNET lists as refunded is taken back out. It never adds hint tokens, and it removes
+ * only what the account itself bought and had refunded: nothing else on this device is touched.
+ *
+ * The account is AUTHORITATIVE for a membership (Restore, in billing.ts, only ever extends one): a longer end from the account is
+ * taken, and if the account says no membership or a shorter one (refunded, charged back, cancelled and ended) the device takes
+ * the account's word, UNLESS it can vouch for more itself. `held` is what the device's own store receipts support (storeMembership: a
+ * subscription bought while signed out, or one the account never held): the device keeps the longer of the account's end and that,
+ * and never more than it has evidence for. Returns the product ids that were added and removed, and `memberCut` when a membership was
+ * ended or shortened.
  */
-export function applyEntitlements(profile: Profile, ent: Entitlements, now = Date.now()): { added: string[]; removed: string[] } {
+export function applyEntitlements(
+  profile: Profile, ent: Entitlements, now = Date.now(), held: Membership | null = null,
+): { added: string[]; removed: string[]; memberCut?: 'ended' | 'shortened' } {
   const added = applyRestore(profile, { owned: ent.owned, member: ent.member }, now);
   const refunded = new Set(ent.revoked ?? []);
   const removed = profile.owned.filter((id) => refunded.has(id) && !ent.owned.includes(id));
   if (removed.length) profile.owned = profile.owned.filter((id) => !removed.includes(id));
-  return { added, removed };
+
+  let memberCut: 'ended' | 'shortened' | undefined;
+  const server = ent.member && ent.member.until > now ? ent.member : null;
+  const own = held && held.until > now ? held : null;
+  const support = server && own ? (own.until > server.until ? own : server) : (server ?? own);
+  if (profile.member && profile.member.until > now && (!support || profile.member.until > support.until)) {
+    memberCut = support ? 'shortened' : 'ended';
+    profile.member = support ? { ...support } : null;
+  }
+  return { added, removed, ...(memberCut ? { memberCut } : {}) };
 }

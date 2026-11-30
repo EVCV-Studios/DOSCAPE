@@ -10,7 +10,7 @@
 // This file makes no network call.
 
 import { applyGrants, applyRestore, grantProduct, type Grants, type Restored } from './entitlements';
-import type { Profile } from './profile';
+import type { Membership, Profile } from './profile';
 import { grantedIds, productById } from './store';
 import { memoryClaims, type ClaimBook } from './billing/claims';
 
@@ -23,6 +23,13 @@ export interface Receipt {
   txn?: string;
   /** Granted from the store's own word because the LOCKNET server could not be asked. */
   unverified?: boolean;
+  /** Memberships: when the access this receipt gives ends, as last verified (the server's expiry, or Apple's own). Without it the end is worked out from `at`. */
+  until?: number;
+  /**
+   * Memberships: the LOCKNET account the server attached this purchase to. That account's own record is then the authority on it
+   * (a refund shows up there), so it is no longer evidence the device holds on its own: see storeMembership.
+   */
+  acct?: string;
 }
 
 export type FailReason =
@@ -117,6 +124,25 @@ export class PreviewBilling implements Billing {
     }
     return { owned: [...owned], member: until > now ? { plan, until } : null };
   }
+}
+
+/**
+ * The membership the device can show from its OWN receipts, whatever LOCKNET says: a store subscription bought while signed out, or one the
+ * account has never heard of. Receipts the server attached to `accountId` are left out, because that account's record is the authority on them.
+ * A receipt's end is the verified `until`, else worked out from when it was made (memberships chain end to end, as in PreviewBilling).
+ * Used by "Sync purchases": it may take a membership away only when this cannot vouch for it.
+ */
+export function storeMembership(receipts: readonly Receipt[], now = Date.now(), accountId?: string): Membership | null {
+  let end = 0;
+  let plan: Membership['plan'] = 'monthly';
+  for (const r of [...receipts].sort((a, b) => a.at - b.at)) {
+    const p = productById(r.id);
+    if (p?.kind !== 'member' || !p.days) continue;
+    if (r.acct !== undefined && r.acct === accountId) continue;
+    const e = typeof r.until === 'number' && Number.isFinite(r.until) ? r.until : Math.max(end, r.at) + p.days * 86_400_000;
+    if (e > end) { end = e; plan = p.days >= 365 ? 'yearly' : 'monthly'; }
+  }
+  return end > now ? { plan, until: end } : null;
 }
 
 /** True in development and in builds made with VITE_PREVIEW_BILLING=1: the shop may hand things out free. */

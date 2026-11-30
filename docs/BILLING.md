@@ -80,6 +80,12 @@ Base URL: `VITE_LOCKNET_URL` (no trailing slash needed).
   wallet. `undelivered: [{ purchaseId, tokens }]` lists hint packs paid for and never delivered; the game collects them
   with `POST /v1/purchases/claim` in *Sync purchases*, at login and in *Restore purchases* (`src/locknet/collect.ts`).
 
+**Sync purchases is authoritative for a membership.** *Restore purchases* only ever extends a membership. *Sync purchases* (and login)
+treat the LOCKNET account's record as the authority on what it sold: if the account says no membership or a shorter one, the device
+takes that, unless the device's own store receipts vouch for more (a subscription bought while signed out, or never attached to
+the account). Each membership receipt in the local ledger carries its last verified end (`until`) and the account that holds it
+(`acct`, from `attached: true` in the verify reply); `storeMembership` in `src/billing.ts` reads them.
+
 Sign-in is not part of this change: when LOCKNET accounts exist, call
 `setSessionProvider(() => ({ accountId, token }))` from `src/billing/verify.ts`.
 
