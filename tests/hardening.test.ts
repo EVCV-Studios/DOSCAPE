@@ -367,8 +367,8 @@ describe('a terminal quiz', () => {
 
   it('hands the game back to normal play itself when the last answer is accepted', () => {
     // `done` says nothing about the mode at all.
-    registerChapter(quizChapter(7, [{ say: 'Finished.' }]), { source: 'quiz7.json' });
-    const s = startChapter(7, 0);
+    registerChapter(quizChapter(97, [{ say: 'Finished.' }]), { source: 'quiz7.json' });
+    const s = startChapter(97, 0);
     step(s, 'look');
     expect(text(step(s, 'use terminal'))).toContain('HELLO');
     expect(s.mode).toBe('quiz');
@@ -383,8 +383,8 @@ describe('a terminal quiz', () => {
   });
 
   it('lets `done` still end the chapter', () => {
-    registerChapter(quizChapter(8, [{ mode: 'won' }]), { source: 'quiz8.json' });
-    const s = startChapter(8, 0);
+    registerChapter(quizChapter(98, [{ mode: 'won' }]), { source: 'quiz8.json' });
+    const s = startChapter(98, 0);
     step(s, 'use terminal');
     step(s, '1');
     const lines = text(step(s, '2', 7000));
@@ -394,7 +394,7 @@ describe('a terminal quiz', () => {
   });
 
   it('a run left with a quiz index past the end is put back in play, not stuck', () => {
-    const s = startChapter(7, 0);
+    const s = startChapter(97, 0);
     Object.assign(s, { mode: 'quiz', quizIndex: 5 });
     step(s, 'anything');
     expect(s.mode).toBe('play');
