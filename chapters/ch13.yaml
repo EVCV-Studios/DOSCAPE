@@ -26,7 +26,7 @@ par: 80
 variants:
   A:
     values:
-      torch_noun: shelf
+      torch_noun: SHELF
       torch_hint: There is a shelf along the left-hand wall. Anything useful would be left where a hand could find it.
       fetch_torch: [search shelf]
       sheet_hint: The counter is east of the vault hall. Look at what is pinned to the cork board behind it.
@@ -56,7 +56,7 @@ variants:
   B:
     flags: [torchOnHooks, sheetInCoat]
     values:
-      torch_noun: hooks
+      torch_noun: HOOKS
       torch_hint: There is a row of iron hooks along the right-hand wall. Something that was hung up would still be hanging.
       fetch_torch: [search hooks]
       sheet_hint: The stock-taker would have left it in his coat. The cloakroom is west of the vault hall.
@@ -86,7 +86,7 @@ variants:
   C:
     flags: [torchOnLedge, sheetInDrawer]
     values:
-      torch_noun: ledge
+      torch_noun: LEDGE
       torch_hint: There is a deep stone ledge by the door, low down. Something dropped or put down would end up there.
       fetch_torch: [search ledge]
       sheet_hint: Things that nobody should see go in a drawer. The counter is east of the vault hall.
@@ -157,6 +157,8 @@ words:
   crate: [crate, crates, bay, bays, band, stencil, paint, lot, timber]
   terminal: [terminal, screen, computer, monitor, machine, keyboard, lens, camera]
   desk: [desk, stool, chair, cage, mesh, trolleys, trolley]
+  hall_counter: [counter, bar, board, cork, cork board]
+  hall_pegs: [peg, pegs, coat, coats, grey coat, coatroom, cloakroom]
   shutter: [shutter, gate, trolley gate, steel, door, plate, brass]
   keypad: [keypad, pad, buttons, display, panel]
 
@@ -222,6 +224,8 @@ snippets:
         - "   BAYED BY LOT."
         - "   ENQUIRIES FROM SUBJECTS: NONE EXPECTED."
     - gap: true
+    - if: "!sheetInCoat & !sheetInDrawer & !has:round_sheet"
+      say: A second paper is pinned beside it, ruled and pencilled by hand, and far more handled than the manifest.
 
   # ── The crates ──
   crate_1:
@@ -405,6 +409,14 @@ rooms:
         say: Tall racks of shelving, floor to roof, going off into the dark to the north. The aisles are that way.
       - nouns: [$door]
         say: Back south, the steel door. It will not open from this side.
+      - nouns: [vault, ceiling, roof, brick, bricks, wall, walls, arch, ribs]
+        say: Old brick, ribbed and dry. Somebody ran a new cable along the crown and then stopped caring.
+      - nouns: [$hall_counter]
+        say: The clerk's counter is a few steps east of here. You would have to go to it.
+      - nouns: [$hall_pegs]
+        say: The row of pegs is in the cloakroom, a few steps west of here. You would have to go to it.
+      - nouns: [sign, signs]
+        say: No signs in the vault itself. The signs are on the shelf-ends, in the aisles to the north.
     exits:
       south: store_door
       west: store_pegs
@@ -426,6 +438,13 @@ rooms:
         verbs: [search, take, open, examine, use]
         if: "sheetInCoat & !has:round_sheet"
         run: take_sheet_pocket
+      - nouns: [$coat]
+        verbs: [search]
+        if: "sheetInCoat & !has:round_sheet"
+        run: take_sheet_pocket
+      - nouns: [$coat]
+        verbs: [search]
+        say: You go through a few pockets. Cedar, lint, the lining. Nothing in them.
       - nouns: [$pockets]
         say: Empty pockets, smelling of cedar. Nothing in them but the lining.
       - verbs: [wear, put, dress, change, take]
@@ -453,6 +472,8 @@ rooms:
     look:
       - title: Store rooms, the clerk's counter
       - say: A brass-bound clerk's counter runs across the vault, worn pale along its edge. Behind it is a cork board, and under it a drawer.
+      - if: "!sheetInCoat & !sheetInDrawer & !has:round_sheet"
+        say: Two papers are pinned to the board. One is a typed manifest. The other is a ruled sheet, pencilled by hand.
       - say: The vault opens east into bays of crates. The hall is back west.
     rules:
       # Layout A: the round sheet is pinned to the cork board.
@@ -491,6 +512,9 @@ rooms:
       - say: Timber bays line the south wall, each with a number painted over it in white. Each holds one stout crate, strapped and nailed shut.
       - say: Bays 1 and 2 are here. The bays go on to the east. The counter is west.
     rules:
+      - nouns: [$crate, "1", "2", one, two]
+        verbs: [open, use]
+        say: Strapped and nailed shut. Whatever is in it is not for you. The stencil on the side is all it will tell you.
       - nouns: ["1", one, first]
         run: crate_1
       - nouns: ["2", two, second]
@@ -510,6 +534,9 @@ rooms:
       - say: The bays go on along the wall. Over the next two, painted in white, are the numbers 3 and 4, and each holds a crate like the others.
       - say: The vault ends in a blank brick wall. The first bays are back to the west.
     rules:
+      - nouns: [$crate, "3", "4", three, four]
+        verbs: [open, use]
+        say: Strapped and nailed shut. Whatever is in it is not for you. The stencil on the side is all it will tell you.
       - nouns: ["3", three, third]
         run: crate_3
       - nouns: ["4", four, fourth]
@@ -543,6 +570,14 @@ rooms:
         say: Shelving, canvas bundles tied with grey tape, boxes with numbers and no names. Each shelf-end has a word painted on it in white.
       - nouns: [$rails]
         say: The rails run on between the racks, but they are no help. Everyone's rails go everywhere.
+      - nouns: [sign, signs, word, words, paint, ends, end, post]
+        say: White paint on the shelf-ends, one word to each, one for each way you could go. Somebody who walked these every night must have known which to follow.
+      - nouns: [tape, boxes, box, canvas, brown paper, paper, label, labels, numbers, number]
+        say: Bundles tied in grey tape, boxes with numbers and no names. Whatever they hold, it is not what you came for.
+      - nouns: [dust, floor, footprints, prints]
+        say: Thick, grey, and not yet decided about you. It tells you nothing about which way anyone went.
+      - nouns: [trolley, castor, bad castor]
+        say: Hand-trolleys run on these rails, and not one of them is any use to you. Leave it.
       - verbs: [go]
         say: Which way? North, south, east or west.
     blocked: Racks.
