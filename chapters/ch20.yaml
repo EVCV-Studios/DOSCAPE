@@ -91,7 +91,7 @@ items:
     desc: A canvas work jacket, a pair of old trousers, a jersey and a pair of boots, all dry. They smell of tar, tobacco and engine oil.
 
 words:
-  beam: [light, searchlight, beam, boat, patrol, launch, lamp, sweep, lights]
+  beam: [light, searchlight, beam, patrol, launch, lamp, sweep, lights]
   city: [city, skyline, bridge, cranes, windows, far, shore, bank]
   mud: [mud, shingle, ground, foreshore, flats, ribs]
   outfall: [outfall, arches, arch, gates, ramp, brick, tunnel]
@@ -106,10 +106,10 @@ words:
   warehouse: [warehouse, building, store, wall, windows, roof]
   lockers: [locker, lockers, tin, cabinet, cabinets, doors]
   bag: [bag, duffel, holdall, bench, canvas, sack]
-  coats: [coats, coat, hooks, hook, pegs, stand, oilskins, overalls, stand]
+  coats: [coats, coat, hooks, hook, pegs, stand, oilskins, overalls, boiler, suit, cobweb]
   map: [map, board, cork, squares, pieces, tiles, tile, pins, paper, puzzle, streets]
   desk: [desk, drawer, hire, book, ledger, log, calendar]
-  radio: [radio, set, scanner, speaker, crackle, voices]
+  radio: [radio, set, scanner, speaker, crackle, voices, shelf]
   keypad: [keypad, pad, buttons, panel, display, number]
   shutter: [shutter, roller, slats, steel]
   tvs: [window, windows, tvs, tv, televisions, television, screens, screen, sets, shop, face, faces, picture, pictures, shopfront, glass, display]
@@ -127,7 +127,7 @@ snippets:
     - gap: true
     - say: "{beam_rest}"
     - say: East along the foreshore an old sea wall throws a deep band of shadow. Past it lie the mud flats, a row of moored barges, a slipway, and a warehouse yard. Anyone standing on the flats, the barges or the slipway when the light lands there is seen.
-    - dim: (Every move you make out there is a move the light makes too. The shadow under the sea wall is the one safe place on the bank.)
+    - dim: (Every move you make out there is a move the light makes too, even a look. WAIT lets one go by. The shadow under the sea wall is the one safe place on the bank.)
   step_out:
     - say: You slog along the foot of the ramp and into the shadow of the sea wall.
     - go: wall
@@ -309,7 +309,7 @@ rooms:
       - say: The brick ramp of the outfall rises behind you, its four great arches standing open on the dark. In front of you is the foreshore, a wide stretch of ribbed grey mud running out to a thin line of water, cold and black and slow.
       - say: A sea wall of old stone runs away to the east. On the river, a patrol boat is sweeping the bank with a searchlight, steady and unhurried, as though it had all night.
     rules:
-      - nouns: [$beam]
+      - nouns: [$beam, boat]
         run: watch_beam
       - verbs: [wait]
         run: watch_beam
@@ -400,6 +400,11 @@ rooms:
         run: take_bar_barges
       - nouns: [$tarp]
         say: Stiff tarpaulin, damp coils of tarred rope. It smells like a hundred years of river.
+      # Searching the barges themselves turns up the same thing as searching the tarpaulin.
+      - nouns: [$barge]
+        verbs: [search, take, open]
+        if: "!barAtSlip & !barAtFlats & !barTaken"
+        run: take_bar_barges
       - nouns: [$barge]
         say: Rotten timber and rusted iron, tilted on the mud like sleeping cattle. Nobody has worked these for years.
       - verbs: [search]
@@ -488,10 +493,17 @@ rooms:
     look:
       - title: The boat store
       - say: A long dark hall under a roof of iron trusses, with a dim orange glow from the street coming in through high windows. Boats stand upside down on trestles. Oars are racked along the walls. The place smells of tar and old rope.
-      - say: A row of tin lockers stands against the west wall, and a glass-walled office to the east. To the north is the street door, a roller shutter with a keypad beside it. The side door is behind you.
+      - say: At the west end, a row of tin lockers stands in a recess, and at the east end is a glass-walled office. To the north is the street door, a roller shutter with a keypad beside it. The side door is behind you.
     rules:
       - nouns: [boats, boat, trestles, oars, rope]
         say: Dinghies and skiffs on trestles, oars in racks, paint tins on a shelf. A boat store, shut up for the winter.
+      - nouns: [$lockers]
+        say: The lockers are in the recess at the west end of the hall. You would have to walk over to them.
+      - nouns: [office, glass]
+        verbs: [go, enter, open, use]
+        go: office
+      - nouns: [office, glass]
+        say: A glass-walled office at the east end of the hall, with a desk and a board on the wall.
       - nouns: [$shutter]
         verbs: [go, open, use]
         go: shutter
@@ -569,6 +581,8 @@ rooms:
           - puzzle: slide
       - nouns: [$radio]
         run: read_radio
+      - nouns: [window, windows, glass, dust]
+        say: Grey with dust on both sides. Beyond them there is only the dark hall of the boat store.
       - nouns: [$desk]
         run: read_desk
       - verbs: [search]
