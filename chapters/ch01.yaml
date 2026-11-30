@@ -695,6 +695,13 @@ hints:
     lines:
       - Walk around this room. There is a glow to the WEST, and something big to the EAST.
       - The glowing thing to the west is a computer. USE it.
+  # A player who left the cell without answering the wall riddle has no note, and no way back for it.
+  - id: keypad-no-note
+    if: "room:control* & !has:note"
+    lines:
+      - The machine gave you three digits. The fourth was on a note in your cell, behind a loose brick under the carving on the west wall. You never freed it, and the vent is out of reach now.
+      - "The carving was a riddle: the more of me you take, the more you leave behind. The answer is FOOTSTEPS. The fourth digit is how many letters it has: 9."
+      - "The keypad is EAST of the landing. Type: ENTER {code}"
   - id: keypad
     if: "room:control*"
     lines:
