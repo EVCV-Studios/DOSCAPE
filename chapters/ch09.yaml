@@ -84,8 +84,8 @@ start:
   room: lift
 
 intro:
-  - The goods lift groans upward in the dark, hauled by a rope that has no business holding you.
-  - Then it stops. Cold air. A low hum. A blue glow beyond the gate.
+  - The car's light dies, and the cable above gives a last long groan and goes still. This lift has made its one trip tonight.
+  - Cold air. A low hum. Beyond the gate, a blue glow.
 
 items:
   master_key:
