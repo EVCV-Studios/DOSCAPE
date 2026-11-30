@@ -1,0 +1,656 @@
+# CHAPTER 8: THE KITCHENS
+#
+# You come up through a hatch into the cold store under the kitchens.
+# Cold store -> compressor room (fuse panel: wires puzzle that powers the goods lift)
+#           -> the heavy door, with the night cook's rota on a clipboard
+#           -> the night kitchen (patrol: the cook's round; fetch the lift key without being seen)
+#           -> the goods lift (key switch, staff card, floor selector) up to the control room floor.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 8
+title: THE KITCHENS
+blurb: A night cook walks his round. The lift is on the other side of him.
+par: 75
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: meat hook in the cold store racks; lift key on a larder hook;  control room is floor 3
+#   B: meat hook by the clipboard;        lift key in the flour bin;  control room is floor 2
+#   C: meat hook in the compressor room;  lift key in the cook's apron; control room is floor 4
+# Each layout also has its own wiring grid and its own round of the night cook. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      hook_hint_a: Cold stores keep their tools on the racks. Search the racks where you came in.
+      hook_hint_b: "Type: SEARCH RACKS (in the cold store, under the hatch)"
+      fetch_hook: [search racks, e]
+      lift_code: "3"
+      lift_plate:
+        - "0   KITCHEN"
+        - "1   DRY STORES"
+        - "2   STAFF MESS"
+        - "3   SECURITY - CONTROL ROOM"
+        - "4   ROOF PLANT"
+      tiles: [IILL, LLIL, LILI]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Go along the top two pieces, down in the third column, then along the bottom to the right.
+      cycle: [larder, larder, range, ovens, range, lift, tea, tea]
+      beam_start: 7
+      round_pattern: "LARDER - LARDER - RANGE - OVENS - RANGE - LIFT - TEA ROOM - TEA ROOM -"
+      round_rest: He sits in the larder for two minutes and in the tea room for two.
+      round_hint: The cook goes larder, larder, range, ovens, range, lift, tea room, tea room, then starts again.
+      key_hint_a: The kitchen keeps its keys where a cook can reach them. Try the larder, west of the door.
+      key_hint_b: "Wait twice at the door until the cook leaves the larder, then W, SEARCH HOOKS, E."
+      lift_hint: "You have the key. From the door: N, N, USE KEY ON LIFT, N."
+      kitchen_cmds: [wait, wait, w, search hooks, e, n, n, use key on lift, n]
+  B:
+    flags: [keyMoved, keyAtOvens, hookMoved, hookAtDoor]
+    values:
+      hook_hint_a: Whoever left the clipboard hung a tool beside it. Go NORTH to the heavy door.
+      hook_hint_b: "Type: TAKE HOOK (at the heavy door)"
+      fetch_hook: [n, take hook, s, e]
+      lift_code: "2"
+      lift_plate:
+        - "0   KITCHEN"
+        - "1   STAFF MESS"
+        - "2   SECURITY - CONTROL ROOM"
+        - "3   GOVERNOR'S OFFICE"
+        - "4   ROOF PLANT"
+      tiles: [LLIL, ILLI, LIII]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Take it down the left side, then along the bottom row to the right.
+      cycle: [tea, ovens, range, larder, lift, range]
+      beam_start: 5
+      round_pattern: "TEA ROOM - OVENS - RANGE - LARDER - LIFT - RANGE -"
+      round_rest: He passes the range twice on every round.
+      round_hint: The cook goes tea room, ovens, range, larder, lift, range, then starts again.
+      key_hint_a: The key is somewhere the cook works with his hands. Think flour, and warmth. The bread ovens are east of the door.
+      key_hint_b: "Wait three times at the door until the cook has left the ovens, then E, SEARCH BIN, W."
+      lift_hint: "You have the key. From the door: N, N, USE KEY ON LIFT, N."
+      kitchen_cmds: [wait, wait, wait, e, search bin, w, n, n, use key on lift, n]
+  C:
+    flags: [keyMoved, keyAtRange, hookMoved, hookAtPlant]
+    values:
+      hook_hint_a: The compressor cage is hung with the tools the engineer needs. It is EAST of where you came in.
+      hook_hint_b: "Type: TAKE HOOK (in the compressor room)"
+      fetch_hook: [e, take hook]
+      lift_code: "4"
+      lift_plate:
+        - "0   KITCHEN"
+        - "1   DRY STORES"
+        - "2   STAFF MESS"
+        - "3   GOVERNOR'S OFFICE"
+        - "4   SECURITY - CONTROL ROOM"
+      tiles: [ILII, ILLI, LILI]
+      wires_hint: "Power comes in top left and has to reach the lock bottom right. Zig-zag it: along, down, along, down, then to the right along the bottom."
+      cycle: [range, lift, range, ovens, larder, tea]
+      beam_start: 5
+      round_pattern: "RANGE - LIFT - RANGE - OVENS - LARDER - TEA ROOM -"
+      round_rest: He passes the range twice on every round, and the tea room only once.
+      round_hint: The cook goes range, lift, range, ovens, larder, tea room, then starts again.
+      key_hint_a: The cook keeps what he cannot afford to lose on his person. His apron hangs by the range, north of the door.
+      key_hint_b: "Wait three times at the door, until the cook has gone on to the ovens, then N, SEARCH APRON."
+      lift_hint: "You have the key. The lift is north of the range: N, USE KEY ON LIFT, N."
+      kitchen_cmds: [wait, wait, wait, n, search apron, n, use key on lift, n]
+
+# Chapter 8 begins in the cold store, under the hatch you came up through.
+start:
+  room: cold_store
+  inv: [swipe]
+
+intro:
+  - You put your shoulder to the hatch. It lifts, spilling dust, and you climb up into a cold you can taste.
+  - Steel racks. Crates of vegetables. Boxed meat, stacked to the ceiling. The hatch drops shut behind you under its own weight.
+  - Somewhere beyond a heavy door, a radio plays quietly to nobody.
+
+extra_verbs: [turn, swipe]
+
+items:
+  swipe:
+    name: a swipe pass
+    aliases: [swipe, pass, card, swipe pass, lanyard]
+    desc: A white plastic swipe card on a lanyard, with a brown stain on one corner. It says STAFF - ALL AREAS - NIGHT. It has been very useful so far.
+  hook:
+    name: a meat hook
+    aliases: [hook, meat hook, tool]
+    desc: A heavy iron meat hook with a wooden grip, worn bright by use. It would chip ice as well as it holds a joint.
+  liftkey:
+    name: a lift key
+    aliases: [key, lift key, tag]
+    desc: A small steel key on a paper tag. The tag says GOODS LIFT 2.
+
+words:
+  panel: [panel, fuse, fuse panel, fusebox, box, cover, wires, wiring, wire, relay]
+  rota: [clipboard, clip, rota, round, paper, notice, sheet, list, schedule, note]
+  porthole: [porthole, window, glass, circle, hole]
+  hatch: [hatch, trapdoor, trap, slats, floor]
+  plant: [compressor, compressors, motor, machine, pipes, pipe, frost, ice, plant, machinery]
+  racks: [racks, rack, crates, crate, boxes, box, meat, shelves, shelf, veg, vegetables]
+  hooks: [hook, hooks, board, keys, nails, pegs, rack]
+  bin: [bin, flour, flour bin, sack, sacks, drawer, ash, tray]
+  apron: [apron, pocket, pockets, coat, jacket, peg]
+  ovens: [ovens, oven, bread ovens, doors, dough, loaves, bread, racks, trays]
+  range: [range, stove, hob, pans, pots, copper, cooker, pan]
+  larder: [larder, jars, tins, pantry, shelves, shelf, sacks]
+  liftcage: [lift, gate, lattice, grille, cage, shaft, goods lift, switch, key switch, keyhole, lock, panel]
+  reader: [reader, slot, card reader, card, pass]
+  controls: [buttons, button, panel, plate, floors, directory, controls, keypad, pad]
+  radio: [radio, music, hymn, wireless]
+
+snippets:
+  # ── The compressor room ──
+  take_hook_racks:
+    - set: hookTaken
+    - give: hook
+    - say: You run a hand along the bottom rack. Behind a crate of cabbages, something heavy and cold. A meat hook with a wooden grip. (Taken.)
+  take_hook_door:
+    - set: hookTaken
+    - give: hook
+    - say: A meat hook hangs from the nail beside the clipboard, its wooden grip worn smooth. (Taken.)
+  take_hook_plant:
+    - set: hookTaken
+    - give: hook
+    - say: A meat hook hangs from the compressor cage by its grip, rimed with frost. You pull it free. (Taken.)
+  open_panel:
+    - set: fuseOpen
+    - say: Ice has welded the cover shut. You work the point of the hook under the edge and lever, and the ice cracks like a plate.
+    - say: Inside, the wiring is a tangle, and a label reads GOODS LIFT 2. A relay clicks, trying and failing.
+  wires_start:
+    - say: The wires are twisted out of place. Turn each piece until the power gets through.
+    - puzzle: wires
+
+  # ── Going into the kitchen ──
+  enter_kitchen:
+    - say: You ease the heavy door open and slip through. Warmth, bleach, the smell of old fat.
+    - reset: round
+    - go: kitchen_door
+  slip_back:
+    - say: You pull the door to behind you. The cold store's chill wraps round you like a coat.
+    - go: cold_door
+
+  # ── Where the lift key might be ──
+  take_key_larder:
+    - set: keyTaken
+    - give: liftkey
+    - say: Hooks line the wall by the door, each with a tag in the same cramped hand. Most are empty. One holds a small steel key.
+    - say: "GOODS LIFT 2. (Taken.)"
+  take_key_ovens:
+    - set: keyTaken
+    - give: liftkey
+    - say: You feel through the flour. Your fingers close on something small and cold. A steel key on a paper tag.
+    - say: "GOODS LIFT 2. (Taken.)"
+  take_key_range:
+    - set: keyTaken
+    - give: liftkey
+    - say: The cook's apron hangs on a peg. In the pocket, under a rolled-up tea towel, is a small steel key on a paper tag.
+    - say: "GOODS LIFT 2. (Taken.)"
+
+  # ── The goods lift ──
+  describe_lift:
+    - say: A lattice gate, and behind it the dark of a shaft. Beside the gate is a panel with a key switch.
+    - if: "!liftPower & !liftOpen"
+      say: The panel is dark.
+    - if: "liftPower & !liftOpen"
+      say: A single amber light burns on the panel.
+    - if: liftOpen
+      say: The lattice gate stands open on a brightly lit car.
+  turn_key:
+    - if: "!has:liftkey"
+      say: The key switch wants a key. You do not have one.
+      stop: true
+    - if: liftOpen
+      say: The gate is already open.
+      stop: true
+    - if: "!liftPower"
+      say: The key turns. The switch clicks. The panel stays dark. There is no power to the lift.
+      stop: true
+    - set: liftOpen
+    - say: The key turns, and high in the shaft a motor wakes with a groan.
+    - say: The lattice gate rattles open on a brightly lit car. A shaft of warm light falls across the floor.
+  swipe_lift:
+    - if: liftCarded
+      say: The reader has already taken your pass. The light is green.
+      stop: true
+    - set: liftCarded
+    - say: You draw the pass through the reader. The light goes green.
+    - sys: "STAFF CARD OK. SELECT FLOOR."
+  ride_wrong:
+    - say: You press {digits}. The car grinds upward, stops with a jolt, and the gate opens on a bricked-up landing and a smell of damp.
+    - say: Nothing here. You press the button again, and the car carries you back the long way round.
+  ride_up:
+    - say: You press {digits}. The gate slides shut, and the car begins to rise.
+    - say: Floors slip by in the dark. Somewhere above, many small screens are glowing.
+    - say: The car stops. The gate opens on a long corridor, and at the end of it a window full of pale blue light.
+    - mode: won
+
+rulesets:
+  # In the kitchen you can always hold still and listen.
+  kitchen_wait:
+    rules:
+      - verbs: [wait]
+        say: You hold still, and listen.
+
+puzzles:
+  # The compressor fuse panel: 4 x 3 pieces. I = straight, L = corner.
+  # Power comes in on the left of the top row; the lock is right of the bottom row.
+  wires:
+    type: wires
+    title: " FUSE PANEL - GOODS LIFT 2 "
+    tiles: "{tiles}"
+    done_text: POWER RESTORED.
+    step_back: fuse panel
+    if: "room:cold_plant & !liftPower"
+    onSolved:
+      - set: liftPower
+      - gap: true
+      - say: The last wire turns into place. The relay stops clicking and settles into a hum.
+      - say: Somewhere above the kitchen, a motor you can't see turns over once, and stops, waiting.
+
+  # The night cook's round. Every command you give in the kitchen moves him one station on.
+  # You are caught if he lands on the spot you are in. The door is the one safe place.
+  round:
+    type: patrol
+    cycle: "{cycle}"
+    start: "{beam_start}"
+    says:
+      larder: Boots cross to the larder. A ladle taps a pot.
+      range: Boots cross to the range. The big pans ring faintly.
+      ovens: Boots cross to the bread ovens. An iron door clangs.
+      lift: Boots cross to the goods lift. He rattles the gate and finds it locked.
+      tea: His footsteps fade toward the tea room. A kettle begins to tick.
+    area: [kitchen_door, kitchen_range, kitchen_ovens, kitchen_larder, kitchen_lift]
+    watch:
+      kitchen_range: range
+      kitchen_ovens: ovens
+      kitchen_larder: larder
+      kitchen_lift: lift
+    spotted:
+      - alert: " SPOTTED! A TORCH BLAZES IN YOUR EYES. "
+      - say: "A flat, unhurried voice: \"Who's that? Come out where I can see you.\""
+      - say: You do not wait to be asked twice. You bolt for the shadow by the cold store door.
+      - move: kitchen_door
+
+rooms:
+  # ── The cold store ──
+  cold_store:
+    area: COLD STORE
+    look:
+      - title: Cold store, under the hatch
+      - say: A walk-in cold store. Steel racks, crates of vegetables, boxed meat stacked to the ceiling. Your breath hangs in front of you.
+      - say: A heavy door lies to the north. To the east, machinery rattles in the cold.
+    rules:
+      - nouns: [$hatch]
+        verbs: [open, use, go, take, search]
+        say: The hatch has dropped shut, and someone's crate sits on it now. You are not going back down there.
+      - nouns: [$hatch]
+        say: A wooden hatch in the floor, half hidden under a crate you didn't put there. It has shut behind you.
+      - nouns: [$racks]
+        verbs: [search, take, open]
+        if: "!hookMoved & !hookTaken"
+        run: take_hook_racks
+      - nouns: [$racks]
+        verbs: [search, take, open]
+        say: Boxed meat. Crates of cabbages. Everything is stamped with the prison's name. Nothing you can use.
+      - nouns: [$racks]
+        say: Steel racks of boxed food, stacked high. Everything is stamped with the prison's name.
+    exits:
+      north: cold_door
+      east: cold_plant
+    blocked: Steel racks, and the cold.
+
+  cold_plant:
+    area: COLD STORE
+    onEnter:
+      - set: seenPlant
+    look:
+      - title: Cold store, the compressor room
+      - say: The cold is made here. Two compressors judder in a cage of frost-furred pipes.
+      - if: "hookAtPlant & !hookTaken"
+        say: A meat hook hangs from the compressor cage by its wooden grip.
+      - if: liftPower
+        say: A grey fuse panel on the wall hums quietly.
+      - if: "!liftPower & fuseOpen"
+        say: A grey fuse panel on the wall hangs open on a mess of wires.
+      - if: "!liftPower & !fuseOpen"
+        say: A grey fuse panel is bolted to the wall, furred with ice. A cable runs from it up into the ceiling.
+    rules:
+      - nouns: [cable]
+        say: A thick cable. It runs up through the ceiling, toward the kitchen above.
+      - either: [$panel]
+        if: liftPower
+        say: The panel hums. Power is flowing up the cable.
+      - either: [$panel]
+        if: fuseOpen
+        run: wires_start
+      - either: [[$panel], [hook, meat hook]]
+        verbs: [use, open, take, search]
+        if: has:hook
+        run: open_panel
+      - either: [$panel]
+        verbs: [open]
+        if: has:hook
+        run: open_panel
+      - nouns: [hook, meat hook, tool]
+        verbs: [take, search]
+        if: "hookAtPlant & !hookTaken"
+        run: take_hook_plant
+      - either: [$panel]
+        verbs: [open, use, take, search]
+        say: The cover is welded shut with ice. You hammer it with the heel of your hand and gain nothing but a sore hand. You need something hard and sharp.
+      - either: [$panel]
+        say:
+          - A grey fuse panel, white with frost. A label reads GOODS LIFT 2.
+          - The cover is iced shut. Something inside it clicks, over and over.
+      - nouns: [$plant]
+        say: Compressors, frost, a smell of hot oil. They are keeping a whole prison's dinner cold.
+    exits:
+      west: cold_store
+    blocked: Compressors and pipes.
+
+  cold_door:
+    area: COLD STORE
+    look:
+      - title: Cold store, by the heavy door
+      - say: A heavy insulated door, with a round porthole at head height. A clipboard hangs from a nail beside it.
+      - if: "hookAtDoor & !hookTaken"
+        say: A meat hook hangs from the same nail, behind the clipboard.
+      - say: The kitchen lies beyond the door, to the north.
+    rules:
+      - nouns: [hook, meat hook, nail, tool]
+        verbs: [take, search, examine]
+        if: "hookAtDoor & !hookTaken"
+        run: take_hook_door
+      - nouns: [$rota]
+        do:
+          - say: "A clipboard, pinned with a chart in a tidy, tired hand. Across the top: NIGHT COOK - ROUND OF THE FLOOR. Under it:"
+          - gap: true
+          - title:
+              - "   {round_pattern}"
+              - "   {round_pattern}"
+          - gap: true
+          - say: "Under the chart: He moves to the next station every minute, on the minute. You can set your watch by him. He never looks behind."
+          - say: "{round_rest}"
+      - nouns: [$porthole]
+        say:
+          - Through the round window, the kitchen is all steel and low light. Ladles hang in rows.
+          - A big man in a white apron moves from station to station. He never hurries, and he never stops.
+      - nouns: [$radio]
+        say: A radio plays somewhere beyond the door. A hymn, played very slowly.
+      - verbs: [go]
+        dir: [north]
+        run: enter_kitchen
+      - verbs: [go, open, use]
+        nouns: [door, kitchen]
+        run: enter_kitchen
+      - nouns: [door]
+        say: A heavy door on a spring hinge. It opens inward, onto the kitchen.
+    exits:
+      south: cold_store
+    blocked: A wall of insulated steel.
+
+  # ── The night kitchen (patrol area: every command moves the cook on) ──
+  kitchen_door:
+    area: THE KITCHEN
+    look:
+      - title: Kitchen, inside the cold store door
+      - say: A long night kitchen. Steel tables, hanging ladles, strip lights humming. The air is warm and smells of old fat.
+      - say: A great iron range stands to the north. The bread ovens are east. A larder door, west. The cold store door is behind you.
+    rules:
+      - nouns: [$radio]
+        say: A radio on a shelf. A hymn, played very slowly.
+      - verbs: [go]
+        dir: [south]
+        run: slip_back
+      - verbs: [go]
+        nouns: [door, back, cold store]
+        run: slip_back
+      - include: kitchen_wait
+    exits:
+      north: kitchen_range
+      east: kitchen_ovens
+      west: kitchen_larder
+    blocked: Steel tables and the dark between them. Not that way.
+
+  kitchen_range:
+    area: THE KITCHEN
+    look:
+      - title: Kitchen, the range
+      - say: A great cast-iron range, its hotplates glowing a dull red. Copper pans hang over it in ranks.
+      - say: At the far end, to the north, is a lattice gate. The door to the cold store is south, past the tables.
+      - say: A white apron hangs from a peg beside the range.
+    rules:
+      - nouns: [$apron]
+        verbs: [search, take, open, use, examine]
+        if: "keyAtRange & !keyTaken"
+        run: take_key_range
+      - nouns: [$apron]
+        say: A big white apron, heavy with grease. The pockets hold a tea towel and some string.
+      - nouns: [$range]
+        say: Black iron, red-hot in patches. Enough pans to feed a wing. Something simmers, very quietly.
+      - verbs: [search]
+        if: "keyAtRange & !keyTaken"
+        run: take_key_range
+      - verbs: [search]
+        say: Pans, a drip tray, a smell of boiled cabbage. Nothing you need.
+      - include: kitchen_wait
+    exits:
+      south: kitchen_door
+      north: kitchen_lift
+    blocked: Steel tables and the dark between them. Not that way.
+
+  kitchen_ovens:
+    area: THE KITCHEN
+    look:
+      - title: Kitchen, the bread ovens
+      - say: Three arched brick ovens, one with its iron door ajar and glowing. Racks of dough sit rising under cloths.
+      - say: A door at the east end is marked FLOUR STORE. It is padlocked. A bin by the wall is not.
+    rules:
+      - nouns: [$bin]
+        verbs: [search, take, open, use, examine]
+        if: "keyAtOvens & !keyTaken"
+        run: take_key_ovens
+      - nouns: [$bin]
+        say: A big wooden bin of flour, scooped nearly to the bottom.
+      - nouns: [$ovens]
+        say: Hot brick, rising dough. The bread is for breakfast. Nobody has told the oven that the prison is locked down.
+      - verbs: [search]
+        if: "keyAtOvens & !keyTaken"
+        run: take_key_ovens
+      - verbs: [search]
+        say: Flour, dough, a long peel with a charred end. Nothing you need.
+      - include: kitchen_wait
+    exits:
+      west: kitchen_door
+    blocked: Hot brick. Not that way.
+
+  kitchen_larder:
+    area: THE KITCHEN
+    look:
+      - title: Kitchen, the larder
+      - say: A cramped larder. Shelves of tins and jars climb the walls. Beside the door is a board of hooks, each with a faded tag.
+    rules:
+      - nouns: [$hooks]
+        verbs: [search, take, open, use, examine]
+        if: "!keyMoved & !keyTaken"
+        run: take_key_larder
+      - nouns: [$hooks]
+        say: A board of numbered hooks. Most of them are empty. The tags are in a cramped hand. None of them matter.
+      - nouns: [$larder]
+        say: Tinned fruit, pickled onions, gravy powder in sacks. Enough to stand a siege.
+      - verbs: [search]
+        if: "!keyMoved & !keyTaken"
+        run: take_key_larder
+      - verbs: [search]
+        say: Tins and jars. A mouse regards you with something like contempt.
+      - include: kitchen_wait
+    exits:
+      east: kitchen_door
+    blocked: Shelves. Tins. Not that way.
+
+  kitchen_lift:
+    area: THE KITCHEN
+    look:
+      - title: Kitchen, the goods lift
+      - say: The kitchen ends in a lattice gate, and behind the gate, the dark of a shaft.
+      - if: liftOpen
+        say: The gate stands open on a brightly lit car.
+      - if: "!liftOpen"
+        say: Beside the gate is a small panel with a key switch.
+    rules:
+      - verbs: [use, turn, open]
+        either: [[$liftcage], [key, lift key, tag]]
+        if: has:liftkey
+        run: turn_key
+      - verbs: [use, turn, open]
+        nouns: [key, lift key, tag]
+        if: has:liftkey
+        run: turn_key
+      - verbs: [use, turn, open]
+        nouns: [key, lift key, tag]
+        say: You do not have a key.
+      - verbs: [use, turn, open]
+        nouns: [$liftcage]
+        run: turn_key
+      - verbs: [go]
+        nouns: [$liftcage, car]
+        if: liftOpen
+        go: goods_lift
+      - nouns: [$liftcage]
+        run: describe_lift
+      - include: kitchen_wait
+    exits:
+      south: kitchen_range
+      north:
+        to: goods_lift
+        if: liftOpen
+        else: The lattice gate is shut, and locked.
+    blocked: Steel and brick. Not that way.
+
+  # ── The goods lift (out of the cook's reach) ──
+  goods_lift:
+    area: GOODS LIFT
+    look:
+      - title: Goods lift
+      - say: A steel car, scarred by trolleys. A bare bulb glows in the roof. The gate closes behind you and the noise of the kitchen falls away.
+      - say: By the gate is a card reader and a plate of buttons, with a brass directory screwed above it.
+    rules:
+      - nouns: [$controls]
+        verbs: [examine, search]
+        do:
+          - say: "A brass directory plate, screwed above the buttons:"
+          - gap: true
+          - title:
+              - "{lift_plate}"
+          - gap: true
+          - say: STAFF CARD REQUIRED BEFORE USE.
+          - say: The buttons are numbered to match.
+      - nouns: [$reader]
+        verbs: [examine, search]
+        say: A grey card reader with a red light. It wants a card.
+      - verbs: [swipe, use]
+        either: [[$reader], [swipe, pass, card]]
+        if: has:swipe
+        run: swipe_lift
+      - verbs: [swipe, use]
+        nouns: [swipe, pass, card]
+        if: has:swipe
+        run: swipe_lift
+      - verbs: [enter]
+        if: "!liftCarded"
+        alert: " NO CARD. STAFF ONLY. "
+      - verbs: [enter]
+        code: "{lift_code}"
+        run: ride_up
+      - verbs: [enter]
+        digits: 1
+        run: ride_wrong
+      - verbs: [enter]
+        say: The panel wants a single floor number.
+      - verbs: [go]
+        dir: [south, back]
+        say: The gate is shut. The buttons are the only way out.
+      - verbs: [go]
+        say: The only way out of the lift is by the buttons.
+    blocked: Steel on every side.
+
+hints:
+  # ── In the lift ──
+  - id: lift-card
+    if: "room:goods_lift & !liftCarded"
+    lines:
+      - The lift is staff-only. You are carrying the pass of someone who was.
+      - "Type: USE SWIPE ON READER"
+  - id: lift-floor
+    if: "room:goods_lift"
+    lines:
+      - The directory plate says which floor is which. Read it. EXAMINE PLATE if you have not.
+      - You want the floor with the SECURITY and CONTROL ROOM.
+      - "Type: ENTER {lift_code}"
+  # ── The gate is open ──
+  - id: lift-open
+    if: "liftOpen"
+    lines:
+      - The gate is open and the car is waiting.
+      - "Type: N"
+  # ── In the kitchen ──
+  - id: kitchen-key
+    if: "room:kitchen* & !has:liftkey"
+    lines:
+      - Every command you give in the kitchen moves the night cook one station on. He catches you if he lands where you are standing. The door by the cold store is always safe.
+      - "{round_hint}"
+      - "{key_hint_a}"
+      - "{key_hint_b}"
+  - id: kitchen-nopower
+    if: "room:kitchen* & !liftPower"
+    lines:
+      - The lift key turns, but the lift has no power. The cook's rounds can wait. Go back through the heavy door.
+      - The compressor room is east of the cold store, past the hatch. The fuse panel there is labelled GOODS LIFT 2.
+      - "Type: S (to the cold store door), S, E, then USE HOOK ON PANEL"
+  - id: kitchen-lift
+    if: "room:kitchen* & has:liftkey & !liftOpen"
+    lines:
+      - You have the key. The lift is through the kitchen, past the range, at the north end.
+      - "{round_hint}"
+      - "{lift_hint}"
+  # ── Still in the cold store ──
+  - id: wires
+    if: "!liftPower & fuseOpen"
+    lines:
+      - The fuse panel's wiring is scrambled. EXAMINE WIRES to work on it.
+      - Tap a piece of wire to turn it. Lit wire shows the power getting through.
+      - "{wires_hint}"
+  - id: power-hook
+    if: "!liftPower & !fuseOpen & !has:hook"
+    lines:
+      - The lift needs power, and the lift key is somewhere in the kitchen. Power first. East of the hatch is the compressor room, and a fuse panel labelled GOODS LIFT 2 that is welded shut with ice.
+      - "You need something hard and sharp to break the ice. {hook_hint_a}"
+      - "{hook_hint_b}"
+  - id: power
+    if: "!liftPower & !fuseOpen"
+    lines:
+      - The fuse panel is in the compressor room, east of the hatch. The hook will break the ice.
+      - "Type: USE HOOK ON PANEL (in the compressor room)"
+  - id: cold-kitchen
+    if: "room:cold*"
+    lines:
+      - The power is on. Now the kitchen. Look at the clipboard by the heavy door first.
+      - "Type: N (to the heavy door), EXAMINE CLIPBOARD, then N"
+  - id: anything-else
+    lines:
+      - Look around. Examine everything.
+
+win:
+  area: THE CONTROL FLOOR
+
+solution:
+  - "{fetch_hook}"
+  - use hook on panel
+  - examine wires
+  - solve: wires
+  - w
+  - n
+  - examine clipboard
+  - n
+  - "{kitchen_cmds}"
+  - use swipe on reader
+  - enter {lift_code}

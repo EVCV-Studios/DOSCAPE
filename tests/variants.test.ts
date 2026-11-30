@@ -74,7 +74,7 @@ describe('rng', () => {
 
 /** A small chapter with two layouts, to break in one way at a time. */
 const small = (): Data => ({
-  chapter: 7, title: 'LAYOUTS', blurb: 'Two ways.', par: 10,
+  chapter: 97, title: 'LAYOUTS', blurb: 'Two ways.', par: 10,
   start: { room: 'hall' },
   intro: ['You are in a hall.'],
   items: { key: { name: 'a key', aliases: ['key'], desc: 'A key.' } },
@@ -209,11 +209,11 @@ describe('which layout a run plays', () => {
   it('is saved in the run and survives a save and a load', () => {
     const ch = registerChapter(small(), { source: 'small.yaml', replace: true });
     expect(layoutsOf(ch.n)).toHaveLength(2);
-    const b = startChapter(7, 0, 1);
+    const b = startChapter(97, 0, 1);
     expect(b.seed).toBe(1);
     expect(layoutOf(b)).toBe('B');
     expect(b.flags.keyUnderRug).toBe(true);
-    const a = startChapter(7, 0);
+    const a = startChapter(97, 0);
     expect('seed' in a).toBe(false);
     expect(layoutOf(a)).toBe('A');
     expect(a.flags.keyUnderRug).toBeUndefined();
@@ -224,16 +224,16 @@ describe('which layout a run plays', () => {
     expect(layoutOf(reloaded)).toBe('B');
     expect(chapterOf(reloaded)).toBe(chapterOf(b));
     expect(step(reloaded, 'enter 947', 1000).map((l) => l.text)).toContain('Open.');
-    expect(step(startChapter(7, 0, 1), 'search', 1000).map((l) => l.text)).toContain('Under the rug.');
-    expect(step(startChapter(7, 0), 'search', 1000).map((l) => l.text)).toContain('On the shelf.');
+    expect(step(startChapter(97, 0, 1), 'search', 1000).map((l) => l.text)).toContain('Under the rug.');
+    expect(step(startChapter(97, 0), 'search', 1000).map((l) => l.text)).toContain('On the shelf.');
   });
 
   it('keeps the layout when RESTART is confirmed, and the wrong clue never shows', () => {
     registerChapter(small(), { source: 'small.yaml', replace: true });
-    const s = startChapter(7, 0, 1);
+    const s = startChapter(97, 0, 1);
     step(s, 'search', 1000);
     step(s, 'restart yes', 1000);
-    expect(s.chapter).toBe(7);
+    expect(s.chapter).toBe(97);
     expect(s.seed).toBe(1);
     expect(s.flags.keyUnderRug).toBe(true);
     expect(s.moves).toBe(0);
@@ -251,7 +251,7 @@ describe('which layout a run plays', () => {
 
   it('shows the layout on the win screen only for runs that have a seed', () => {
     const win = (seed?: number) => {
-      const s = startChapter(7, 0, seed);
+      const s = startChapter(97, 0, seed);
       const out: string[] = [];
       const play = (c: string) => out.push(...step(s, c, 1000).map((l) => l.text));
       play('search'); play(seed === 1 ? 'enter 947' : 'enter 123'); play('box'); solvePuzzle(s, 'grid', 1000);
@@ -262,7 +262,7 @@ describe('which layout a run plays', () => {
     expect(win(1).join('\n')).toContain('LAYOUT ....... B');
     expect(win(0).join('\n')).toContain('LAYOUT ....... A (CLASSIC)');
     expect(win(undefined).join('\n')).not.toContain('LAYOUT');
-    expect(rankFor(startChapter(7, 0, 1))).toBe('GHOST');
+    expect(rankFor(startChapter(97, 0, 1))).toBe('GHOST');
   });
 });
 

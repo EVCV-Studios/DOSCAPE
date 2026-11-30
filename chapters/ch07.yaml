@@ -1,0 +1,645 @@
+# CHAPTER 7: THE CHAPEL
+#
+# The old Victorian chapel, out through the infirmary's morgue door.
+# Porch -> nave (hub) -> hymn board wall (the order of service) / organ / belfry / chancel / vestry.
+# The altar hides an iron trapdoor into the crypt, fitted with a modern card reader and keypad:
+#   swipe the guard's pass, then punch in the order of service (hymn board titles -> hymn numbers in the hymnal).
+# Down in the crypt it is pitch black (a lit lantern is left somewhere in the chapel), and the way
+# through the passage is the pilgrim's route in the stained glass window above the altar.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 7
+title: THE CHAPEL
+blurb: A chapel nobody prays in. Something is buried under the altar.
+par: 70
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: the hymnal is in a pew rack;      the lantern is in the vestry cupboard;     order of service 4281
+#   B: the hymnal is under the organ bench; the lantern hangs by the bell rope;     order of service 7365
+#   C: the hymnal is on the vestry shelf;  the lantern is under a dust sheet in the porch; order of service 9514
+# Each layout also has its own pilgrim route in the window. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      crypt_code: "4281"
+      hymn_1: SHUT THE GATES OF DAY
+      hymn_2: SLEEP, LOW WATER
+      hymn_3: A CANDLE IN THE DARK
+      hymn_4: THE WATCH IS SET
+      window_panels:
+        - "I.     HE WALKED TOWARD THE NORTH STAR."
+        - "II.    HE WALKED TOWARD THE RISING SUN."
+        - "III.   HE WALKED TOWARD THE RISING SUN."
+        - "IV.    HE TURNED HIS BACK ON THE NORTH STAR."
+        - "V.     HE WALKED TOWARD THE SETTING SUN."
+        - "VI.    HE WALKED TOWARD THE NORTH STAR."
+        - "VII.   HE WALKED TOWARD THE NORTH STAR."
+      route: [north, east, east, south, west, north, north]
+      route_key: "N, E, E, S, W, N, N"
+      route_cmds: [n, e, e, s, w, n, n]
+      hymnal_hint_a: Hymn books belong in the pews. Search the nave.
+      hymnal_hint_b: "Type: SEARCH PEWS (in the nave)"
+      lantern_hint_a: The chapel's lamps and candles are kept in the vestry, off the chancel.
+      lantern_hint_b: "Type: SEARCH CUPBOARD (in the vestry)"
+      fetch_items: [search pews, examine hymnal, e, examine board, n, search cupboard, w]
+  B:
+    flags: [hymnalMoved, hymnalAtOrgan, lanternMoved, lanternAtBelfry]
+    values:
+      crypt_code: "7365"
+      hymn_1: DOWN TO THE STILL WATER
+      hymn_2: O LANTERN, LEAD US
+      hymn_3: BELLS FOR THE UNSEEN
+      hymn_4: THE KEEPER'S PSALM
+      window_panels:
+        - "I.     HE WALKED TOWARD THE RISING SUN."
+        - "II.    HE WALKED TOWARD THE NORTH STAR."
+        - "III.   HE WALKED TOWARD THE SETTING SUN."
+        - "IV.    HE WALKED TOWARD THE SETTING SUN."
+        - "V.     HE TURNED HIS BACK ON THE NORTH STAR."
+        - "VI.    HE WALKED TOWARD THE RISING SUN."
+        - "VII.   HE WALKED TOWARD THE NORTH STAR."
+      route: [east, north, west, west, south, east, north]
+      route_key: "E, N, W, W, S, E, N"
+      route_cmds: [e, n, w, w, s, e, n]
+      hymnal_hint_a: The organist would keep a hymn book to hand. The organ is WEST of the nave.
+      hymnal_hint_b: "Type: SEARCH BENCH (at the organ)"
+      lantern_hint_a: A bell rope hangs in the tower base, north of the organ. Look at what hangs beside it.
+      lantern_hint_b: "Type: TAKE LANTERN (at the bell rope)"
+      fetch_items: [w, search bench, examine hymnal, n, take lantern, s, e, e, examine board, w, n]
+  C:
+    flags: [hymnalMoved, hymnalAtVestry, lanternMoved, lanternAtPorch]
+    values:
+      crypt_code: "9514"
+      hymn_1: THE LAST CELL
+      hymn_2: THE KEEPER'S PSALM
+      hymn_3: THE WATCH IS SET
+      hymn_4: SHUT THE GATES OF DAY
+      window_panels:
+        - "I.     HE TURNED HIS BACK ON THE NORTH STAR."
+        - "II.    HE WALKED TOWARD THE SETTING SUN."
+        - "III.   HE WALKED TOWARD THE SETTING SUN."
+        - "IV.    HE WALKED TOWARD THE NORTH STAR."
+        - "V.     HE WALKED TOWARD THE RISING SUN."
+        - "VI.    HE TURNED HIS BACK ON THE NORTH STAR."
+        - "VII.   HE WALKED TOWARD THE SETTING SUN."
+      route: [south, west, west, north, east, south, west]
+      route_key: "S, W, W, N, E, S, W"
+      route_cmds: [s, w, w, n, e, s, w]
+      hymnal_hint_a: The vestry, off the chancel and beside the hymn board wall, is where the chapel keeps its books.
+      hymnal_hint_b: "Type: SEARCH SHELF (in the vestry)"
+      lantern_hint_a: Back where you came in. The porch has furniture under dust sheets.
+      lantern_hint_b: "Type: SEARCH SHEETS (in the porch)"
+      fetch_items: [s, search sheets, n, e, examine board, n, search shelf, examine hymnal, w]
+
+# Chapter 7 begins just inside the chapel porch. The morgue door has locked behind you.
+start:
+  room: chapel_porch
+  inv: [swipe]
+
+intro:
+  - You push the black oak door wide and step through, out of the morgue's cold and into an older one you can taste.
+  - A short stone passage. Another door, wooden, swollen with damp. You shoulder it open.
+  - The door behind you swings shut. A lock engages with a sound like a held breath.
+
+extra_verbs: [swipe, pull, ring, play]
+
+items:
+  swipe:
+    name: a swipe pass
+    aliases: [swipe, pass, card, swipe pass, lanyard]
+    desc: A white plastic swipe card on a lanyard, with a brown stain on one corner. It says STAFF - ALL AREAS - NIGHT. The morgue door liked it anyway.
+  hymnal:
+    name: a hymnal
+    aliases: [hymnal, hymn book, hymnbook, book]
+    desc: |-
+      BLACKMOOR PRISON CHAPEL HYMNAL. "For the use of the chaplain and his congregation."
+      A short book. Inside the cover is a list of every hymn it holds:
+
+         1   THE WATCH IS SET
+         2   SLEEP, LOW WATER
+         3   O LANTERN, LEAD US
+         4   SHUT THE GATES OF DAY
+         5   THE KEEPER'S PSALM
+         6   BELLS FOR THE UNSEEN
+         7   DOWN TO THE STILL WATER
+         8   A CANDLE IN THE DARK
+         9   THE LAST CELL
+
+      That is all of it. Nine hymns, nine numbers.
+  lantern:
+    name: a hurricane lantern
+    aliases: [lantern, lamp, light, hurricane lantern]
+    desc: A hurricane lantern, already lit. The glass is sooty and the wick trimmed short. Someone left it burning for someone.
+
+words:
+  pews: [pews, pew, racks, rack, seats, rows]
+  hymnal: [hymnal, hymnals, book, books, hymn book, hymnbook]
+  board: [board, hymn board, hymns, plates, plate, slots, slot, titles, order]
+  organ: [organ, pipes, pipe, keys, keyboard, stops, stop, knobs, knob, pedals, bellows]
+  bench: [bench, stool, lid]
+  rope: [rope, bell, bell rope, sally, belfry, tower]
+  cupboard: [cupboard, cabinet, press, wardrobe]
+  shelf: [shelf, shelves, books]
+  sheets: [sheets, sheet, dust sheets, tarpaulin, furniture, shapes]
+  window: [window, glass, stained glass, panels, pilgrim, windows, lettering]
+  altar: [altar, cloth, altar cloth, stone, table]
+  trap: [trapdoor, trap, hatch, ring, iron, flagstones, floor]
+  reader: [reader, keypad, pad, slot, display, light, box, lock, buttons]
+  plaque: [plaque, plate, brass, brass plate, writing, wall]
+  morgue: [door, morgue door, morgue, reader, lock]
+  tombs: [tombs, tomb, coffins, coffin, arches, bricks, walls, bones, shelves]
+
+snippets:
+  # ── Where the hymnal might be ──
+  take_hymnal_pews:
+    - set: hymnalTaken
+    - give: hymnal
+    - say: Rack after rack of crumbling prayer books, glued together by damp. In one rack, a slim book has not been touched in years.
+    - say: You work it free. A hymnal. (Taken.)
+  take_hymnal_organ:
+    - set: hymnalTaken
+    - give: hymnal
+    - say: The bench lid lifts on one hinge. Inside, among old sheet music and a mouse's long-abandoned nest, is a slim book.
+    - say: A hymnal. (Taken.)
+  take_hymnal_vestry:
+    - set: hymnalTaken
+    - give: hymnal
+    - say: Dusty ledgers, a rotted surplice, and at the end of the shelf, wedged upright, a slim book.
+    - say: A hymnal. (Taken.)
+
+  # ── Where the lantern might be ──
+  take_lantern_cupboard:
+    - set: lanternTaken
+    - give: lantern
+    - say: Candle ends, a snapped crucifix, a smell of mice. And at the back, burning with a small steady flame, a hurricane lantern.
+    - say: Nobody has been here in years. The lantern has not gone out. (Taken.)
+  take_lantern_belfry:
+    - set: lanternTaken
+    - give: lantern
+    - say: You lift the hurricane lantern off its nail. The flame leans, then stands up again. (Taken.)
+  take_lantern_porch:
+    - set: lanternTaken
+    - give: lantern
+    - say: You lift a dust sheet. Under it, on a stool, a hurricane lantern burns with a small steady flame.
+    - say: It was already lit when you came in. You just didn't see it. (Taken.)
+
+  # ── The trapdoor ──
+  see_trap:
+    - if: "!trapSeen"
+      say: You drag the moth-eaten cloth aside. The altar front is plain stone. The floor at its foot is not.
+    - if: "!trapSeen"
+      say: Set into the flagstones is an iron trapdoor with a ring. Bolted beside it is something that does not belong in a chapel.
+    - set: trapSeen
+    - run: describe_reader
+  describe_reader:
+    - say: "A grey card reader with a keypad and a small display. The display says:"
+    - gap: true
+    - title:
+        - "   CARD, THEN ORDER OF SERVICE."
+    - gap: true
+    - if: "!swiped"
+      say: A red light burns above the slot.
+    - if: "swiped & !trapOpen"
+      say: The light above the slot is amber now.
+    - if: trapOpen
+      say: The light is green. The trapdoor stands open on the dark.
+  swipe_card:
+    - if: "!trapSeen"
+      say: There is nothing here to swipe it through.
+      stop: true
+    - if: swiped
+      say: The light is already amber. The reader has taken your pass.
+      stop: true
+    - set: swiped
+    - say: You draw the pass through the slot. The red light goes amber.
+    - sys: "CARD OK."
+    - sys: "ENTER ORDER OF SERVICE."
+  open_trap:
+    - set: trapOpen
+    - say: You punch in {digits|1}. The display flashes.
+    - sys: "ORDER ACCEPTED."
+    - say: Deep in the floor, a bolt slides back. The trapdoor lifts a hand's breadth on its own, and the light above the slot turns green.
+    - say: Cold air breathes up out of the dark. It smells of old stone and, faintly, of bread.
+  go_down:
+    - say: You haul the trapdoor wide and feel for the first step with your foot.
+    - go: crypt_steps
+
+  # ── Small scenes ──
+  ring_bell:
+    - say: You haul on the rope. High above, a bell speaks once. The sound rolls through the chapel and down into the stone.
+    - say: For a moment the whole prison seems to be listening. Then the quiet comes back, a little heavier than before.
+  play_organ:
+    - say: You press a key. The organ gives a long, wet wheeze and nothing else. There is no air in it, and no one to pump any.
+
+rulesets: {}
+
+puzzles:
+  # The crypt passage: the stained glass window above the altar shows the pilgrim's way.
+  crypt:
+    type: maze
+    route: "{route}"
+    junctions:
+      - The lantern shows a low brick passage. Shelves in the walls, and on them, shapes. Nothing is gained by looking at the shapes.
+      - The passage forks round a pillar. The air is dead still.
+      - A stair of three worn steps, then a landing. Beyond it, the dark again.
+      - Water drips somewhere ahead. The bricks are slick.
+      - Another fork. A shelf of small, neat bundles, and a smell of candle wax.
+      - The roof drops. You walk bent double. Ahead, the lantern light shows a bend.
+      - A last bend. The air has changed. It is colder, and it smells of bleach and, faintly, of yeast.
+    step: You walk {dir}, the lantern held low. The dark folds back behind you.
+    lost:
+      - You walk {dir}. The bricks close in, then close in again.
+      - You find yourself groping back toward the lantern light, and the foot of the passage.
+    done:
+      - say: The passage narrows to a brick stair. At the top is a plank hatch, and through its slats comes a cold that smells of meat and bleach. From further off, the smell of baking.
+      - say: Above you, boots cross a floor. Somewhere a pan is set down, and a radio plays something slow. You are under the kitchens.
+      - mode: won
+
+rooms:
+  # ── The porch ──
+  chapel_porch:
+    area: CHAPEL
+    look:
+      - title: Chapel porch, by the old doors
+      - say: A draughty stone porch. The morgue door stands behind you, shut. A grey card reader blinks red on its frame.
+      - say: The nave lies to the north.
+      - if: "lanternAtPorch & !lanternTaken"
+        say: Two or three dust sheets are heaped in one corner, over furniture no one has moved in years.
+      - if: "!lanternAtPorch"
+        say: Dust sheets are heaped in one corner, over furniture no one has moved in years.
+    rules:
+      - nouns: [$morgue]
+        verbs: [go, open, use, take, enter]
+        say: The reader is red. It only takes a pass from the other side, and there is nothing back there you want.
+      - nouns: [$morgue]
+        say: A steel door, newer than anything else in the porch, with a reader on the frame. Locked.
+      - nouns: [$sheets]
+        verbs: [search, take, open, examine]
+        if: "lanternAtPorch & !lanternTaken"
+        run: take_lantern_porch
+      - nouns: [$sheets]
+        verbs: [search, take, open, examine]
+        say: Stacked chairs, a dusty font cover, a box of candle ends. Nothing you need.
+    exits:
+      north: chapel_nave
+    blocked: Stone walls, wet to the touch.
+
+  # ── The nave (hub) ──
+  chapel_nave:
+    area: CHAPEL
+    look:
+      - title: Chapel, the nave
+      - say: Rows of pews march toward an altar. Grey light falls through coloured glass at the far end, onto stone.
+      - say: The air smells of damp paper and candle ends. A board hangs on the east wall. The organ fills an alcove to the west.
+    rules:
+      - nouns: [$pews]
+        verbs: [search, take, open, examine]
+        if: "!hymnalMoved & !hymnalTaken"
+        run: take_hymnal_pews
+      - nouns: [$pews]
+        verbs: [search, take, open, examine]
+        if: hymnalMoved
+        say: Rack after rack of empty hooks and dust. Whoever cleared the hymnals out kept them somewhere.
+      - nouns: [$pews]
+        verbs: [search, take, open, examine]
+        say: Crumbled prayer books glued by damp. Nothing else.
+      - nouns: [pew, pews]
+        verbs: [go, use]
+        say: You sit. The pew is colder than the floor. You get up.
+    exits:
+      south: chapel_porch
+      north: chapel_altar
+      east: chapel_hymns
+      west: chapel_organ
+    blocked: Pews. Stone. The way is not that way.
+
+  # ── The hymn board wall ──
+  chapel_hymns:
+    area: CHAPEL
+    look:
+      - title: Chapel, east wall
+      - say: A tall black board hangs in a gilt frame. Beside it, under a flaking arch, a door stands ajar to the north.
+    rules:
+      - nouns: [$board]
+        do:
+          - say: "Painted across the top of the board: ORDER OF SERVICE - SUNDAY EVENING."
+          - say: "Four hymns, in the order they were sung:"
+          - gap: true
+          - title:
+              - "   FIRST     {hymn_1}"
+              - "   SECOND    {hymn_2}"
+              - "   THIRD     {hymn_3}"
+              - "   FOURTH    {hymn_4}"
+          - gap: true
+          - say: Under each title is a brass slot where the hymn's number belongs. All four number plates are gone.
+          - set: seenBoard
+      - nouns: [door, vestry]
+        verbs: [go, open, use]
+        go: chapel_vestry
+    exits:
+      west: chapel_nave
+      north: chapel_vestry
+    blocked: A wall of cold stone.
+
+  # ── The organ ──
+  chapel_organ:
+    area: CHAPEL
+    look:
+      - title: Chapel, the organ
+      - say: A great Victorian organ fills the alcove, its pipes rising into shadow. A bench stands before the keys.
+      - say: A narrow archway leads north, toward a smell of old rope.
+    rules:
+      - nouns: [$bench]
+        verbs: [search, take, open, examine]
+        if: "hymnalAtOrgan & !hymnalTaken"
+        run: take_hymnal_organ
+      - nouns: [$bench]
+        verbs: [search, take, open, examine]
+        say: "A long bench with a hinged lid. Under the lid: yellowed sheet music and a mouse's long-abandoned nest."
+      - nouns: [$organ]
+        verbs: [use, play, take, open, go]
+        run: play_organ
+      - nouns: [$organ]
+        say:
+          - The organ has two keyboards and rows of porcelain stop knobs, each labelled in a spidery hand with the name of a sound.
+          - Nothing about them matches anything else in the chapel. They are just stops.
+    exits:
+      east: chapel_nave
+      north: chapel_belfry
+    blocked: Organ pipes, and the wall behind them.
+
+  # ── The belfry ──
+  chapel_belfry:
+    area: CHAPEL
+    look:
+      - title: Chapel, the tower base
+      - say: A bell rope hangs through a hole in the ceiling, its sally worn dark by years of hands.
+      - if: "lanternAtBelfry & !lanternTaken"
+        say: A hurricane lantern hangs from a nail beside it, burning with a small steady flame.
+    rules:
+      - nouns: [lantern, lamp, light, nail]
+        verbs: [take, search, use, examine]
+        if: "lanternAtBelfry & !lanternTaken"
+        run: take_lantern_belfry
+      - nouns: [$rope]
+        verbs: [pull, ring, use, take]
+        run: ring_bell
+      - nouns: [$rope]
+        say: A bell rope, as thick as your wrist. The bell above it has not rung in a long time, or had not.
+    exits:
+      south: chapel_organ
+    blocked: Stone, and a ladder you cannot climb.
+
+  # ── The chancel ──
+  chapel_altar:
+    area: CHAPEL
+    look:
+      - title: Chapel, the chancel
+      - say: Steps rise to a stone altar under a moth-eaten cloth. Above it, a tall window glows in many colours.
+      - if: trapSeen
+        say: In the flagstones at the altar's foot, an iron trapdoor.
+      - say: A low door leads east, into the vestry.
+    rules:
+      - nouns: [$window]
+        do:
+          - say: A tall, narrow window of seven small panels, one above the next. In each, the same figure, a pilgrim with a staff, walks a different road.
+          - say: "Under every panel is a line of lead lettering:"
+          - gap: true
+          - title:
+              - "{window_panels}"
+          - gap: true
+          - say: And at the very bottom, in larger letters, THE PILGRIM'S WAY.
+          - set: seenWindow
+      # The trapdoor and its reader.
+      - nouns: [$altar]
+        verbs: [examine, search, open, take, use, go]
+        run: see_trap
+      - nouns: [$altar]
+        say: A plain stone altar, bare except for the cloth.
+      - nouns: [$trap]
+        verbs: [open, use, go, take, search, examine]
+        if: "!trapSeen"
+        run: see_trap
+      - nouns: [$trap]
+        verbs: [open, use, go, take]
+        if: trapOpen
+        run: go_down
+      - nouns: [$trap]
+        verbs: [open, use, go, take]
+        say: The iron ring will not turn. The bolt underneath is not the old kind. It is held by the reader.
+      - nouns: [$trap]
+        say: Iron, rusted red, with a ring. A grey card reader is bolted into the floor beside it.
+      - nouns: [$reader]
+        verbs: [examine, search]
+        if: trapSeen
+        run: describe_reader
+      - verbs: [go]
+        dir: [down]
+        if: trapOpen
+        run: go_down
+      - verbs: [go]
+        dir: [down]
+        if: trapSeen
+        say: The trapdoor is shut. The reader holds the bolt.
+      - verbs: [swipe, use]
+        either: [[$reader], [swipe, pass, card]]
+        if: has:swipe
+        run: swipe_card
+      - verbs: [swipe]
+        nouns: [swipe, pass, card]
+        if: has:swipe
+        run: swipe_card
+      - verbs: [use]
+        nouns: [swipe, pass, card]
+        if: has:swipe
+        run: swipe_card
+      # The keypad.
+      - verbs: [enter]
+        if: trapOpen
+        say: The trapdoor is already open.
+      - verbs: [enter]
+        if: "!trapSeen"
+        say: There is no keypad here that you can see.
+      - verbs: [enter]
+        if: "!swiped"
+        alert: " NO CARD. INSERT CARD FIRST. "
+      - verbs: [enter]
+        code: "{crypt_code}"
+        run: open_trap
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - ORDER REJECTED "
+      - verbs: [enter]
+        say: The display wants four digits, one for each hymn.
+    exits:
+      south: chapel_nave
+      east: chapel_vestry
+    blocked: The altar, the window, the wall. Not that way.
+
+  # ── The vestry ──
+  chapel_vestry:
+    area: CHAPEL
+    look:
+      - title: Chapel, the vestry
+      - say: A small panelled room smelling of mice. A long cupboard stands against one wall, and a shelf of books is above a table.
+    rules:
+      - nouns: [$cupboard]
+        verbs: [search, take, open, examine]
+        if: "!lanternMoved & !lanternTaken"
+        run: take_lantern_cupboard
+      - nouns: [$cupboard]
+        verbs: [search, take, open, examine]
+        say: Candle ends, a snapped crucifix, a smell of mice. Nothing else.
+      - nouns: [$shelf]
+        verbs: [search, take, open, examine]
+        if: "hymnalAtVestry & !hymnalTaken"
+        run: take_hymnal_vestry
+      - nouns: [$shelf]
+        verbs: [search, take, open, examine]
+        say: Dusty ledgers, a rotted surplice. Names, dates, and nothing about you.
+      - nouns: [table]
+        say: A scarred table. Someone has carved the word PATIENCE into it with a penknife.
+    exits:
+      west: chapel_altar
+      south: chapel_hymns
+    blocked: Panelled wall.
+
+  # ── The crypt ──
+  crypt_steps:
+    area: CRYPT
+    look:
+      - title: Crypt, foot of the steps
+      - say: Stone steps climb to a square of grey light. Vaulted brick closes in on every side.
+      - say: A brass plate is screwed to the nearest pillar. It says THE PILGRIM'S WAY IS WRITTEN IN THE WINDOW ABOVE THE ALTAR. FOLLOW IT.
+      - if: has:lantern
+        say: Your lantern shows a low passage running north.
+      - if: "!has:lantern"
+        say: To the north the dark is total. You would not see the floor.
+    rules:
+      - nouns: [$plaque]
+        say: "Engraved: THE PILGRIM'S WAY IS WRITTEN IN THE WINDOW ABOVE THE ALTAR. FOLLOW IT."
+      - nouns: [$tombs]
+        say: Shelves cut into the brick. On them, small shapes wrapped in cloth. You do not unwrap any.
+      - verbs: [go]
+        dir: [north]
+        if: "!has:lantern"
+        say: You take one step into the dark and your foot finds nothing to stand on. You come back. You need a light.
+      - verbs: [go]
+        dir: [north]
+        go: crypt_passage
+    exits:
+      up: chapel_altar
+      south: chapel_altar
+    blocked: Cold brick. The passage is north.
+
+  crypt_passage:
+    area: CRYPT
+    onEnter:
+      - reset: crypt
+    look:
+      - title: Crypt passage
+      - show: crypt
+      - if: "maze:0"
+        say: The foot of the steps is just behind you, to the south.
+    rules:
+      - verbs: [examine, search]
+        look: true
+      - verbs: [go]
+        dir: [up, down, back]
+        if: "maze:0"
+        do:
+          - say: You pick your way back to the foot of the steps.
+          - go: crypt_steps
+      - verbs: [go]
+        dir: [north, south, east, west]
+        puzzle: crypt
+      - verbs: [go]
+        say: Which way?
+      - say: There is nothing to do here but walk.
+
+hints:
+  # ── In the crypt ──
+  - id: crypt-route
+    if: "room:crypt_passage"
+    lines:
+      - The pilgrim in the window above the altar walked this passage. Seven panels, seven turns. If you have not read the window, go back and EXAMINE WINDOW.
+      - "The North Star is north. The rising sun is east, the setting sun west. With the star at his back, he walked south."
+      - "From the start of the passage, type these one at a time: {route_key}"
+  - id: crypt-dark
+    if: "room:crypt_steps & !has:lantern"
+    lines:
+      - It is too dark to go on. Somebody in this chapel left a light burning.
+      - "{lantern_hint_a}"
+      - "{lantern_hint_b}"
+  - id: crypt-steps
+    if: "room:crypt_steps"
+    lines:
+      - The plate on the pillar points back to the window above the altar. If you have not read it yet, go UP and EXAMINE WINDOW.
+      - "Go NORTH into the passage, then follow the window: {route_key}"
+  # ── The trapdoor is open ──
+  - id: down-nolantern
+    if: "trapOpen & !has:lantern"
+    lines:
+      - It is pitch dark below. You will need a light.
+      - "{lantern_hint_a}"
+      - "{lantern_hint_b}"
+  - id: down-nowindow
+    if: "trapOpen & !seenWindow"
+    lines:
+      - Before you go down, read the window above the altar. It is a map.
+      - "Type: EXAMINE WINDOW"
+  - id: down
+    if: "trapOpen"
+    lines:
+      - The crypt is open and you have a light. Go down.
+      - "Type: DOWN"
+  # ── The reader ──
+  - id: code-ready
+    if: "swiped & seenBoard & has:hymnal"
+    lines:
+      - The reader wants the order of service. The hymn board lists four titles, in order. The hymnal numbers every hymn.
+      - Look each title from the board up in the hymnal's list. The four numbers, in the board's order, are the code.
+      - "Type: ENTER {crypt_code}"
+  - id: code-nohymnal
+    if: "swiped & seenBoard"
+    lines:
+      - The board names the hymns but the number plates are gone. A hymnal would number them.
+      - "{hymnal_hint_a}"
+      - "{hymnal_hint_b}"
+  - id: code-noboard
+    if: "swiped"
+    lines:
+      - The reader wants the order of service. The board on the nave's east wall lists the hymns in order.
+      - "Type: EXAMINE BOARD (east of the nave)"
+  - id: swipe
+    if: "trapSeen"
+    lines:
+      - The reader wants a card first. You are carrying one.
+      - "Type: USE SWIPE ON READER"
+  # ── Nothing found yet ──
+  - id: find-trap
+    if: "!trapSeen"
+    lines:
+      - A chapel with a crypt keeps it under the altar. Go through the nave to the chancel.
+      - "Walk around the chapel too. The board on the east wall, the organ to the west, the vestry beside the altar: everything here has something to say."
+      - "At the altar, type: EXAMINE ALTAR"
+  - id: anything-else
+    lines:
+      - Look around. Examine everything.
+
+win:
+  area: UNDER THE KITCHENS
+
+solution:
+  - n
+  - "{fetch_items}"
+  - examine window
+  - examine altar
+  - use swipe on reader
+  - enter {crypt_code}
+  - down
+  - n
+  - "{route_cmds}"
