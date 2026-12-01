@@ -78,6 +78,8 @@ start:
   flags: [torchLit]
   inv: [torch]
 
+extra_verbs: [key, patch, connect, plug, throw, pull, flip, listen, watch]
+
 intro:
   - The rails run on ahead of you through a low brick tunnel, so bright with use that the torch beam skates along them.
   - The hum has grown into a pulse you can feel in your teeth, a slow thud and a pause and a thud, like a very large, very patient heart.
@@ -115,8 +117,9 @@ words:
   book: [notebook, book, black book, diary, notes, string]
   sign: [sign, lettering, painted, words]
   board: [board, switchboard, slate, brass, isolators, isolator, handles, handle, dials, dial, plates, plate, plaque, meters, meter, circuits, circuit, lines]
-  panel: [panel, patch, cover, hinged, wires, wiring, wire, sockets, socket, patch panel, grid]
+  panel: [panel, patch, cover, hinged, wires, wiring, wire, sockets, socket, patch panel, grid, cables, supply, loose end]
   nail: [nail, string, loop, slate]
+  stairs: [stairs, steps, stair, buffer, buffers, railing]
   door: [door, steel, lock, magnet, lamp, ward, plate, keyhole, handle]
   keypad: [keypad, pad, buttons, display, digits]
 
@@ -148,8 +151,11 @@ snippets:
         - "   {round_pattern}"
     - gap: true
     - say: "{round_rest}"
-    - say: Below that, in different ink and a harder hand, someone has added. HE DOES NOT LIKE TO BE INTERRUPTED. NO ONE IS TO INTERRUPT HIM.
-    - dim: (Every time you do something down in the hall, he moves one stop on.)
+    - say: Below that, in different ink and a harder hand, someone has added. HE DOES NOT LIKE TO BE INTERRUPTED. NO ONE IS TO BE WHERE HE IS WHEN HE ARRIVES.
+    - dim: (Every time you do anything, here or in the hall below, he moves one stop on.)
+  step_back_tunnel:
+    - say: You step back along the rails into the mouth of the tunnel, out of sight of the hall.
+    - go: rail_tunnel
   watch_hall:
     - say: You lean on the rail and watch the hall.
     - say: Down on the floor an old man in a long grey coat goes about his work. He is slow, and in no hurry, and he does not once look up.
@@ -196,7 +202,7 @@ rulesets:
   # In the hall you can always hold still and listen.
   hall_wait:
     rules:
-      - verbs: [wait]
+      - verbs: [wait, listen, watch]
         say: You hold still, and listen to the engine.
 
 puzzles:
@@ -279,11 +285,13 @@ rooms:
           - A switchboard stands against the east wall, a workbench against the west, and at the far south end of the floor, under a painted sign, a steel door.
       - nouns: [$rails]
         say: The rails end in a stout iron buffer at the head of the stairs. Beyond it, only air.
-      - verbs: [wait]
+      - verbs: [wait, watch, listen]
         run: watch_hall
+      - nouns: [$stairs]
+        say: Iron stairs, worn bright in the middle, go down to the floor. At the head of them the rails end in a stout buffer. Caged bulbs burn along the walkway, steady and yellow.
       - verbs: [go]
         dir: [south, back]
-        say: The tunnel behind you is dark and shut. The way is down.
+        run: step_back_tunnel
     exits:
       down: gen_engine
     blocked: Rail and brick.
@@ -309,6 +317,10 @@ rooms:
         say: At the far south end of the hall, a steel door with WARD painted over it in white. The way to it is south.
       - nouns: [stairs, steps]
         say: The iron stairs go up to the gallery. It is always quiet up there.
+      - nouns: [bench, workbench, kettle, locker, stool]
+        say: The attendant's workbench is against the west wall. You would have to go over to it.
+      - nouns: [switchboard, board, slate, panel, keypad, dials]
+        say: The switchboard is against the east wall. You would have to go over to it.
     exits:
       up: gen_door
       north: gen_door
@@ -375,34 +387,44 @@ rooms:
       - nouns: [$nail]
         say: A nail in the slate, and a loop of string. It has held something.
       # The keypad: pick a spare line.
-      - verbs: [enter]
+      - verbs: [enter, key]
         if: wardFree
         say: The board is set. The lock has its own line now. There is nothing left to key.
-      - verbs: [enter]
+      - verbs: [enter, key]
         if: feederSet
         say: The stores line is already keyed. The patch panel is open.
-      - verbs: [enter]
+      - verbs: [enter, key]
         code: "{feeder_code}"
         run: set_feeder
-      - verbs: [enter]
+      - verbs: [enter, key]
         code: "{circ_lights}"
         run: bad_lights
-      - verbs: [enter]
+      - verbs: [enter, key]
         code: "{circ_door}"
         say: You key {digits|1}. That is the lock's own line. There is nothing to borrow from a line that is already what you are trying to change. The keypad beeps and forgets it.
-      - verbs: [enter]
+      - verbs: [enter, key]
         code: "{circ_pumps}"
         say: You key {digits|1}. Far below the floor, pumps stutter, and catch, and run on. The keypad beeps. It does not seem to want the pumps.
-      - verbs: [enter]
+      - verbs: [enter, key]
         digits: 3
         alert: " NO SUCH CIRCUIT. {digits|1} "
-      - verbs: [enter]
+      - verbs: [enter, key]
         say: The keypad wants three digits.
+      - verbs: [throw, pull, flip]
+        nouns: [$board, $door]
+        if: "!feederSet"
+        say: The isolators are heavy, and every one is plated with its circuit. Throwing one at random is how lights go out. KEY the circuit you want at the pad.
       - nouns: [$panel]
         if: wardFree
         say: The panel is closed and quiet. The lock hangs on its own line now.
       - nouns: [$panel]
-        verbs: [examine, search, open, use]
+        verbs: [examine, search, open, use, patch, connect, plug, take, pull]
+        if: feederSet
+        do:
+          - say: The panel is open on a grid of sockets and loose cables. The lock's supply has to be patched across to the stores line you have keyed.
+          - puzzle: wires
+      - verbs: [patch, connect, plug]
+        noObj: true
         if: feederSet
         do:
           - say: The panel is open on a grid of sockets and loose cables. The lock's supply has to be patched across to the stores line you have keyed.
@@ -438,6 +460,9 @@ rooms:
         verbs: [open, use, go, take, search]
         say: The door is held as if it were part of the wall. You can feel the magnet's hum through the steel under your hand. It will not give.
       - nouns: [$door]
+        if: wardFree
+        say: The magnet is dead and its lamp is green. The heavy steel door stands a hand's breadth ajar. OPEN it.
+      - nouns: [$door]
         say: A heavy steel door, WARD, a magnet lock with a red lamp and nothing else. No handle, no keyhole.
       - verbs: [go]
         dir: [south]
@@ -461,9 +486,9 @@ hints:
   - id: ward-go
     if: wardFree
     lines:
-      - The lock has let go. The door marked WARD is at the south end of the hall.
-      - From the engine floor, go SOUTH. Mind the attendant on the way through. Go back to the gallery first if you need to reset his round.
-      - "Type: S (from the engine floor), then OPEN DOOR"
+      - The lock has let go. The door marked WARD is at the south end of the hall, and the old man's round does not go that far.
+      - You still have to cross the engine floor to get there. He moves on as you move, so what matters is his NEXT stop. The line after each command says where he is now, and the card gives his round in order.
+      - "From the switchboard, type W only when his next stop on the card is not the engine. Then S, then OPEN DOOR."
   # ── The patch panel is open ──
   - id: patch
     if: "feederSet & !wardFree"
@@ -477,16 +502,16 @@ hints:
     lines:
       - The notebook says how the ward door can be opened without darkening the ward. Read it, if you have not. EXAMINE NOTEBOOK.
       - The line to borrow is the stores line. Its circuit number is on the plate at the switchboard, east of the engine floor, and in the notebook.
-      - "Mind the attendant. {round_hint} Go back to the gallery (UP from the engine floor, or N from the tunnel), where he can never reach you, to reset his round."
-      - "From the gallery, type one at a time: WAIT, WAIT, DOWN, E, ENTER {feeder_code}, EXAMINE PANEL"
+      - "Mind the attendant. {round_hint} He can never reach you in the gallery, so you can watch him from there as long as you like."
+      - "Start his round from the top: get to the gallery (UP from the floor, N from the tunnel), step S into the tunnel, then go N again. Then type one at a time: WAIT, WAIT, DOWN, E, ENTER {feeder_code}, EXAMINE PANEL"
   # ── Looking for the notebook ──
   - id: book
     if: "!has:notebook & !feederSet"
     lines:
       - The ward door's lock needs power, and the attendant would have written down where from. He keeps a notebook somewhere he works.
-      - "Every command you give down in the hall moves the old man one stop on, and he catches you if he lands where you are standing. The gallery is always safe. {round_hint}"
+      - "Every command you give, up here or down in the hall, moves the old man one stop on, and he catches you if he lands where you are standing. The gallery is always safe. {round_hint}"
       - "{book_hint}"
-      - "Go back to the gallery (UP from the engine floor, or N from the tunnel), where he can never reach you, to reset his round. Then type: {book_cmds}"
+      - "Start his round from the top: get to the gallery (UP from the floor, N from the tunnel), step S into the tunnel, then go N again. Then type one at a time: {book_cmds}"
   - id: explore
     lines:
       - Walk around the hall. The engine floor is in the middle, a bench to the west, a switchboard to the east, and a steel door marked WARD at the south end.

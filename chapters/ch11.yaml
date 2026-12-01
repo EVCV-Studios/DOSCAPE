@@ -81,7 +81,7 @@ intro:
   - Ahead the vault runs on, and the caged bulbs that came on one by one are still burning, in a line along the brick, as far as the lantern can see. A new cable runs beside them, clipped to the old wall every few feet.
   - Somebody switched them on for you. Or for someone else.
 
-extra_verbs: [assemble, piece]
+extra_verbs: [assemble, piece, put, blow, extinguish, douse, snuff]
 
 items:
   lantern:
@@ -192,6 +192,12 @@ rulesets:
         do:
           - say: You spread the torn pieces on the flags and start pushing them around.
           - puzzle: slide
+      - verbs: [assemble, piece]
+        noObj: true
+        if: "has:map_scraps & !mapDone"
+        do:
+          - say: You spread the torn pieces on the flags and start pushing them around.
+          - puzzle: slide
       - verbs: [use, open, assemble, piece, search]
         nouns: [map, plan, scraps, pieces]
         if: mapDone
@@ -257,6 +263,10 @@ rooms:
         say: Plain bulbs in wire cages, every few yards, all burning. Whoever pays for this does not mind the cost.
       - nouns: [$cable]
         say: Grey cable, no markings at all, fixed to the Victorian brick with new steel clips. It runs east, bulb to bulb.
+      - nouns: [$rails, spanner, wrench, tool]
+        verbs: [search, take, open]
+        if: "spannerRails & !spannerTaken"
+        say: The rails run on south, away from the bulbs. Nothing lies on them within reach of the lantern here. Try the south end of the vault.
       - nouns: [$rails]
         say: Narrow iron rails set in the floor, rusted red. They run south as well as east, and there is a trolley-width of space between them.
       - nouns: [$archback]
@@ -309,8 +319,10 @@ rooms:
       - nouns: [$channel]
         say: A dry channel, with a skin of old slime at the bottom. It has not carried water for years. It looks as if it was meant to.
       - nouns: [$hutdoor]
-        verbs: [go, open, use, examine]
+        verbs: [go, open, use]
         go: hut
+      - nouns: [$hutdoor]
+        say: A low plank door in the north wall, swollen with damp and not locked. It opens on a hut.
     exits:
       west: vault
       east: lit_end
@@ -350,6 +362,15 @@ rooms:
           - "No hum, no glow. The cover is held by four bolts."
       - nouns: [smell, air, gas]
         say: Rotten eggs and something sweeter. Your lantern flame leans away from it, east.
+      - verbs: [put, blow, extinguish, douse, snuff]
+        nouns: [lantern, lamp, flame, light]
+        say: You could snuff it. Then you would be walking into bad air in the pitch dark, with nothing to tell you when to stop. The label on the box says to wait for the fan.
+      - nouns: [$bulbs]
+        say: The last bulb in the line, burning steadily over the box. East of it there is nothing but black brick.
+      - nouns: [$cable]
+        say: The grey cable runs into the top of the box and stops. Whatever it feeds is on the far side of the bad air.
+      - nouns: [slope, dark, stretch, tunnel, brick, black]
+        say: The tunnel dips away east into black brick and a sour smell. You can see no farther than the lantern lets you, and the lantern does not like it.
       - verbs: [go]
         dir: [east]
         if: "!powerOn"
@@ -509,6 +530,12 @@ rooms:
     blocked: Brick, and iron.
 
 hints:
+  - id: follow-lights
+    if: "!seenBox & !has:spanner & room:vault*"
+    lines:
+      - The bulbs show the way. Follow them east from the vault.
+      - The lit tunnel has a low plank door in its north wall, and the lights run on to a steel box at its east end.
+      - "From the vault where you started (from the rails, go N first), type: E, then E, then look at the box."
   - id: door-through
     if: doorOpen
     lines:
@@ -541,7 +568,7 @@ hints:
   - id: spanner
     if: "!has:spanner & !powerOn"
     lines:
-      - The lights stop at a dead junction box, and the air beyond it is bad. You need to get the box working, and its cover is bolted shut.
+      - The bulbs stop at a dead junction box at the east end of the lit tunnel, with bad air beyond it. The box has to work before you can go on, and its cover is bolted shut.
       - You need a spanner. The flushers' hut, north of the lit tunnel, has a logbook that says where the spanner lives.
       - "{spanner_hint_a}"
       - "{spanner_hint_b}"
@@ -565,6 +592,7 @@ hints:
 win:
   lines:
     - The noise on the other side of the door is not a machine. It is water.
+    - Somebody pinned a warning about this water to a wall behind you. You are about to find out why.
   area: THE STORM WEIR
 
 solution:

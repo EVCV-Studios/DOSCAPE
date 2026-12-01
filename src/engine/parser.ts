@@ -7,6 +7,10 @@ export interface Command {
   verb: string;
   obj: string;
   obj2: string;
+  /** The verb word(s) as the player typed them, lower case ("put out", "dance"). Used for replies like "I don't know how to dance." */
+  said?: string;
+  /** Other verbs this command may also be taken as. A rule matches when its `verbs` hold the verb OR any of these. */
+  alts?: string[];
 }
 
 const DIRS: Record<string, string> = {
@@ -19,10 +23,24 @@ const DIRS: Record<string, string> = {
 // Multi-word phrases first, so "look at" wins over "look".
 const VERB_PHRASES: [string, string][] = [
   ['look around', 'look'], ['look at', 'examine'], ['look in', 'examine'], ['look under', 'search'],
+  ['look inside', 'search'], ['look behind', 'search'], ['look beneath', 'search'], ['switch on', 'use'],
   ['pick up', 'take'], ['feel around', 'search'], ['turn on', 'use'], ['log on', 'use'], ['log in', 'use'],
   ['climb into', 'go'], ['climb in', 'go'], ['crawl into', 'go'], ['go into', 'go'], ['get in', 'go'],
   ['type in', 'enter'], ['punch in', 'enter'],
 ];
+
+// Two-word verbs that become a verb the game itself does not define (chapters catch them with `extra_verbs`).
+// [phrase, verb, other verbs a rule may also use for it]. The "other verbs" keep every chapter that already
+// caught the old reading working: "put out" has always reached a rule on `put`, and still does.
+const LOOSE_PHRASES: [string, string, string[]][] = [
+  ['put out', 'extinguish', ['put']], ['blow out', 'extinguish', ['blow']], ['snuff out', 'extinguish', ['snuff']],
+  ['turn off', 'extinguish', ['turn']], ['switch off', 'extinguish', []],
+  // "put on" also reaches `put` (as it always did), never `use`: "put on winch" must not work a machine.
+  ['put on', 'wear', ['put']],
+];
+
+// "look inside/behind/beneath" mean SEARCH only with a thing named; on their own they stay LOOK.
+const NEEDS_OBJECT = new Set(['look inside', 'look behind', 'look beneath']);
 
 const VERBS: Record<string, string> = {
   l: 'look', look: 'look',
@@ -60,27 +78,43 @@ export function parse(input: string): Command {
   if (!text) return { raw, verb: '', obj: '', obj2: '' };
 
   // A bare direction is a move. (Own-property lookups: a typed word like "constructor" must not find something inherited.)
-  if (Object.hasOwn(DIRS, text)) return { raw, verb: 'go', obj: DIRS[text], obj2: '' };
+  if (Object.hasOwn(DIRS, text)) return { raw, verb: 'go', obj: DIRS[text], obj2: '', said: text };
   // A bare number is a code typed on whatever keypad is nearby.
   if (/^\d+$/.test(text)) return { raw, verb: 'enter', obj: text, obj2: '' };
 
   let verb = '';
+  let said = '';
+  let alts: string[] | undefined;
   for (const [phrase, v] of VERB_PHRASES) {
     if (text === phrase || text.startsWith(phrase + ' ')) {
-      verb = v;
+      verb = text === phrase && NEEDS_OBJECT.has(phrase) ? 'look' : v;
+      said = phrase;
       text = text.slice(phrase.length).trim();
       break;
     }
   }
   if (!verb) {
+    for (const [phrase, v, other] of LOOSE_PHRASES) {
+      if (text === phrase || text.startsWith(phrase + ' ')) {
+        verb = v;
+        said = phrase;
+        alts = other.length ? other : undefined;
+        text = text.slice(phrase.length).trim();
+        break;
+      }
+    }
+  }
+  if (!verb) {
     const [first, ...rest] = text.split(' ');
     verb = Object.hasOwn(VERBS, first) ? VERBS[first] : first;
+    said = first;
     text = rest.join(' ');
   }
+  const done = (c: Command): Command => (alts ? { ...c, said, alts } : { ...c, said });
 
   // Answers and codes keep every word: "say foot steps" must stay intact.
   if (verb === 'answer' || verb === 'enter') {
-    return { raw, verb, obj: text.replace(/^(is|it s|its|it is)\s+/, '').trim(), obj2: '' };
+    return done({ raw, verb, obj: text.replace(/^(is|it s|its|it is)\s+/, '').trim(), obj2: '' });
   }
 
   // "use key on door" -> obj "key", obj2 "door"
@@ -95,7 +129,7 @@ export function parse(input: string): Command {
   obj = strip(obj);
   obj2 = strip(obj2);
   if (verb === 'go' && Object.hasOwn(DIRS, obj)) obj = DIRS[obj];
-  return { raw, verb, obj, obj2 };
+  return done({ raw, verb, obj, obj2 });
 }
 
 /** True when the player's words match any alias (whole-word, order-free for multi-word aliases). */

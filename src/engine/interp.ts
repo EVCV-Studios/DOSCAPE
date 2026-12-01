@@ -114,7 +114,7 @@ function exec(ctx: Ctx, a: Action) {
 
 function ruleMatches(r: Rule, ctx: Ctx): boolean {
   const { cmd, s } = ctx;
-  if (r.verbs && !r.verbs.includes(cmd.verb)) return false;
+  if (r.verbs && !r.verbs.includes(cmd.verb) && !cmd.alts?.some((v) => r.verbs!.includes(v))) return false;
   if (r.noObj && cmd.obj) return false;
   if (r.nouns && !matches(cmd.obj, r.nouns)) return false;
   if (r.with && !matches(cmd.obj2, r.with)) return false;

@@ -137,7 +137,7 @@ intro:
   - Nobody has used this place for a hundred years, and somebody has been looking after it. The glazed brick is clean. The rails are bright.
   - Somewhere a long way off, east along the line, water is moving.
 
-extra_verbs: [fit, pump, ride, board]
+extra_verbs: [fit, pump, ride, board, put, place, insert]
 
 items:
   torch:
@@ -340,6 +340,18 @@ rooms:
         say: Two bright steel rails, and between them the sleepers, swept clean. Someone has been oiling them.
       - nouns: [$stair]
         say: The iron stair behind you climbs into the dark. You did not come down here to go back up it.
+      - nouns: [$box]
+        verbs: [examine, search]
+        say: A signal box of timber and glass on brick stilts, at the west end of the platform. Wooden steps lead up to it.
+      - nouns: [$box]
+        verbs: [open, use, take]
+        go: old_box
+      - nouns: [$porters]
+        verbs: [examine, search]
+        say: A plain wooden door in the back wall, lettered PORTERS. It is a little way along the platform, to the west.
+      - nouns: [$porters]
+        verbs: [open, use, enter, take]
+        go: old_porters
       - verbs: [search]
         if: "handleUnderBench & !handleTaken"
         run: take_handle_bench
@@ -439,15 +451,26 @@ rooms:
       - if: brakeOff
         say: The brake wheel at the front is free, its chain hanging.
     rules:
-      - verbs: [fit, use]
+      - verbs: [fit, use, put, place, insert]
         either: [[$trolley, $socket], [handle, pump handle, bar]]
         if: "has:handle & !handleFitted"
         run: fit_handle
-      - verbs: [fit, use]
+      - verbs: [fit, use, put, place, insert]
         nouns: [handle, pump handle, bar]
         if: "has:handle & !handleFitted"
         run: fit_handle
-      - verbs: [ride, board, pump, use, go]
+      - verbs: [pump, ride, board]
+        noObj: true
+        if: "!handleFitted"
+        say: There is nothing to pump. The socket in the middle of the trolley is empty.
+      - verbs: [pump, ride, board]
+        noObj: true
+        if: "handleFitted & brakeOff"
+        run: mount_trolley
+      - verbs: [pump, ride, board]
+        noObj: true
+        say: The brake is chained on. The wheels will not turn.
+      - verbs: [ride, board, pump, use, go, take]
         nouns: [$trolley, $socket, handle]
         if: "handleFitted & brakeOff"
         run: mount_trolley

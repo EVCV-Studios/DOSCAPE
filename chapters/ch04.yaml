@@ -118,23 +118,23 @@ rulesets:
   # Putting the uniform on works anywhere you can stand.
   wardrobe:
     rules:
-      - verbs: [wear, put, dress, change]
+      - verbs: [wear, put, dress, change, use]
         nouns: [$garb]
         if: "has:uniform & dressed"
         say: You are already in the uniform. It fits better than it should.
-      - verbs: [wear, put, dress, change]
+      - verbs: [wear, put, dress, change, use]
         noObj: true
         if: "has:uniform & dressed"
         say: You are already in the uniform. It fits better than it should.
-      - verbs: [wear, put, dress, change]
+      - verbs: [wear, put, dress, change, use]
         nouns: [$garb]
         if: has:uniform
         run: put_on_uniform
-      - verbs: [wear, put, dress, change]
+      - verbs: [wear, put, dress, change, use]
         noObj: true
         if: has:uniform
         run: put_on_uniform
-      - verbs: [wear, put, dress, change]
+      - verbs: [wear, put, dress, change, use]
         nouns: [$garb]
         say: You have nothing to change into. Yet.
 
@@ -254,6 +254,8 @@ rooms:
         verbs: [search, examine, take, open, use]
         if: "keyInHamper & !keyTaken"
         run: take_key_hamper
+      - nouns: [sacking, heap]
+        say: Damp, bleach-smelling sacking. It broke your fall and has nothing else to give you.
       - nouns: [$hampers]
         say: Damp sheets, a single boot, a smell of bleach and wet dog. Nothing you can use.
       - nouns: [$chute]
@@ -299,7 +301,10 @@ rooms:
     look:
       - title: The wash hall
       - say: A long tiled hall lit by caged bulbs, full of steam and the drumming of machines. Six huge steel washers run along one wall, their drums turning slowly in grey water.
-      - say: A booth of wire mesh and glass stands against the north wall, and on the wall beside it hangs a tall metal frame. South, a doorway hung with rubber strips breathes out heat.
+      - if: "!cageOpen"
+        say: A booth of wire mesh and glass stands against the north wall, its door held shut by a big padlock with a tag on it. Beside it, on the wall, hangs a tall metal frame. South, a doorway hung with rubber strips breathes out heat.
+      - if: cageOpen
+        say: A booth of wire mesh and glass stands against the north wall, its door slid aside, and beside it, on the wall, hangs a tall metal frame. South, a doorway hung with rubber strips breathes out heat.
       - say: West is the receiving bay. East, the hall narrows to a short passage.
     rules:
       # The programme board: a sliding puzzle until you have solved it.
@@ -322,12 +327,12 @@ rooms:
       - nouns: [$cage]
         verbs: [open, use, take, go]
         if: "!cageOpen"
-        say: A big steel padlock holds the mesh door shut. It is tagged CAGE, and it will not give to anything but its own key.
+        say: A big steel padlock holds the mesh door shut. Its tag says CAGE, and it will not give to anything but its own key.
       - nouns: [$cage]
         if: cageOpen
-        say: The cage door is open. The supervisor's booth is north.
+        say: The mesh door is open. The supervisor's booth is north.
       - nouns: [$cage]
-        say: A booth of wire mesh and glass, big enough for a desk and a chair. A padlocked door. Whoever works in there likes to see everything.
+        say: A booth of wire mesh and glass, big enough for a desk and a chair, with a padlocked door. The padlock's tag says CAGE. Whoever works in there likes to see everything.
       - nouns: [$washers]
         say: Six steel washers, numbered one to six. The doors are locked while they run. Behind the glass, grey water and sheets, going round and round with nobody to stop them.
       - verbs: [listen]
@@ -354,6 +359,18 @@ rooms:
     rules:
       - nouns: [$whiteboard]
         run: read_whiteboard
+      - nouns: [thermos, cup, tea]
+        say: Tea, long cold under its skin. Whoever poured it never came back for it.
+      - nouns: [telephone, phone]
+        say: Dead. No tone, no hum. The line has been cut, or switched off for the lockdown.
+      - nouns: [log, logbook, book]
+        say: Every line ruled, every entry neat. The last one stops mid-word, "Dryer 3 loaded, held pen", and nothing after it.
+      - nouns: [sandwich]
+        say: Cheese and pickle, curling at the edges. One bite out of it. Somebody left in a hurry.
+      - nouns: [chair]
+        say: A swivel chair, still turned a little toward the wash hall, as if its owner got up to look.
+      - nouns: [drawer, drawers]
+        say: Pens, a stapler, rubber bands. Nothing you can use.
       - nouns: [$desk]
         say: A telephone, dead. A log book with every line ruled and neat, the last entry stopped mid-word. A sandwich with one bite out of it.
       - verbs: [search]
@@ -462,8 +479,8 @@ hints:
     if: dressed
     lines:
       - You are in uniform. Time to leave. The connecting door is at the east end of the wash hall.
-      - From the dryers, go WEST, then NORTH, then EAST.
-      - "Type: OPEN DOOR"
+      - From the dryers, go WEST, then NORTH (the wash hall), then EAST.
+      - "From the dryers type: W, N, E. Then: OPEN DOOR"
   - id: wear
     if: has:uniform
     lines:
@@ -480,7 +497,7 @@ hints:
     lines:
       - You know what is held, and you know the chart. Somewhere the uniform is locked in a machine.
       - It is a dryer. The drying room is SOUTH of the wash hall, and the dryers are EAST of that.
-      - "Type: S, S, E, then EXAMINE DRYER"
+      - "From the cage type: S, S, E. Then: EXAMINE DRYER"
   - id: chart-again
     if: "seenNote & !chartSolved"
     lines:
@@ -501,8 +518,8 @@ hints:
     if: has:cage_key
     lines:
       - The tall frame on the wall of the wash hall is a puzzle. EXAMINE it.
-      - Slide the panels around the empty slot until the painting is whole. Do the top row first, then the middle.
-      - The chart will tell you STAFF is {p_staff}. The cage has the rest, so you could OPEN CAGE with your key meanwhile.
+      - Slide the panels around the empty slot until the painting is whole. Do the top row first, then the middle. (Your key will open the cage meanwhile.)
+      - "In the wash hall, type: EXAMINE FRAME"
   - id: key
     lines:
       - You are in a laundry. Locked doors in a laundry usually have a key, and keys in a laundry end up in the linen.

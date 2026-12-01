@@ -128,7 +128,7 @@ words:
   racks: [racks, rack, crates, crate, boxes, box, meat, shelves, shelf, veg, vegetables]
   hooks: [hook, hooks, board, keys, nails, pegs, rack]
   bin: [bin, flour, flour bin, sack, sacks, drawer, ash, tray]
-  apron: [apron, pocket, pockets, coat, jacket, peg]
+  apron: [apron, pocket, pockets, coat, jacket, peg, towel, tea towel, string]
   ovens: [ovens, oven, bread ovens, doors, dough, loaves, bread, racks, trays]
   range: [range, stove, hob, pans, pots, copper, cooker, pan]
   larder: [larder, jars, tins, pantry, shelves, shelf, sacks]
@@ -292,7 +292,12 @@ rooms:
         verbs: [search, take, open]
         say: Boxed meat. Crates of cabbages. Everything is stamped with the prison's name. Nothing you can use.
       - nouns: [$racks]
+        if: "!hookMoved & !hookTaken"
+        say: Steel racks of boxed food, stacked high, everything stamped with the prison's name. On the bottom rack one crate of cabbages sits a little out of line, as if it was pushed back to hide something.
+      - nouns: [$racks]
         say: Steel racks of boxed food, stacked high. Everything is stamped with the prison's name.
+      - nouns: [door, heavy door]
+        say: The heavy door is a few steps north, at the end of the store.
     exits:
       north: cold_door
       east: cold_plant
@@ -398,6 +403,8 @@ rooms:
     rules:
       - nouns: [$radio]
         say: A radio on a shelf. A hymn, played very slowly.
+      - nouns: [tables, table, ladles, ladle, strip lights, lights]
+        say: Steel tables and ladles hanging in rows. Nothing small enough to carry, nothing sharp enough to matter.
       - verbs: [go]
         dir: [south]
         run: slip_back
@@ -425,6 +432,8 @@ rooms:
         run: take_key_range
       - nouns: [$apron]
         say: A big white apron, heavy with grease. The pockets hold a tea towel and some string.
+      - nouns: [$liftcage]
+        say: The lattice gate is at the far end of the kitchen, north of the range. Walk on up and look.
       - nouns: [$range]
         say: Black iron, red-hot in patches. Enough pans to feed a wing. Something simmers, very quietly.
       - verbs: [search]
@@ -445,6 +454,8 @@ rooms:
       - say: Three arched brick ovens, one with its iron door ajar and glowing. Racks of dough sit rising under cloths.
       - say: A door at the east end is marked FLOUR STORE. It is padlocked. A bin by the wall is not.
     rules:
+      - nouns: [padlock, flour store, store, hasp]
+        say: A brass padlock the size of a fist, on a plain door. Whatever the flour store holds, it is not what you came for.
       - nouns: [$bin]
         verbs: [search, take, open, use, examine]
         if: "keyAtOvens & !keyTaken"
@@ -562,6 +573,9 @@ rooms:
         code: "{lift_code}"
         run: ride_up
       - verbs: [enter]
+        code: "0"
+        say: You press 0. The car sinks toward the kitchen, thinks better of it, and settles. The cook is out there. You stay put.
+      - verbs: [enter]
         digits: 1
         run: ride_wrong
       - verbs: [enter]
@@ -596,10 +610,16 @@ hints:
   - id: kitchen-key
     if: "room:kitchen* & !has:liftkey"
     lines:
-      - Every command you give in the kitchen moves the night cook one station on. He catches you if he lands where you are standing. The door by the cold store is always safe.
+      - Every command you give in the kitchen moves the night cook one station on. He catches you if he lands where you are standing. The door by the cold store is always safe, and his round starts afresh each time you come in through the heavy door.
       - "{round_hint}"
       - "{key_hint_a}"
       - "{key_hint_b}"
+  - id: kitchen-nopower-hook
+    if: "room:kitchen* & !liftPower & !has:hook"
+    lines:
+      - The lift key turns, but the lift has no power. The fuse panel in the compressor room, east of the cold store, is labelled GOODS LIFT 2, and it is iced shut.
+      - "You need something hard and sharp to break the ice. {hook_hint_a}"
+      - "{hook_hint_b}"
   - id: kitchen-nopower
     if: "room:kitchen* & !liftPower"
     lines:
@@ -611,6 +631,7 @@ hints:
     lines:
       - You have the key. The lift is through the kitchen, past the range, at the north end.
       - "{round_hint}"
+      - If your timing has slipped, go back S through the cold store door and come in again. His round starts afresh.
       - "{lift_hint}"
   # ── Still in the cold store ──
   - id: wires
@@ -622,7 +643,7 @@ hints:
   - id: power-hook
     if: "!liftPower & !fuseOpen & !has:hook"
     lines:
-      - The lift needs power, and the lift key is somewhere in the kitchen. Power first. East of the hatch is the compressor room, and a fuse panel labelled GOODS LIFT 2 that is welded shut with ice.
+      - Two ways on from here. North is the kitchen. East of the hatch is the compressor room, and a fuse panel labelled GOODS LIFT 2 that is welded shut with ice.
       - "You need something hard and sharp to break the ice. {hook_hint_a}"
       - "{hook_hint_b}"
   - id: power
@@ -630,6 +651,12 @@ hints:
     lines:
       - The fuse panel is in the compressor room, east of the hatch. The hook will break the ice.
       - "Type: USE HOOK ON PANEL (in the compressor room)"
+  - id: cold-haskey
+    if: "room:cold* & liftPower & has:liftkey"
+    lines:
+      - The power is on and you have the lift key. The lift is at the far end of the kitchen, past the range.
+      - "Go to the heavy door at the north end of the cold store (from the compressor room: W, then N), then N into the kitchen. His round starts afresh as you step in. {round_hint}"
+      - "{lift_hint}"
   - id: cold-kitchen
     if: "room:cold*"
     lines:

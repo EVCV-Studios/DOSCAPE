@@ -121,12 +121,13 @@ words:
   order: [order, orders, sheet, typed, paper, papers, blotter, night order]
   card: [card, round, rota, duty, chart, round card]
   tides: [tides, tide, timetable, table, times, tide table]
-  lists: [lists, list, names, numbers, returned, pinned]
+  printed: [printed, printed card, tide card]
+  lists: [lists, list, names, numbers, returned, pinned, sheets, typed sheets, two lists]
   cabinet: [cabinet, filing, files, file, folders, folder, cupboard, drawer, drawers]
   board: [board, boards, cork, wall, pins, notices, papers]
   coat: [coat, coats, peg, pegs, pocket, pockets]
   tapedoor: [door, tape room, tape, latch, handle]
-  passage: [passage, cable, brick, bricks, dark]
+  passage: [passage, cable, brick, bricks, dark, opening, drain, floor]
   irongate: [gate, bars, iron, ironwork, stair, stairs, steps, spiral, latch, lock]
   alarm: [panel, alarm, cover, screws, screw, loop, box, bell, wires, wiring, wire, grey]
   keypad: [keypad, pad, buttons, button, display, post]
@@ -180,9 +181,10 @@ snippets:
         - "   {round_pattern}"
         - "   {round_pattern}"
     - gap: true
-    - say: "Under the round: One stop each time anything moves in this room. Be at the right place. Never early. Never late."
+    - say: "Under the round: One stop for every move made in this room, even a look. Do not be standing where he stops. Never early. Never late."
     - say: "{round_rest}"
     - say: "At the foot, in another hand: THE DOOR BY THE TAPE ROOM IS NOT ON THE ROUND."
+    - dim: (WAIT lets one stop go by.)
 
   # ── The screwdriver ──
   take_driver_drawer:
@@ -312,6 +314,12 @@ rooms:
         say: The passage goes north, out of the lamplight. A cable is clipped along the brick, and from far away comes the tap of a bell.
       - nouns: [$super]
         say: You cannot see him from here. You can only hear him.
+      - nouns: [desk, lamp, chair, blotter, cup]
+        verbs: [examine, search, take, open, use]
+        say: The desk is to the west, under the green lamp. You would have to walk over to it.
+      - nouns: [papers, pinned, wall, cork, board, notices, sheets]
+        verbs: [examine, search, take, open, use]
+        say: The wall of pinned papers is to the east. You would have to walk over to read any of it.
       - verbs: [go]
         dir: [south]
         say: The tape room is behind a door with no handle. There is no going back.
@@ -377,10 +385,17 @@ rooms:
       - if: "!cardAtDesk & !cardAtDoor"
         say: A card with a neat handwritten chart is pinned beside the lamp bracket.
     rules:
+      # The printed card is the tide timetable, in every layout.
+      - nouns: [$printed]
+        run: read_tides
       # Layout A: the round card is on the board wall.
       - nouns: [$card]
         if: "!cardAtDesk & !cardAtDoor"
         run: read_card
+      # Layouts B and C: the only card left on the wall is the printed one.
+      - nouns: [card]
+        if: "cardAtDesk | cardAtDoor"
+        run: read_tides
       - nouns: [$lists]
         run: read_lists
       - nouns: [$tides]
@@ -410,12 +425,13 @@ rooms:
     include: [torch, office_wait]
     look:
       - title: The passage
-      - say: A narrow brick passage, unlit. Your torch finds a cable clipped along the wall, a drain in the floor, and nothing else. At the far end, to the north, the beam picks out black ironwork.
+      - say: A narrow brick passage, unlit. Your torch finds a cable clipped along the wall, a drain in the floor, and nothing else. A few steps on, to the north, the passage ends in black ironwork, a gate, with something grey fixed to the brick beside it.
     rules:
       - nouns: [$passage]
-        say: Wet brick, an old drain, and a new cable. The cable runs north.
-      - nouns: [$irongate]
-        say: Black ironwork, at the far end of the passage.
+        say: Wet brick, an old drain, and a new cable. The cable runs north, to the gate.
+      - nouns: [$irongate, $alarm, $keypad]
+        verbs: [open, use, take, search, examine, bypass]
+        say: Black ironwork, a few steps north, where the passage ends. You would have to walk up to it.
       - verbs: [go]
         nouns: [gate]
         go: off_gate
@@ -538,7 +554,7 @@ hints:
     lines:
       - You have the tool. The alarm panel is on the iron gate at the end of the passage, north of the office door. Mind the supervisor's round.
       - "{round_hint} The door by the tape room is not on his round: it is always safe."
-      - "Go to the gate when he is not due in the passage. From the door, type: N, N, then USE SCREWDRIVER ON PANEL"
+      - "The passage is only dangerous when he stops at PASSAGE, and the gate only when he stops at GATE. From the door, type: N, then N again, then USE SCREWDRIVER ON PANEL"
   # ── Nothing yet ──
   - id: driver
     if: "!has:driver"

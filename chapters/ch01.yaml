@@ -75,6 +75,9 @@ intro:
   - You wake on cold concrete.
   - Your head is pounding. You have no memory of how you got here.
 
+# Words the game does not know that the bunk reacts to (STAND ON BUNK, LIE ON BUNK).
+extra_verbs: [stand, lie, sit]
+
 # ── Things you can carry ────────────────────────────────────────────────
 items:
   matches:
@@ -264,7 +267,7 @@ puzzles:
     onSolved:
       - set: plateSolved
       - gap: true
-      - say: "The last tile clicks home. The brass picture is whole: an old coin, a face in profile."
+      - say: "The last tile clicks home. The brass picture is whole: an old coin, a smiling face over the year 1989."
       - gap: true
       - run: plate_riddle
 
@@ -333,9 +336,17 @@ rooms:
       - nouns: [$bunk]
         verbs: [examine]
         say: A metal bunk. The mattress is thin. The pillow is oddly lumpy.
+      # Lying down is a joke. Climbing or standing on the bunk is how you reach the vent.
       - nouns: [$bunk]
-        verbs: [go, use]
+        verbs: [lie, sit, wait]
         say: You lie down. It is very uncomfortable. You get back up.
+      - nouns: [$bunk]
+        verbs: [go, use, stand]
+        if: ventOpen
+        say: You climb onto the bunk. The open vent is right in front of you. You could crawl in.
+      - nouns: [$bunk]
+        verbs: [go, use, stand]
+        say: You climb onto the bunk. From up here the vent in the wall is within reach.
       # The vent (any of its words, in either half of "use X on Y").
       - either: [$vent]
         verbs: [examine, search]
@@ -695,6 +706,13 @@ hints:
     lines:
       - Walk around this room. There is a glow to the WEST, and something big to the EAST.
       - The glowing thing to the west is a computer. USE it.
+  # A player who left the cell without answering the wall riddle has no note, and no way back for it.
+  - id: keypad-no-note
+    if: "room:control* & !has:note"
+    lines:
+      - The machine gave you three digits. The fourth was on a note in your cell, behind a loose brick under the carving on the west wall. You never freed it, and the vent is out of reach now.
+      - "The carving was a riddle: the more of me you take, the more you leave behind. The answer is FOOTSTEPS. The fourth digit is how many letters it has: 9."
+      - "The keypad is EAST of the landing. Type: ENTER {code}"
   - id: keypad
     if: "room:control*"
     lines:

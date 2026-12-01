@@ -83,7 +83,7 @@ intro:
   - It ends at a wall.
   - A long way behind you, a searchlight is still sweeping an empty yard.
 
-extra_verbs: [dig, listen]
+extra_verbs: [dig, listen, smell, knock]
 
 items:
   shed_key:
@@ -100,7 +100,7 @@ items:
     desc: A long iron spanner, the jaws worn bright. It would take a lot of rust to stop this.
   plan:
     name: a folded drain plan
-    aliases: [plan, map, paper, drain plan]
+    aliases: [plan, map, paper, papers, drain plan, drain map, sheet, grey paper]
     desc: |-
       A drain plan in chalk and biro on grey paper. A line of pencil runs from a circle
       marked GRILLE to a box marked LAUNDRY SUMP. Along the bottom, in capitals:
@@ -125,12 +125,14 @@ words:
   chalk: [chalk, writing, message, words, scrawl]
   shelf: [shelf, shelves, shelving]
   tin: [tin, tins, nails, biscuit tin]
-  bench: [bench, workbench, vice, window]
-  grille: [grille, grill, bars, nuts, nut, drain, rust]
+  bench: [bench, workbench, vice]
+  grille: [grille, grill, bars, nuts, nut, drain, rust, tunnel, culvert, pipe, opening]
   rungs: [rungs, ladder, cover, manhole, lid, hole]
   hatch: [hatch, flap, steel hatch]
   keypad: [keypad, pad, buttons, display]
   lane: [lane, track, path, cinders]
+  ground: [ground, mud, weeds, floor, dirt, road]
+  garden: [spade, spades, hoe, hose, gloves, glove, catalogues, catalogue]
 
 snippets:
   # The gatehouse
@@ -167,6 +169,14 @@ snippets:
         - "   LAST TWO: {hatch_tail}"
         - "   FIRST TWO ON THE GATEHOUSE BOARD"
     - set: seenVan
+
+  read_chalk:
+    - say: "Capital letters, in chalk, badly spelt:"
+    - gap: true
+    - title:
+        - "   KEY LIVES IN THE OLDEST HEAP."
+        - "   WHERE ELSE?   - T."
+    - set: seenChalk
 
   # The heaps
   take_shed_key:
@@ -250,6 +260,7 @@ rooms:
       - say: It is the tallest thing you have ever stood beside. Grey brick, glass along the top, wire above that, running off into the dark both ways.
       - say: To the east, a squat building with one lit window sits in front of a pair of steel gates. To the west, a cinder track follows the foot of the wall toward a smell of woodsmoke and rot.
       - say: Somewhere west, a dog is barking. It does not stop to breathe.
+      - say: North, the mud slopes down into a pool of shadow at the foot of the wall.
     rules:
       - nouns: [$wall]
         verbs: [go]
@@ -262,9 +273,16 @@ rooms:
         say: The dog. The wind in the wire along the wall. Far behind you, a siren that has given up.
       - nouns: [$lane]
         say: Cinders, packed hard. It runs west along the foot of the wall.
+      - nouns: [building, window, gatehouse, gates, gate, van]
+        say: Too far off to make out from here. It is a short walk east.
       - verbs: [go]
         dir: [south, back]
         say: Back toward the yard and the searchlight? No.
+      - verbs: [smell]
+        say: Mud, wet brick, and woodsmoke with something rotten under it. West.
+      - verbs: [search, examine]
+        nouns: [$ground, shadow, pool]
+        say: Mud, weeds and a flattened cigarette packet. The mud slopes down to the north, toward the foot of the wall.
       - verbs: [search]
         say: Mud, weeds and a flattened cigarette packet. Nothing useful.
     exits:
@@ -299,6 +317,8 @@ rooms:
         run: read_van
       - nouns: [$van]
         say: A white van with LAUNDRY SERVICE on its side. The cab door hangs open.
+      - verbs: [knock]
+        say: You rap on the glass. The radio mutters on. Nobody comes.
       - nouns: [door]
         say: The gatehouse door is steel, and locked by something you will never get the key to. The cab door of the van, though, hangs open.
     exits:
@@ -355,13 +375,26 @@ rooms:
         run: enter_culvert
       - nouns: [$grille]
         if: grilleOpen
-        say: A round brick tunnel, the width of your shoulders. It runs in, and down. Warm air, soap, bleach.
+        say: A round brick tunnel, the width of your shoulders. It runs in, and down. Warm air, soap, bleach. (CRAWL IN, or DOWN.)
       - verbs: [go]
         dir: [down]
         if: "grilleOpen & !has:torch"
         say: Past the first bend it is black as the inside of a boot. You will not crawl in blind.
       - verbs: [go]
         dir: [down]
+        if: grilleOpen
+        run: enter_culvert
+      # CRAWL, CRAWL IN, GO IN: the player names nothing, but the way is plain.
+      - verbs: [go]
+        noObj: true
+        if: "!grilleOpen"
+        say: The only way in is the grille, and it is bolted on tight.
+      - verbs: [go]
+        noObj: true
+        if: "grilleOpen & !has:torch"
+        say: Past the first bend it is black as the inside of a boot. You will not crawl in blind.
+      - verbs: [go]
+        noObj: true
         if: grilleOpen
         run: enter_culvert
     exits:
@@ -527,6 +560,12 @@ rooms:
         say: "Which heap? There are three: left, middle and right."
       - nouns: [$dog]
         say: West, along the track. A chain, and the bark, and not a hint of a dog.
+      - nouns: [$wall]
+        say: The outer wall, running on beside the track. Wet brick, glass and wire. Nobody climbs this.
+      - nouns: [$lane, $ground]
+        say: Cinders, packed hard, and black with damp. The track runs west along the wall.
+      - verbs: [smell]
+        say: Rot, woodsmoke and something sweet like old apples. The heaps are working hard.
       - verbs: [listen]
         say: The dog. It is not far now.
     exits:
@@ -538,17 +577,14 @@ rooms:
     area: THE SHED
     look:
       - title: The lane, by the shed
-      - say: A tar-paper shed squats south of the track, its door shut and padlocked. Something is chalked across the door.
+      - if: "!shedOpen"
+        say: A tar-paper shed squats south of the track, its door shut and padlocked. Something is chalked across the door.
+      - if: shedOpen
+        say: A tar-paper shed squats south of the track, its door dragged wide. Something is chalked across it.
       - say: The barking is very near. West, the track goes on into darkness, and a chain is rattling.
     rules:
       - nouns: [$chalk]
-        do:
-          - say: "Capital letters, in chalk, badly spelt:"
-          - gap: true
-          - title:
-              - "   KEY LIVES IN THE OLDEST HEAP."
-              - "   WHERE ELSE?   - T."
-          - set: seenChalk
+        run: read_chalk
       # The padlock. With the key: named in the command, or just "open".
       - either: [[shed, padlock, lock], [key]]
         verbs: [use, open]
@@ -577,7 +613,14 @@ rooms:
       - nouns: [padlock, lock]
         say: An old brass padlock. It wants a key, and the key will be somewhere sensible.
       - nouns: [door, shed]
-        say: Tar paper, nailed flat. The door has a chalked message across it.
+        verbs: [examine, search]
+        run: read_chalk
+      - nouns: [$wall]
+        say: The outer wall, running on beside the track. Wet brick, glass and wire. Nobody climbs this.
+      - nouns: [$ground, $lane]
+        say: Cinders, packed hard, and black with damp.
+      - verbs: [smell]
+        say: Creosote and tar paper, and the heaps behind you.
       - verbs: [go]
         dir: [west]
         say: The chain rattles. A shape the size of a pony lunges out of the dark, and stops, snarling, at the end of its leash. You are not going west.
@@ -621,6 +664,12 @@ rooms:
         run: take_plan
       - nouns: [$tin]
         say: A biscuit tin of rusty nails, and nothing else.
+      - nouns: [window]
+        say: A grimy little window over the workbench, to the west. Black outside, and no way through it.
+      - nouns: [door]
+        say: The door you dragged open, north. The dog is somewhere beyond it.
+      - verbs: [smell]
+        say: Creosote, rust and old rope.
       - verbs: [search]
         say: Cobwebs, creosote and clutter. Try a particular thing.
     exits:
@@ -649,6 +698,8 @@ rooms:
         say: You already have the spanner.
       - nouns: [$bench]
         say: A litter of rusty tools. Nothing more you need.
+      - nouns: [window]
+        say: Grimy glass, black beyond it. Whatever is out there, the dog is not asking to be let in.
       # Layout B: the plan is in the drawer.
       - nouns: [drawer]
         verbs: [search, examine, open, take]
@@ -663,6 +714,8 @@ rooms:
         run: take_plan
       - nouns: [wall, paper, papers]
         say: Spades, a hoe, a coil of hose, a pair of gloves. Old seed catalogues.
+      - nouns: [$garden]
+        say: Garden gear, stiff with old mud. Nothing here you need.
       - verbs: [search]
         say: Cobwebs, creosote and clutter. Try a particular thing.
     exits:
@@ -686,6 +739,11 @@ hints:
     lines:
       - Warm air, and the thump of machines overhead. The way out of here is above you.
       - "Rungs climb the wall to a round cover. Type: UP"
+  - id: maze-noplan
+    if: "room:culvert & !has:plan"
+    lines:
+      - The culvert splits at every turn, and one wrong choice sends you back to the grille. Somebody drew a plan of it.
+      - "The plan is in the shed on the lane. Get back to the grille (a wrong turn takes you there; then type BACK) and look there. {plan_hint}"
   - id: maze
     if: "room:culvert"
     lines:
@@ -701,9 +759,9 @@ hints:
   - id: grille-use
     if: "has:spanner & has:torch & has:plan"
     lines:
-      - You have the torch, the spanner and the plan. The warm, soapy air comes from the grille at the foot of the wall.
-      - The wall is NORTH of the road's end. The rusted nuts are what the spanner is for.
-      - "Type: USE SPANNER ON GRILLE"
+      - You have the torch, the spanner and the plan. Now find the drain the plan is for.
+      - There is a grille at the foot of the outer wall, NORTH of the road's end. The rusted nuts are what the spanner is for.
+      - "At the road's end type: N. Then: USE SPANNER ON GRILLE"
   - id: shed-torch
     if: "shedOpen & !has:torch"
     lines:
@@ -724,19 +782,30 @@ hints:
     if: keyTaken
     lines:
       - The slimy key was made for the shed padlock. Go back WEST along the track to the shed.
-      - "Type: OPEN SHED"
+      - "At the shed door type: OPEN SHED"
+  - id: heap-here
+    if: "seenChalk & !keyTaken & room:compost"
+    lines:
+      - The chalk on the shed door said the key is in the oldest heap. The stakes say how old each heap is.
+      - EXAMINE HEAPS and compare.
+      - "The oldest heap is the {heap_which} one. Type: {heap_cmd}"
   - id: heap
     if: "seenChalk & !keyTaken"
     lines:
       - The chalk on the shed door says where the key is.
       - Go back EAST to the heaps. EXAMINE HEAPS and compare the stakes. The key is in the oldest heap.
       - "The oldest heap is the {heap_which} one. Type: {heap_cmd}"
+  - id: lane-shed
+    if: "seenVan & !seenChalk & room:shed_front"
+    lines:
+      - There is a message chalked on the shed door.
+      - "Type: EXAMINE DOOR"
   - id: lane
     if: "seenVan & !seenChalk"
     lines:
       - You have what the gatehouse can tell you. The other way is WEST, along the cinder track.
-      - Follow the track past the heaps, as far as the shed. The dog is further on.
-      - "From the gatehouse type: W, W, W. Then: EXAMINE CHALK"
+      - Follow the track past the heaps, as far as the shed. The dog is further on. The shed door has something chalked on it.
+      - "Walk W until you reach the shed (three W from the gatehouse). Then: EXAMINE DOOR"
   - id: gate-van
     if: "seenBoard & !seenVan"
     lines:

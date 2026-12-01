@@ -129,7 +129,7 @@ words:
   calendar: [calendar, date, square, month, picture, wall]
   index: [index, cards, card, drawers, drawer, catalogue, catalog, cabinet]
   cabinets: [cabinets, cabinet, drawers, drawer, files, file, folders, folder, row, rows]
-  reader: [reader, microfiche, fiche, screen, machine, terminal, computer, viewer, lens, monitor, keyboard]
+  reader: [reader, microfiche, fiche, screen, machine, terminal, computer, viewer, lens, monitor, keyboard, panel, hood, glass, desk]
   chest: [chest, drawer, drawers, tray, catch]
   plan: [plan, sheet, paper, squares, tiles, picture, frame]
   keypad: [keypad, pad, buttons, panel, display, lock]
@@ -266,12 +266,16 @@ rooms:
       - say: A long corridor with a carpet that has seen better decades. One strip light flickers over a noticeboard.
       - say: The laundry door is behind you. A door stands open to the east. At the north end is a heavy door with a keypad.
     rules:
+      - nouns: [heavy door, keypad, pad, records, records door, north door]
+        say: The heavy door at the north end of the corridor has a keypad beside it. Walk north to reach it.
+      - nouns: [east door, open door, office, duty office]
+        say: The open door to the east leads to the duty office. Just walk east.
       - nouns: [laundry, door, steel door]
         verbs: [open, use, go, take]
-        say: It only opens one way, and you came the one way. Plain steel, no handle.
+        say: The laundry door only opens one way, and you came the one way. Plain steel, no handle. The other ways on are east and north.
       - nouns: [laundry, steel door]
         say: Plain steel, no handle on this side. You are not going back.
-      - nouns: [noticeboard, board, notice, notices, pins]
+      - nouns: [noticeboard, board, notice, notices, pins, memo, memos, pockets, plastic]
         say:
           - "Memos in plastic pockets. LOCKDOWN: ALL BLOCKS SEALED UNTIL FURTHER ORDERS. ALL STAFF TO THEIR POSTS."
           - "Under it, in a different typeface: STAFF ARE REMINDED THAT NIGHT CODES ARE NOT TO BE LEFT LYING AROUND."
@@ -305,7 +309,7 @@ rooms:
           - title: "   03:25  KETTLE BROKEN AGAIN. -R.H."
       # The key cabinet: in layout B the code is taped inside the door.
       - nouns: [$keycab]
-        verbs: [open, examine, search, use]
+        verbs: [open, examine, search, use, take, pull]
         if: codeInKeys
         do:
           - say: A grey cabinet of hooks and brass tags. Every hook is empty. Everything is signed out for the lockdown.
@@ -313,7 +317,7 @@ rooms:
           - gap: true
           - title: "   RECORDS NIGHT CODE  {door_code}"
       - nouns: [$keycab]
-        verbs: [open, examine, search, use]
+        verbs: [open, examine, search, use, take, pull]
         say: A grey cabinet of hooks and brass tags. Every hook is empty. Everything is signed out for the lockdown.
       # The calendar: in layout C the code is written in tonight's square.
       - nouns: [$calendar]
@@ -393,6 +397,10 @@ rooms:
       - say: Rows of grey steel cabinets run back into the dark, drawer after drawer, each with a little brass label frame. The air is dry and tastes of paper.
       - say: There is a wooden index of tiny drawers to the west, and something humming to the east. The cabinets go on to the north. The door is south.
     rules:
+      - nouns: [humming, hum, noise, sound]
+        say: Something electrical, a little way off to the east. You would have to go and look.
+      - nouns: [label, labels, frame, frames, brass, plates]
+        say: Little brass frames, each holding a handwritten number on a card. The numbers say nothing to you yet.
       - nouns: [$cabinets]
         say: Far too many drawers to try one by one. They are filed by number. You would need to know which.
       - verbs: [search]

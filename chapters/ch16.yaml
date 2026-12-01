@@ -95,7 +95,7 @@ intro:
   - You are carrying the reel. It weighs almost nothing. You cannot stop being aware of it.
   - Dry, cool air. The smell of old plastic and warm dust. Somewhere far off, in the dark, a machine ticks as it cools.
 
-extra_verbs: [play, thread, load, put, insert, listen]
+extra_verbs: [play, thread, load, put, insert, listen, slide]
 
 items:
   torch:
@@ -263,6 +263,10 @@ rooms:
         verbs: [search, take, open, use]
         if: "!keyInBench & !keyInDesk & !keyTaken"
         run: take_key
+      - nouns: [$trolley]
+        verbs: [examine]
+        if: "!keyInBench & !keyInDesk & !keyTaken"
+        say: A steel trolley piled with returned reels. Every box has a slip tucked under its lid. A hook on the handle holds a cardboard tag, and the tag is not on a box.
       - nouns: [$trolley]
         verbs: [search, take, open, use]
         say: Returned reels, each in its box with a slip tucked under the lid. The slips have numbers on them and nothing else.
@@ -470,6 +474,13 @@ rooms:
       - say: The shelving ends against a wall of bare brick. Shelf {shelf_code} stands here, a row of flat grey boxes with one gap in it, exactly the width of a reel box.
       - say: Beside the shelf is a plain painted door with a typed plate on it, NIGHT SUPERVISOR, and a thin line of light under it. There is no sound at all.
     rules:
+      - verbs: [put, insert, use, slide]
+        either: [[reel, tape, spool], [shelf, gap, boxes]]
+        if: has:reel
+        say: You hold the reel over the gap, and it would fit exactly. You take your hand away. It is the one thing down here that sounds like you, and it is not going back on a shelf.
+      - verbs: [play, listen, thread, load]
+        nouns: [reel, tape, spool]
+        say: The deck is back at the listening desk, a long way behind you. The reel will keep.
       - nouns: [shelf, boxes, gap, labels, label]
         say: The labels run in number order, either side of a gap the right size for a reel box. Yours, you think. The gap has been kept clean.
       - nouns: [plate, sign, typed]

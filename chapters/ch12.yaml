@@ -49,7 +49,7 @@ variants:
         - "   THEN IT SLACKS, AND SLACKS AGAIN."
         - "   IT ALWAYS COMES IN THAT ORDER."
       surge_hint_2: The surge goes near, middle, far, then two quiet turns, and round again. Step on right behind it, so it stays ahead of you.
-      surge_hint_3: "At the head of the walkway, type WAIT once. Then type: E, E, E, E"
+      surge_hint_3: "At the head of the walkway, keep typing WAIT until the surge roars across the NEAREST stretch. Then type: E, E, E, E"
       waits: [wait]
   B:
     flags: [keyUnderMug]
@@ -73,7 +73,7 @@ variants:
         - "   FAR. MIDDLE. NEAR."
         - "   THEN IT LIES DOWN FOR A GOOD WHILE."
       surge_hint_2: The surge comes backwards now, far, middle, near, then lies quiet for three turns. Go when it is quiet.
-      surge_hint_3: "At the head of the walkway, type WAIT three times. Then type: E, E, E, E"
+      surge_hint_3: "At the head of the walkway, keep typing WAIT until the surge roars across the NEAREST stretch. Then type: E, E, E, E"
       waits: [wait, wait, wait]
   C:
     flags: [keyInRail]
@@ -97,7 +97,7 @@ variants:
         - "   NEAR. QUIET. MIDDLE. QUIET. FAR. QUIET. QUIET."
         - "   COUNT THE QUIETS."
       surge_hint_2: The surge stutters, with a quiet turn between each blow. When you step onto a stretch, the surge must not be on that stretch. Watch it from the head of the walkway and pick your moment.
-      surge_hint_3: "At the head of the walkway, type WAIT three times. Then type: E, E, E, E"
+      surge_hint_3: "At the head of the walkway, keep typing WAIT until the surge thunders over the MIDDLE stretch. Then type: E, E, E, E"
       waits: [wait, wait, wait]
 
 start:
@@ -127,7 +127,7 @@ words:
   gate: [gate]
   sluices: [sluice, sluices, gates, numbers, number, painted, indicator, indicators, lamps, lamp, gauge]
   notice: [notice, sign, paper, printed, instructions, card, rules]
-  chalk: [chalk, marks, tally, scratches, writing]
+  chalk: [chalk, marks, tally, scratches, writing, wall, walls, brick, bricks]
   bench: [bench, hollow, seat]
   mug: [mug, tin, cup]
   hooks: [hook, hooks, oilskin, coat, coats]
@@ -257,6 +257,8 @@ rooms:
         say: Riveted iron, shut tight, with no handle on this side. You were not meant to go back through it.
       - nouns: [$chamber]
         say: Dark, spray and a sound like a train that never arrives. The lantern lights a circle a few yards wide and the roar fills the rest.
+      - nouns: [ledge, edge, floor, stone, apron]
+        say: Wet brick, a boot-width wider than you need, and a drop on the other side. The ledge runs east.
       - verbs: [go]
         dir: [west, north, south, up, down]
         say: The wall, the drop, the dark. The ledge runs east.
@@ -267,6 +269,8 @@ rooms:
   # ── The near bank: the board, and the head of the walkway ──
   weir_bank:
     area: THE WEIR
+    onEnter:
+      - set: seenBank
     look:
       - title: The weir, the near bank
       - say: The ledge widens into a stone apron at the edge of the chamber. Below it is the weir itself, a long wall of black brick, taller than a house, running away into the dark, pierced at intervals by four iron sluice gates in a line.
@@ -315,6 +319,10 @@ rooms:
         say: The four sluice gates are set in the face of the weir, in a line running away from the bank. The numbers painted on them are hard to read from here. A lamp burns over each.
       - nouns: [$chamber]
         say: Black brick, spray, and a roar that has no direction. The lantern flame leans away from the water.
+      - nouns: [$rail, apron, stone]
+        say: The stone ends at an iron rail a few steps south. From there you can see along the whole weir.
+      - nouns: [$notice, $chalk, $bench, $mug, $hooks, hollow]
+        say: That is in the keeper's hollow, in the wall to the north.
       - verbs: [wait]
         say: The roar does not change. To watch the water properly, you would have to be out at the head of the walkway.
       - verbs: [go]
@@ -480,6 +488,8 @@ rooms:
           - "DOOR TO STORES. CODE: {door_rule}. NOT TO BE WRITTEN DOWN. -R.H."
       - nouns: [$keypad]
         say: "A steel keypad. Ten buttons, a small grey display, four blank slots. (Type ENTER and four digits.)"
+      - nouns: [walkway, grating, bridge, ledge, surge, water, weir, rail]
+        say: The surge goes on thundering over the grating behind you. It cannot reach this ledge.
       - nouns: [$steeldoor]
         verbs: [open, use, go]
         if: doorOpen
@@ -531,6 +541,11 @@ hints:
     lines:
       - You have the key marked BOARD. It fits the lock on the cabinet in the wall of the near bank.
       - "At the cabinet, type: OPEN CABINET"
+  - id: explore-ledge
+    if: "!seenBank"
+    lines:
+      - You are on a narrow ledge above a huge dark chamber. There is only one way along it.
+      - "Type: E"
   - id: key
     lines:
       - The studs are behind a locked glass front. You need the key, and the keeper must have left it somewhere close.

@@ -391,6 +391,10 @@ rooms:
       - say: A heavy desk with a green screen, a keyboard worn smooth, and a red lamp marked LOCKDOWN.
       - say: To the north is a glass-fronted office. The main room is east.
     rules:
+      - nouns: [paperclip, clip, crumbs, crumb]
+        say: A bent paperclip and some crumbs. Nothing here wants picking.
+      - nouns: [desk]
+        say: A heavy desk, scarred by years of elbows. The screen, the keyboard and the lamp are what matter.
       # Layout C: the handover note is taped under the keyboard.
       - nouns: [$keyboard]
         verbs: [search, take, open]
@@ -438,6 +442,8 @@ rooms:
       - say: A glass-fronted cubicle with a desk, a kettle and a noticeboard.
       - say: A mug on the desk is still faintly warm.
     rules:
+      - nouns: [kettle]
+        say: A cheap kettle, still ticking as it cools. It was used a few minutes ago.
       - nouns: [$mug]
         say: The tea in the mug is still warm. Whoever was drinking it did not finish.
       # Layout A: the note is pinned to the board. In B and C it is elsewhere.
