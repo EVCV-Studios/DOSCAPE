@@ -132,8 +132,13 @@ describe('two-word verbs', () => {
     expect(parse('blow out the candle')).toMatchObject({ verb: 'extinguish', obj: 'candle', alts: ['blow'] });
     expect(parse('turn off lamp')).toMatchObject({ verb: 'extinguish', obj: 'lamp', alts: ['turn'] });
     expect(parse('switch off lamp')).toMatchObject({ verb: 'extinguish', obj: 'lamp' });
-    expect(parse('put on coat')).toMatchObject({ verb: 'wear', obj: 'coat', alts: ['put', 'use'] });
-    expect(parse('take off coat')).toMatchObject({ verb: 'open', obj: 'coat', alts: ['take'] });
+    expect(parse('put on coat')).toMatchObject({ verb: 'wear', obj: 'coat', alts: ['put'] });
+    // "take off" stays plain TAKE, as it always was (a new reading could work machinery: "take off winch").
+    expect(parse('take off coat')).toMatchObject({ verb: 'take' });
+    expect(parse('take off coat').alts).toBeUndefined();
+    // On their own, "look inside/behind" stay LOOK: a bare phrase must not search (and pick something up).
+    expect(parse('look inside')).toMatchObject({ verb: 'look', obj: '' });
+    expect(parse('look behind')).toMatchObject({ verb: 'look', obj: '' });
   });
 
   it('remember what the player typed', () => {
@@ -162,10 +167,9 @@ describe('two-word verbs', () => {
     expect(lastOf(s, ['blow out whistle'])).toBe('BLOW rule.');
     expect(lastOf(s, ['put on coat'])).toBe('WEAR rule.');
     expect(lastOf(s, ['put on hat'])).toBe('PUT rule.');
-    expect(lastOf(s, ['put on scarf'])).toBe('USE rule.');
+    expect(lastOf(s, ['put on scarf'])).not.toBe('USE rule.'); // "put on" never works a USE rule (machinery)
     expect(lastOf(s, ['turn off dial'])).toBe('TURN rule.');
     expect(lastOf(s, ['pick up box'])).toBe('TAKE rule.');
-    expect(lastOf(s, ['take off lid'])).toBe('OPEN rule.');
     expect(lastOf(s, ['take off box'])).toBe('TAKE rule.');
     expect(lastOf(s, ['look under rug'])).toBe('SEARCH rule.');
     expect(lastOf(s, ['look inside rug'])).toBe('SEARCH rule.');

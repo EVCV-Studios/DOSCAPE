@@ -35,8 +35,12 @@ const VERB_PHRASES: [string, string][] = [
 const LOOSE_PHRASES: [string, string, string[]][] = [
   ['put out', 'extinguish', ['put']], ['blow out', 'extinguish', ['blow']], ['snuff out', 'extinguish', ['snuff']],
   ['turn off', 'extinguish', ['turn']], ['switch off', 'extinguish', []],
-  ['put on', 'wear', ['put', 'use']], ['take off', 'open', ['take']],
+  // "put on" also reaches `put` (as it always did), never `use`: "put on winch" must not work a machine.
+  ['put on', 'wear', ['put']],
 ];
+
+// "look inside/behind/beneath" mean SEARCH only with a thing named; on their own they stay LOOK.
+const NEEDS_OBJECT = new Set(['look inside', 'look behind', 'look beneath']);
 
 const VERBS: Record<string, string> = {
   l: 'look', look: 'look',
@@ -83,7 +87,7 @@ export function parse(input: string): Command {
   let alts: string[] | undefined;
   for (const [phrase, v] of VERB_PHRASES) {
     if (text === phrase || text.startsWith(phrase + ' ')) {
-      verb = v;
+      verb = text === phrase && NEEDS_OBJECT.has(phrase) ? 'look' : v;
       said = phrase;
       text = text.slice(phrase.length).trim();
       break;

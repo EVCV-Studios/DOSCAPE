@@ -72,7 +72,8 @@ export const quiz: Kind = {
     ctx.s.mode = 'quiz';
     if (!resume) ctx.s.quizIndex = 0;
     ctx.run(cfg.start);
-    if (resume) ctx.out.dim('(Your earlier answers were kept.)');
+    // `start` may itself reset the quiz: only say the answers were kept if they still are.
+    if (resume && ctx.s.quizIndex > 0) ctx.out.dim('(Your earlier answers were kept.)');
     ctx.out.sys(questions[ctx.s.quizIndex].q);
   },
   reset(ctx: Ctx) { ctx.s.quizIndex = 0; },

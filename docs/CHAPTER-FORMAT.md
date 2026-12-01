@@ -331,10 +331,9 @@ The player's KICK DOOR then reaches that rule. (A typo in `verbs:` is caught bec
 | The player types | Verb your rule can use | Also reaches rules on |
 | --- | --- | --- |
 | `put out`, `blow out`, `snuff out`, `turn off`, `switch off` | `extinguish` | `put`, `blow`, `snuff`, `turn` (the word that was typed) |
-| `put on` | `wear` | `put`, `use` |
-| `take off` | `open` (the same as REMOVE) | `take` |
+| `put on` | `wear` | `put` |
 
-So `put out candle` reaches a rule on `extinguish`, `put` or (as ever) nothing at all if no rule matches; `put on coat` reaches `wear`, `put` or `use`. Declare the verbs you use under `extra_verbs` as usual (`wear`, `put`, `extinguish`...). `PUT X ON Y`, `WEAR X` and one-word commands are unchanged. The engine records the words as typed in `said` and the other verbs in `alts` on the command; a rule's `verbs:` matches when it holds the verb or any of the `alts`.
+So `put out candle` reaches a rule on `extinguish`, `put` or (as ever) nothing at all if no rule matches; `put on coat` reaches `wear` or `put`, never `use` (so `put on winch` cannot work a machine). `take off` is not a phrase: it stays TAKE, as it always was. `look inside`, `look behind` and `look beneath` mean SEARCH only when a thing follows; on their own they are LOOK. Declare the verbs you use under `extra_verbs` as usual (`wear`, `put`, `extinguish`...). `PUT X ON Y`, `WEAR X` and one-word commands are unchanged. The engine records the words as typed in `said` and the other verbs in `alts` on the command; a rule's `verbs:` matches when it holds the verb or any of the `alts`.
 
 `SAY` and `ENTER` keep **everything** the player typed in `{obj}` ("say foot steps" -> `foot steps`).
 
