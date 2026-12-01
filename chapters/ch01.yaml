@@ -75,6 +75,9 @@ intro:
   - You wake on cold concrete.
   - Your head is pounding. You have no memory of how you got here.
 
+# Words the game does not know that the bunk reacts to (STAND ON BUNK, LIE ON BUNK).
+extra_verbs: [stand, lie, sit]
+
 # ── Things you can carry ────────────────────────────────────────────────
 items:
   matches:
@@ -264,7 +267,7 @@ puzzles:
     onSolved:
       - set: plateSolved
       - gap: true
-      - say: "The last tile clicks home. The brass picture is whole: an old coin, a face in profile."
+      - say: "The last tile clicks home. The brass picture is whole: an old coin, a smiling face over the year 1989."
       - gap: true
       - run: plate_riddle
 
@@ -333,9 +336,17 @@ rooms:
       - nouns: [$bunk]
         verbs: [examine]
         say: A metal bunk. The mattress is thin. The pillow is oddly lumpy.
+      # Lying down is a joke. Climbing or standing on the bunk is how you reach the vent.
       - nouns: [$bunk]
-        verbs: [go, use]
+        verbs: [lie, sit, wait]
         say: You lie down. It is very uncomfortable. You get back up.
+      - nouns: [$bunk]
+        verbs: [go, use, stand]
+        if: ventOpen
+        say: You climb onto the bunk. The open vent is right in front of you. You could crawl in.
+      - nouns: [$bunk]
+        verbs: [go, use, stand]
+        say: You climb onto the bunk. From up here the vent in the wall is within reach.
       # The vent (any of its words, in either half of "use X on Y").
       - either: [$vent]
         verbs: [examine, search]

@@ -166,6 +166,7 @@ snippets:
     - say: You lean on the push bar. Cold night air. You step out.
     - reset: light
     - go: yard_door
+    - show: light
   take_key:
     - if: has:key
       say: You already have the key.
@@ -483,6 +484,7 @@ rooms:
       - nouns: [$desk]
         verbs: [examine, search, open, take, use]
         do:
+          - set: noteSeen
           - say: "In the drawer, a yellow sticky note in angry capitals:"
           - gap: true
           - title:
@@ -542,6 +544,7 @@ rooms:
     look:
       - title: The yard, by the fire exit
       - say: "You crouch in the shadow of the doorway. North across the yard: crates, a truck, the gate."
+      - say: The doorway is in shadow, so the beam cannot see you here. Watch the beam. WAIT lets it move on.
     rules:
       - verbs: [go]
         dir: [south]
@@ -733,6 +736,24 @@ hints:
     lines:
       - The gate is padlocked. The key is somewhere in the office.
       - Go back in (SOUTH from the door) and look behind the painting in the office.
+  # Once EXAMINE PAINTING or SEARCH DESK has been done, the hint moves on to what is left.
+  - id: safe-code
+    if: "!has:key & room:office* & safeSeen & noteSeen"
+    lines:
+      - Try any three odd numbers, like ENTER 135. The lamps tell you which ones are right.
+      - The code is {safe_code}.
+  - id: safe-note
+    if: "!has:key & room:office* & safeSeen"
+    lines:
+      - The sticky note in the desk drawer narrows the safe code down. SEARCH DESK.
+      - Try any three odd numbers, like ENTER 135. The lamps tell you which ones are right.
+      - The code is {safe_code}.
+  - id: safe-painting
+    if: "!has:key & room:office* & noteSeen"
+    lines:
+      - The painting behind the desk hides something. EXAMINE PAINTING.
+      - Try any three odd numbers, like ENTER 135 once you find the safe. The lamps tell you which ones are right.
+      - The code is {safe_code}.
   - id: safe
     if: "!has:key & room:office*"
     lines:
@@ -744,7 +765,7 @@ hints:
   - id: yard
     if: "room:yard*"
     lines:
-      - Watch the searchlight. WAIT by the door and see where the beam goes each time.
+      - Every command you type out here, even LOOK, lets the beam move one stop. WAIT in the doorway and watch where it goes. The office window shows its whole order.
       - "{beam_hint_2}"
       - "{beam_hint_3}"
   - id: fire-exit

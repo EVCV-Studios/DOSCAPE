@@ -10,6 +10,8 @@
 //   watch: { hall_left: left, ... }   room -> the place that is dangerous for it
 //   spotted: [actions]          what happens when it lands on you
 //
+// `reset: id` puts it back at `start`; `show: id` prints where it points now (without moving it).
+//
 // It moves after every command that the area's room understood, if you are
 // still in the area afterwards and the chapter is not finished.
 
@@ -46,6 +48,11 @@ export const patrol: Kind = {
     c.actions(cfg.spotted, `${path}.spotted`);
   },
   reset(ctx: Ctx, _id: string, cfg: PatrolCfg) { ctx.s.beam = cfg.start; },
+  /** `show: id` prints the line for where it points right now, without moving it. */
+  show(ctx: Ctx, _id: string, cfg: PatrolCfg) {
+    const at = cfg.cycle[(ctx.s.beam ?? 0) % cfg.cycle.length];
+    ctx.out.dim(cfg.says[at]);
+  },
 };
 
 /** Called after the player's command was understood in `from`. Moves the light on. */

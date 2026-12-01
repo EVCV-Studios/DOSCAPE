@@ -11,9 +11,11 @@ import { handleRoom, makeCtx, roomOf, solveVisual } from './interp';
 import { holds } from './conditions';
 import { quizOf, type VisualPuzzle } from './kinds';
 import { quizInput, questionsFor } from './kinds/quiz';
+import { fallbackReply } from './replies';
 import { Out, type Chapter, type Line, type State } from './types';
 
 export { Out };
+export { isFallbackReply } from './replies';
 export type { Line, LineKind, Mode, State, Ctx } from './types';
 
 /** A visual puzzle's id (chosen by the chapter, e.g. "slide" or "wires"). */
@@ -23,14 +25,6 @@ export type PuzzleId = string;
 export function newState(now = Date.now()): State {
   return startChapter(1, now);
 }
-
-export const NOPE = [
-  'Bad command or file name.',
-  "I don't understand that. Try HELP.",
-  'Nothing happens.',
-  "That doesn't seem to work here.",
-  'You consider it. You decide against it.',
-];
 
 const FALLBACK_HINT = ['Look around. Examine everything.'];
 
@@ -231,7 +225,7 @@ export function step(s: State, input: string, now = Date.now(), opts: StepOption
   const handled = handleRoom(ctx);
   if (!handled) {
     if (cmd.verb === 'wait') out.say('Time passes. Somewhere, water drips. Nobody comes.');
-    else out.say(NOPE[s.moves % NOPE.length]);
+    else out.say(fallbackReply(ch, cmd, s));
   }
   finishIfWon(s, out, now);
   return out.lines;
@@ -257,6 +251,7 @@ function help(out: Out) {
   out.dim('  TAKE / USE / OPEN     use X ON Y works too');
   out.dim('  N  S  E  W  UP  DOWN  walk around - rooms are bigger');
   out.dim('                        than what you can see at first');
+  out.dim('  WAIT (Z)              let a moment pass');
   out.dim('  SAY <word>            answer a riddle out loud');
   out.dim('  ENTER <code>          type a code on a keypad');
   out.dim('  INVENTORY (I)         what you are carrying');
