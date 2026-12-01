@@ -1,0 +1,43 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
+# Legal pages stay out of search results. Don't block them in robots.txt
+# instead: crawlers have to fetch a page to see its noindex.
+/legal/*
+  X-Robots-Tag: noindex, follow
+
+# The news: the game and the apps may fetch it later (their pages aren't on
+# this site), so any site may read it. Checked for changes each time.
+/news.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+
+# Hashed build files never change: cache them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/play/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Security headers for every page, the game at /play/ included.
+# - CSP: only our own scripts (plus Cloudflare's analytics beacon), no inline
+#   scripts or eval. connect-src adds the LOCKNET server and Stripe Checkout is
+#   reached by a full-page redirect (no frame, no script). Only our own pages may
+#   frame the site: the home page shows the game at /play/ in a frame.
+#   LOCKNET's address isn't fixed yet: when it is, add it to connect-src here
+#   and in the /play/* rule (e.g. https://locknet.doscape.com).
+#   Keep in step with docs/WEBSITE.md.
+# - HSTS: browsers only ever use HTTPS for this domain.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# The game at /play/: the same policy, except that its loading screen is an
+# inline script in its index.html (it has to draw before anything else
+# downloads), so inline scripts are allowed here and only here. "!" drops the
+# site-wide policy first: two policies would both apply.
+/play/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests

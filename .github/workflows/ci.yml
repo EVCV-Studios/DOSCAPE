@@ -28,6 +28,28 @@ jobs:
           name: doscape-web
           path: dist/
 
+  # The website (site/) with the game at /play/, exactly as Cloudflare Pages
+  # builds it (docs/DEPLOY.md). Cloudflare deploys from main by itself; this
+  # catches a broken site before the merge.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:all
+      # The site reads only chapter titles (site/vite.config.ts); the game at /play/ is a release build.
+      - name: No solutions on the website
+        run: |
+          if grep -rl '"solution"' dist-site/; then echo "::error::A chapter solution is on the website"; exit 1; fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: doscape-site
+          path: dist-site/
+
   # LOCKNET, the optional online service (server/): its own checks, in the Workers runtime.
   server:
     runs-on: ubuntu-latest

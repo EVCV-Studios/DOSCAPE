@@ -46,9 +46,24 @@ export function selectBilling(o: SelectOptions): Billing {
         ledger: o.ledger,
         kv: o.kv ?? appKv,
         returnUrl: o.returnUrl ?? (() => location.origin + location.pathname),
-        redirect: o.redirect ?? ((url) => { location.assign(url); }),
+        redirect: o.redirect ?? ((url) => { checkoutWindow().location.assign(url); }),
       });
   }
 }
 
 export { NativeBilling, StripeBilling, NoBilling, Verifier };
+
+/**
+ * The window to send to Stripe's payment page. Normally this one; but when the
+ * game is playing inside our own website's home page (the demo monitor frames
+ * /play/), the whole tab, because Stripe's page refuses to open in a frame.
+ * The return address is still /play/, so the player comes back to the game, full screen.
+ */
+function checkoutWindow(): Window {
+  try {
+    if (window.top && window.top !== window && window.top.location.origin === location.origin) return window.top;
+  } catch {
+    /* framed by another site: its location can't be read, stay in the frame */
+  }
+  return window;
+}
