@@ -120,6 +120,15 @@ describe('facts the website repeats', () => {
     expect(page).toContain(`const FREE = ${FREE_DAILY_TOKENS};`);
   });
 
+  it('names one domain, playdoscape.com, everywhere (doscape.com was taken)', () => {
+    const files = ['site/index.html', 'site/public/_headers', 'site/src/config.ts', ...readdirSync('site/legal').map((f) => `site/legal/${f}`)];
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      expect(src.match(/(?<![a-z])doscape\.com/gi), f).toBeNull();
+    }
+    expect(readFileSync('site/src/config.ts', 'utf8')).toContain("SITE_URL = 'https://playdoscape.com'");
+  });
+
   it('only chapter titles reach the website, never a chapter file', () => {
     for (const f of readdirSync('site/src', { recursive: true }) as string[]) {
       if (!/\.(tsx?|css)$/.test(f)) continue;

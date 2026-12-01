@@ -3,7 +3,7 @@
 **Effective Date:** [Effective Date]
 **Last Modified:** [Last Modified Date]
 **Document Version:** v0.1 (draft)
-**Applies To:** https://doscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
+**Applies To:** https://playdoscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
 
 ---
 
@@ -13,10 +13,10 @@ EVCV Limited (publishing DOSCAPE as "EVCV Studios"), referred to throughout this
 
 - Registered in England and Wales under company number 13570383
 - Registered office: 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
-- Website: https://doscape.com
-- General contact: support@doscape.com
-- Legal / contractual queries: legal@doscape.com
-- Data protection queries: privacy@doscape.com
+- Website: https://playdoscape.com
+- General contact: support@playdoscape.com
+- Legal / contractual queries: legal@playdoscape.com
+- Data protection queries: privacy@playdoscape.com
 - VAT number: GB389265053
 
 Any reference in this document to "the Company" refers to EVCV Limited and, where the context requires, its subsidiaries, affiliates, employees, contractors, and agents. Any reference to "you" or "your" refers to the individual or entity accessing or using the Website or Services.
@@ -90,7 +90,7 @@ All of these are kept in your browser's local storage on the Website, or in the 
 
 ### 5.1 Browser and Device Controls
 
-5.1.1 You can delete the information the game stores by choosing User, then Erase all data in the game (which keeps your purchase receipts on purpose, so Restore purchases still works), or by clearing your browser's site data for doscape.com, which removes everything. In our apps, clear the app's storage in your phone's settings, or uninstall the app. Logging out of LOCKNET removes the login token. Instructions can be found in your browser's settings or "Help" menu.
+5.1.1 You can delete the information the game stores by choosing User, then Erase all data in the game (which keeps your purchase receipts on purpose, so Restore purchases still works), or by clearing your browser's site data for playdoscape.com, which removes everything. In our apps, clear the app's storage in your phone's settings, or uninstall the app. Logging out of LOCKNET removes the login token. Instructions can be found in your browser's settings or "Help" menu.
 
 5.1.2 If you block or clear this storage, the game will still work, but it will forget your progress, settings and purchases on that device, and you will need to log in to LOCKNET again. **Hint tokens you bought are kept only in this storage**, so clearing it loses them (see our Terms of Service, Section 5.4).
 
@@ -178,7 +178,7 @@ All of these are kept in your browser's local storage on the Website, or in the 
 
 If you have any questions about this document, please contact us at:
 
-- **Email:** privacy@doscape.com
+- **Email:** privacy@playdoscape.com
 - **Post:** EVCV Limited, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
 
 We aim to respond to all enquiries within 5 business days.

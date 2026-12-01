@@ -3,7 +3,7 @@
 **Effective Date:** [Effective Date]
 **Last Modified:** [Last Modified Date]
 **Document Version:** v0.1 (draft)
-**Applies To:** https://doscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
+**Applies To:** https://playdoscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
 
 ---
 
@@ -13,10 +13,10 @@ EVCV Limited (publishing DOSCAPE as "EVCV Studios"), referred to throughout this
 
 - Registered in England and Wales under company number 13570383
 - Registered office: 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
-- Website: https://doscape.com
-- General contact: support@doscape.com
-- Legal / contractual queries: legal@doscape.com
-- Data protection queries: privacy@doscape.com
+- Website: https://playdoscape.com
+- General contact: support@playdoscape.com
+- Legal / contractual queries: legal@playdoscape.com
+- Data protection queries: privacy@playdoscape.com
 - VAT number: GB389265053
 
 Any reference in this document to "the Company" refers to EVCV Limited and, where the context requires, its subsidiaries, affiliates, employees, contractors, and agents. Any reference to "you" or "your" refers to the individual or entity accessing or using the Website or Services.
@@ -47,7 +47,7 @@ This policy explains how we protect the intellectual property in DOSCAPE, what y
 
 ### 2.0 Notice and Takedown Procedure
 
-2.0.1 The only content players can add that other people can see is a LOCKNET handle, shown on the weekly leaderboard. If you believe that content available on or through the Services infringes your copyright, you (or your agent) may submit a written notice to legal@doscape.com containing: (a) identification of the copyrighted work claimed to have been infringed; (b) identification of the material claimed to be infringing and where it appears (for example, the page, or the handle and week on the leaderboard); (c) your name, address, telephone number, and email address; (d) a statement that you have a good-faith belief that use of the material is not authorised by the copyright owner, its agent, or the law; (e) a statement that the information in the notice is accurate and that you are authorised to act on behalf of the copyright owner; and (f) your physical or electronic signature.
+2.0.1 The only content players can add that other people can see is a LOCKNET handle, shown on the weekly leaderboard. If you believe that content available on or through the Services infringes your copyright, you (or your agent) may submit a written notice to legal@playdoscape.com containing: (a) identification of the copyrighted work claimed to have been infringed; (b) identification of the material claimed to be infringing and where it appears (for example, the page, or the handle and week on the leaderboard); (c) your name, address, telephone number, and email address; (d) a statement that you have a good-faith belief that use of the material is not authorised by the copyright owner, its agent, or the law; (e) a statement that the information in the notice is accurate and that you are authorised to act on behalf of the copyright owner; and (f) your physical or electronic signature.
 
 ### 2.1 Our Response
 
@@ -57,7 +57,7 @@ This policy explains how we protect the intellectual property in DOSCAPE, what y
 
 ### 3.0 Filing a Counter-Notice
 
-3.0.1 If you believe material you added was removed or disabled in error or as a result of misidentification, you may submit a counter-notification to legal@doscape.com containing: (a) your contact details; (b) identification of the material and where it appeared before removal; (c) a statement that you have a good-faith belief the material was removed or disabled as a result of mistake or misidentification; and (d) a statement consenting to the jurisdiction of the courts of England and Wales.
+3.0.1 If you believe material you added was removed or disabled in error or as a result of misidentification, you may submit a counter-notification to legal@playdoscape.com containing: (a) your contact details; (b) identification of the material and where it appeared before removal; (c) a statement that you have a good-faith belief the material was removed or disabled as a result of mistake or misidentification; and (d) a statement consenting to the jurisdiction of the courts of England and Wales.
 
 ### 3.1 Restoration of Content
 
@@ -79,7 +79,7 @@ This policy explains how we protect the intellectual property in DOSCAPE, what y
 
 ### 6.0 Retro Styles and Names
 
-6.0.1 DOSCAPE imitates the look and feel of computers from the early 1990s. The names of real computer makers, processors, keyboards and software that appear in the game or its shop are used only to describe a style or a sound, and belong to their owners. DOSCAPE is not affiliated with or endorsed by any of them. If you are a rights holder and believe a name or image is used in a way you object to, please write to legal@doscape.com.
+6.0.1 DOSCAPE imitates the look and feel of computers from the early 1990s. The names of real computer makers, processors, keyboards and software that appear in the game or its shop are used only to describe a style or a sound, and belong to their owners. DOSCAPE is not affiliated with or endorsed by any of them. If you are a rights holder and believe a name or image is used in a way you object to, please write to legal@playdoscape.com.
 
 ## Section 7 — General Legal Provisions
 
@@ -155,7 +155,7 @@ This policy explains how we protect the intellectual property in DOSCAPE, what y
 
 If you have any questions about this document, please contact us at:
 
-- **Email:** legal@doscape.com
+- **Email:** legal@playdoscape.com
 - **Post:** EVCV Limited, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
 
 We aim to respond to all enquiries within 5 business days.

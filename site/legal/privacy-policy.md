@@ -3,7 +3,7 @@
 **Effective Date:** [Effective Date]
 **Last Modified:** [Last Modified Date]
 **Document Version:** v0.1 (draft)
-**Applies To:** https://doscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
+**Applies To:** https://playdoscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
 
 ---
 
@@ -13,10 +13,10 @@ EVCV Limited (publishing DOSCAPE as "EVCV Studios"), referred to throughout this
 
 - Registered in England and Wales under company number 13570383
 - Registered office: 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
-- Website: https://doscape.com
-- General contact: support@doscape.com
-- Legal / contractual queries: legal@doscape.com
-- Data protection queries: privacy@doscape.com
+- Website: https://playdoscape.com
+- General contact: support@playdoscape.com
+- Legal / contractual queries: legal@playdoscape.com
+- Data protection queries: privacy@playdoscape.com
 - VAT number: GB389265053
 
 Any reference in this document to "the Company" refers to EVCV Limited and, where the context requires, its subsidiaries, affiliates, employees, contractors, and agents. Any reference to "you" or "your" refers to the individual or entity accessing or using the Website or Services.
@@ -111,7 +111,7 @@ This Privacy Policy explains what information DOSCAPE uses, why, and the rights 
 
 ### 2.6 Information You Send Us
 
-2.6.1 If you email us (for example, for support or to make a privacy request), we will receive your email address and anything you include in your message. We read mail sent to our addresses (support@, legal@ and privacy@doscape.com) through Cloudflare Email Routing, which forwards it to our own mailbox. [Owner to confirm the email service and mailbox provider.]
+2.6.1 If you email us (for example, for support or to make a privacy request), we will receive your email address and anything you include in your message. We read mail sent to our addresses (support@, legal@ and privacy@playdoscape.com) through Cloudflare Email Routing, which forwards it to our own mailbox. [Owner to confirm the email service and mailbox provider.]
 
 ### 2.7 Information We Do Not Collect
 
@@ -177,7 +177,7 @@ This Privacy Policy explains what information DOSCAPE uses, why, and the rights 
 
 4.2.1 LOCKNET's database is hosted by Cloudflare [location or jurisdiction of the D1 database: confirm when it is created]. Cloudflare, Stripe, Apple and Google are based in the United States or operate worldwide networks, so some data may be processed outside the United Kingdom. Where this happens, we rely on recognised safeguards, such as the UK Extension to the EU–US Data Privacy Framework or the UK International Data Transfer Addendum to the EU Standard Contractual Clauses.
 
-4.2.2 You may request further information about these safeguards by contacting privacy@doscape.com.
+4.2.2 You may request further information about these safeguards by contacting privacy@playdoscape.com.
 
 ## Section 5 — Data Retention
 
@@ -229,7 +229,7 @@ This Privacy Policy explains what information DOSCAPE uses, why, and the rights 
 
 ### 6.1 Exercising Your Rights
 
-6.1.1 To exercise any of these rights, please contact privacy@doscape.com. You can also delete your LOCKNET account yourself at any time in the game. Because LOCKNET holds no email address, we cannot confirm that a request about an account is yours by writing to you; for a request to see or change what an account holds, we may ask you to log in and use the game's own screens or to prove you hold the account in another reasonable way [owner decision: how requests about an account are verified, see the README]. If you do not have an account, we hold no personal data about you other than any emails you have sent us; we will tell you if that is the case.
+6.1.1 To exercise any of these rights, please contact privacy@playdoscape.com. You can also delete your LOCKNET account yourself at any time in the game. Because LOCKNET holds no email address, we cannot confirm that a request about an account is yours by writing to you; for a request to see or change what an account holds, we may ask you to log in and use the game's own screens or to prove you hold the account in another reasonable way [owner decision: how requests about an account are verified, see the README]. If you do not have an account, we hold no personal data about you other than any emails you have sent us; we will tell you if that is the case.
 
 6.1.2 We will respond to valid requests within one calendar month, extendable by a further two months for complex or numerous requests.
 
@@ -269,7 +269,7 @@ This Privacy Policy explains what information DOSCAPE uses, why, and the rights 
 
 ### 10.2 Other Jurisdictions
 
-10.2.1 We aim to comply with applicable data protection laws in the jurisdictions in which we operate. If you have questions about your rights under a specific local law not otherwise addressed in this Policy, please contact privacy@doscape.com.
+10.2.1 We aim to comply with applicable data protection laws in the jurisdictions in which we operate. If you have questions about your rights under a specific local law not otherwise addressed in this Policy, please contact privacy@playdoscape.com.
 
 ## Section 11 — Our Apps and Store Builds
 
@@ -355,7 +355,7 @@ This Privacy Policy explains what information DOSCAPE uses, why, and the rights 
 
 If you have any questions about this document, please contact us at:
 
-- **Email:** privacy@doscape.com
+- **Email:** privacy@playdoscape.com
 - **Post:** EVCV Limited, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
 
 We aim to respond to all enquiries within 5 business days.

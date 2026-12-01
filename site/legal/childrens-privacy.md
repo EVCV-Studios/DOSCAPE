@@ -3,7 +3,7 @@
 **Effective Date:** [Effective Date]
 **Last Modified:** [Last Modified Date]
 **Document Version:** v0.1 (draft)
-**Applies To:** https://doscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
+**Applies To:** https://playdoscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
 
 ---
 
@@ -13,10 +13,10 @@ EVCV Limited (publishing DOSCAPE as "EVCV Studios"), referred to throughout this
 
 - Registered in England and Wales under company number 13570383
 - Registered office: 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
-- Website: https://doscape.com
-- General contact: support@doscape.com
-- Legal / contractual queries: legal@doscape.com
-- Data protection queries: privacy@doscape.com
+- Website: https://playdoscape.com
+- General contact: support@playdoscape.com
+- Legal / contractual queries: legal@playdoscape.com
+- Data protection queries: privacy@playdoscape.com
 - VAT number: GB389265053
 
 Any reference in this document to "the Company" refers to EVCV Limited and, where the context requires, its subsidiaries, affiliates, employees, contractors, and agents. Any reference to "you" or "your" refers to the individual or entity accessing or using the Website or Services.
@@ -49,7 +49,7 @@ DOSCAPE is a text escape-room game that children may play. This policy explains 
 
 1.2.2 If we learn that an account belongs to a child under 13, we will delete it (see Section 2.0).
 
-1.2.3 Money buys more story disks, game packs, hint tokens, LOCKNET membership and cosmetic items. Hints are free to read and the free daily tokens refill every day. There are no loot boxes or random paid rewards, and no limited-time offers. Players under 18 must have a parent's or carer's permission before buying anything. On the website the payment is made on Stripe's payment page. In our Android and iOS apps it is made through Google Play or Apple, whose own parental controls (such as Apple's Ask to Buy) also apply. Parents and carers can ask us about a child's purchase at support@doscape.com (see our Terms of Service, Section 5). [BEFORE LAUNCH: the website's order page does not yet ask the buyer to confirm that they are 18 or over or that a parent or carer agrees. See the README.]
+1.2.3 Money buys more story disks, game packs, hint tokens, LOCKNET membership and cosmetic items. Hints are free to read and the free daily tokens refill every day. There are no loot boxes or random paid rewards, and no limited-time offers. Players under 18 must have a parent's or carer's permission before buying anything. On the website the payment is made on Stripe's payment page. In our Android and iOS apps it is made through Google Play or Apple, whose own parental controls (such as Apple's Ask to Buy) also apply. Parents and carers can ask us about a child's purchase at support@playdoscape.com (see our Terms of Service, Section 5). [BEFORE LAUNCH: the website's order page does not yet ask the buyer to confirm that they are 18 or over or that a parent or carer agrees. See the README.]
 
 ## Section 2 — Parental Notice and Rights
 
@@ -59,9 +59,9 @@ DOSCAPE is a text escape-room game that children may play. This policy explains 
 
 ### 2.1 Parental Controls and Requests
 
-2.1.1 Parents or legal guardians may contact privacy@doscape.com with any question or request about their child's data, including requests for review or deletion of an account. Please include the account's handle. Because LOCKNET holds no email address, we may not be able to confirm who holds an account or what a child's password is (see our Delete Your DOSCAPE Account page).
+2.1.1 Parents or legal guardians may contact privacy@playdoscape.com with any question or request about their child's data, including requests for review or deletion of an account. Please include the account's handle. Because LOCKNET holds no email address, we may not be able to confirm who holds an account or what a child's password is (see our Delete Your DOSCAPE Account page).
 
-2.1.2 You can remove everything the game stores on a device by choosing User, then Erase all data, clearing the browser's site data for doscape.com, or uninstalling the app. An account can be deleted at any time from inside the game (User, LOCKNET, Delete account).
+2.1.2 You can remove everything the game stores on a device by choosing User, then Erase all data, clearing the browser's site data for playdoscape.com, or uninstalling the app. An account can be deleted at any time from inside the game (User, LOCKNET, Delete account).
 
 2.1.3 We will take reasonable steps to verify that a person making a request under this Section is the parent or legal guardian of the child in question.
 
@@ -149,7 +149,7 @@ DOSCAPE is a text escape-room game that children may play. This policy explains 
 
 If you have any questions about this document, please contact us at:
 
-- **Email:** privacy@doscape.com
+- **Email:** privacy@playdoscape.com
 - **Post:** EVCV Limited, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
 
 We aim to respond to all enquiries within 5 business days.

@@ -22,7 +22,7 @@
 #   reached by a full-page redirect (no frame, no script). Only our own pages may
 #   frame the site: the home page shows the game at /play/ in a frame.
 #   LOCKNET's address isn't fixed yet: when it is, add it to connect-src here
-#   and in the /play/* rule (e.g. https://locknet.doscape.com).
+#   and in the /play/* rule (e.g. https://locknet.playdoscape.com).
 #   Keep in step with docs/WEBSITE.md.
 # - HSTS: browsers only ever use HTTPS for this domain.
 /*
