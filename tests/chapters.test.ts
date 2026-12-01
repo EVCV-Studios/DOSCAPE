@@ -12,7 +12,7 @@ import { validateChapter, assertChapter, ChapterError, TOP_KEYS, MATCH_KEYS, ALL
 import { KINDS } from '../src/engine/kinds';
 import { CHAPTER_META, LAST_CHAPTER, chapterOf, getChapter, startChapter } from '../src/engine/chapters';
 import { allVariants, variantLetter } from '../src/engine/variants';
-import { step, solvePuzzle, stage, NOPE, type State } from '../src/engine/game';
+import { step, solvePuzzle, stage, isFallbackReply, type State } from '../src/engine/game';
 import { reachableRooms, obtainableItems, referencedItems } from '../src/engine/analyse';
 
 type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -59,7 +59,7 @@ describe('the chapter files', () => {
             if (typeof c === 'string') {
               const lines = step(s, c, 1000);
               const only = lines.length === 1 ? lines[0].text : '';
-              expect(NOPE.includes(only), `the game did not understand "${c}" in ${s.room}`).toBe(false);
+              expect(isFallbackReply(only), `the game did not understand "${c}" in ${s.room}`).toBe(false);
             } else {
               solvePuzzle(s, c.solve);
             }

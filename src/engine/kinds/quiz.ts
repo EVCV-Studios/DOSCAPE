@@ -9,7 +9,8 @@
 //   questions:
 //     - q: Q1/3  HOW MANY LAMPS...?
 //       a: ["4", "four"]            answers that count (lower case; any word of the reply may match)
-//   quit: [quit, exit, "log off"]   typing one of these logs off
+//   quit: [quit, exit, "log off"]   typing one of these logs off. The answers already given are kept:
+//                                   logging on again carries on at the question that was up
 //   logoff: LOGGED OFF.
 //   correct: "> CORRECT."
 //   denied: "> ACCESS DENIED. TRY AGAIN."
@@ -64,10 +65,15 @@ export const quiz: Kind = {
     if (cfg.shuffle !== undefined && cfg.shuffle !== true && cfg.shuffle !== false) c.error(`${path}.shuffle`, 'must be true or false');
   },
   act(ctx: Ctx, _id: string, cfg: QuizCfg) {
+    const questions = questionsFor(cfg, ctx.s.seed);
+    // Logging off keeps the answers already given: coming back carries on at the question that was up.
+    // (A quiz that was finished, or a damaged index, starts again from the first question.)
+    const resume = Number.isInteger(ctx.s.quizIndex) && ctx.s.quizIndex > 0 && ctx.s.quizIndex < questions.length;
     ctx.s.mode = 'quiz';
-    ctx.s.quizIndex = 0;
+    if (!resume) ctx.s.quizIndex = 0;
     ctx.run(cfg.start);
-    ctx.out.sys(questionsFor(cfg, ctx.s.seed)[0].q);
+    if (resume) ctx.out.dim('(Your earlier answers were kept.)');
+    ctx.out.sys(questions[ctx.s.quizIndex].q);
   },
   reset(ctx: Ctx) { ctx.s.quizIndex = 0; },
 };

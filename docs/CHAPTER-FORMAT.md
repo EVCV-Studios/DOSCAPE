@@ -227,7 +227,25 @@ For a direction that is not listed, the game says the room's `blocked` text (or 
 2. LOOK describes the room (built in).
 3. The room's own `rules`, top to bottom. **The first rule that matches wins** and the rest are skipped.
 4. `exits`.
-5. If nothing understood it, the game says something like "Nothing happens."
+5. If nothing understood it, the game answers for the verb (see [When nothing understood the command](#when-nothing-understood-the-command)). A chapter can always say better with a catch-all rule, but it does not have to.
+
+#### When nothing understood the command
+
+The reply depends only on the verb the player used and whether they named something. It is always the same for the same command (nothing is random), and it never claims more than the game knows: it does not say that something "doesn't work" about a thing it has not looked at.
+
+| The player typed | The game says |
+| --- | --- |
+| `EXAMINE glow` / `EXAMINE` | You see nothing special about the glow. / Examine what? |
+| `SEARCH floor` / `SEARCH` | You search the floor and find nothing. / You search around and find nothing. |
+| `TAKE wall` / `TAKE` | You can't take that. / Take what? ("You already have that." for something the player is carrying) |
+| `OPEN`, `USE`, `LIGHT` with a thing / alone | You can't see how to do that. / Use what? (the word the player typed: "Turn on what?") |
+| `GO` + something that is not a direction / alone | You can't go there. / Go where? |
+| `SAY words` / `SAY` | You say it aloud. Nobody answers. / Say what? |
+| `ENTER digits` / `ENTER` | There is nothing here to type that into. / Enter what? |
+| a verb some rule in the chapter uses (an `extra_verbs` word, or any other) | You can't see how to do that. (alone: "Kick what?") |
+| any other word (`DANCE`) | I don't know how to dance. |
+
+`WAIT` with nothing to say keeps its own line. The wording lives in `src/engine/replies.ts`; `isFallbackReply(text)` (exported from `game.ts`) tells a test whether a line is one of these, which is how the checker's solution test notices a step the game did not understand.
 
 Some words are understood **before** any room sees them: `HELP`, `HINT`, `INVENTORY`, `QUIT`, `XYZZY`, `DIR`, `RESTART`, `SOUND`, `CLS`, `CREDITS`, and `EXAMINE` of something the player is carrying. You cannot override these.
 
@@ -277,9 +295,9 @@ Verbs your rules can use (the player may type many synonyms):
 | --- | --- |
 | `examine` | x, inspect, check, read, study, view, look at, look in |
 | `take` | get, grab, collect, pick up |
-| `search` | feel, grope, rummage, lift, feel around, look under |
+| `search` | feel, grope, rummage, lift, feel around, look under, look inside, look behind, look beneath |
 | `light` | ignite, strike, burn |
-| `use` | operate, activate, boot, turn on, log on, log in |
+| `use` | operate, activate, boot, turn on, switch on, log on, log in |
 | `open` | unscrew, remove, pry, unlock |
 | `go` | walk, crawl, climb, move, head, climb into, crawl into, go into, get in; **a bare direction** (`N`, `UP`) |
 | `answer` | say, speak, solve, guess, shout, whisper, yell |
@@ -307,6 +325,16 @@ rooms:
 ```
 
 The player's KICK DOOR then reaches that rule. (A typo in `verbs:` is caught because it matches neither the game's verbs nor your `extra_verbs`.)
+
+**Two-word verbs for words the game does not define.** Some phrases a player naturally types turn into a verb you catch with `extra_verbs`, and keep the verb they always used as a second reading, so a chapter written before this still works:
+
+| The player types | Verb your rule can use | Also reaches rules on |
+| --- | --- | --- |
+| `put out`, `blow out`, `snuff out`, `turn off`, `switch off` | `extinguish` | `put`, `blow`, `snuff`, `turn` (the word that was typed) |
+| `put on` | `wear` | `put`, `use` |
+| `take off` | `open` (the same as REMOVE) | `take` |
+
+So `put out candle` reaches a rule on `extinguish`, `put` or (as ever) nothing at all if no rule matches; `put on coat` reaches `wear`, `put` or `use`. Declare the verbs you use under `extra_verbs` as usual (`wear`, `put`, `extinguish`...). `PUT X ON Y`, `WEAR X` and one-word commands are unchanged. The engine records the words as typed in `said` and the other verbs in `alts` on the command; a rule's `verbs:` matches when it holds the verb or any of the `alts`.
 
 `SAY` and `ENTER` keep **everything** the player typed in `{obj}` ("say foot steps" -> `foot steps`).
 
@@ -567,7 +595,7 @@ puzzles:
         a: ["4", four]                 # lower case; numbers in quotes
       - q: Q2/3  WHAT HOUR DOES THE STOPPED CLOCK SHOW?
         a: ["3", three]
-    quit: [quit, exit, logoff, log off, bye, leave]    # typing one of these logs off
+    quit: [quit, exit, logoff, log off, bye, leave]    # typing one of these logs off (the answers already given are kept)
     logoff: LOGGED OFF.
     correct: "> CORRECT."
     denied: "> ACCESS DENIED. TRY AGAIN.  (Type QUIT to log off.)"
@@ -588,6 +616,8 @@ rooms:
 ```
 
 HINT works while the quiz runs (and repeats the question). Questions should only ask about things the player has already seen.
+
+**Logging off keeps the player's place.** `quizIndex` (the saved question number) is not touched by QUIT, so a player can go and look something up and log on again at the question they were on; the game says `(Your earlier answers were kept.)` after the `start` lines and asks that question. The quiz starts again from question 1 when nothing has been answered yet, when it was finished, or when `reset:` puts it back. Because `start` is shown again, write it so it makes sense the second time.
 
 Add `shuffle: true` and runs that have a [layout seed](#variants-more-than-one-layout) ask the questions in a different order (a question that starts `Q1/3` is renumbered to match). Runs without a seed (old saves, CLASSIC) ask them as written.
 
@@ -652,6 +682,8 @@ puzzles:
       - move: yard_door                           # move, not go: no description follows
 ```
 
+`show: light` (in a rule, a snippet or a look list) prints the `says` line for where it points right now, without moving it. Use it where the player first steps into the area so they know where the beam is before their first move: `reset: light`, `go: yard_door`, `show: light`. Do not put it in a `look` that is shown by LOOK inside the area: LOOK itself moves the beam, so the player would see two lines.
+
 The exact rule: after any command that something in the room understood, if the player started the command in the area and is **still** in the area and the chapter is not finished, the light moves one step and its `says` line is shown; then, if the player's room is `watch`ed for that place, `spotted` runs. Commands nobody understood, and the game's own commands (HINT, INVENTORY, HELP...), do not move it. Walking out of the area stops it.
 
 Reset it when the player enters the area, usually from the door they come through:
@@ -693,7 +725,7 @@ rooms:
     rules:
       - nouns: [plate]
         if: plateSolved
-        say: The finished picture: an old coin, a face in profile.
+        say: The finished picture: an old coin, a smiling face over the year 1989.
       - nouns: [plate]
         do:
           - say: The brass plate is a picture cut into sliding tiles, all jumbled up.
@@ -1086,6 +1118,7 @@ The engine lives in `src/engine/`:
 | `conditions.ts` | the `if` language |
 | `limits.ts` | the size limits and reserved names the checker enforces |
 | `game.ts` | what every chapter shares: HELP, HINT, INVENTORY, the quiz prompt, the win screen, RESTART... |
+| `replies.ts` | what the game says when no rule understood a command (by verb; see [When nothing understood the command](#when-nothing-understood-the-command)) |
 | `kinds/` | one file per puzzle type |
 | `analyse.ts` | reachability and item checks used by the tests |
 | `variants.ts` | the layouts (`variants:`): checks them and turns the file into one plain chapter per layout |
@@ -1116,4 +1149,4 @@ A chapter number can be installed **once**: registering a number that is already
 - `repairRun(state)` (called when a save is loaded, and by `step`/`intro`) puts a run that points at a room its chapter does not have back at the chapter's first room, once, in the state itself.
 - A chapter is won in exactly one place (`finishIfWon` in `game.ts`) whether a command, a quiz or a visual puzzle ended it, and the screen records the win in the profile through `noteWin` in `src/session.ts` for every one of them.
 
-**Golden transcripts.** `tests/golden/*.json` were recorded from the original hand-written engine and must not change. One change is expected and allowed: when a chapter stops being the last one (the next chapter is added), its win screen's last lines change from "YOU ESCAPED ... More chapters are coming" to "CHAPTER n COMPLETE ... Press ENTER for CHAPTER n+1". Re-record only that, check the diff touches nothing else, and update the hashes on purpose (done for chapter 2 when Disk 1's chapters 3-10 were added). `tests/golden/MANIFEST.json` holds their sha256 hashes and `tests/golden-manifest.test.ts` fails if any differs. `GOLDEN=overwrite` never updates the manifest, so overwriting a golden file is always visible and needs a deliberate manifest edit.
+**Golden transcripts.** `tests/golden/*.json` were recorded from the original hand-written engine and must not change. One change is expected and allowed: when a chapter stops being the last one (the next chapter is added), its win screen's last lines change from "YOU ESCAPED ... More chapters are coming" to "CHAPTER n COMPLETE ... Press ENTER for CHAPTER n+1". Re-record only that, check the diff touches nothing else, and update the hashes on purpose (done for chapter 2 when Disk 1's chapters 3-10 were added). The first-impressions pass changed them on purpose a second time: the replies to commands nothing understood, HELP's WAIT line, two-word verbs (`look inside/behind`), chapter 1's bunk and win text, chapter 2's yard doorway, its new hint stages and its new `noteSeen` flag, and a quiz that keeps its place after QUIT. Each of those was checked line by line in the diff before the hashes were updated. `tests/golden/MANIFEST.json` holds their sha256 hashes and `tests/golden-manifest.test.ts` fails if any differs. `GOLDEN=overwrite` never updates the manifest, so overwriting a golden file is always visible and needs a deliberate manifest edit.

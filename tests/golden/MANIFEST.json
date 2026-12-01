@@ -1,19 +1,19 @@
 {
   "note": "sha256 of each golden file (line endings normalised to LF). The golden files were recorded from the original hand-written engine and are the acceptance oracle for the chapter-data engine. Changing one on purpose means editing this manifest by hand in the same change: GOLDEN=overwrite never touches it.",
   "files": {
-    "ch1-hints.json": "165f26773490970148fe192524a076547a77b696a0f6ba702d62c64ea7556efb",
-    "ch1-messy.json": "65e77adff6a8be1698fb60a6239c884f9b7ed7760856e963bea6b4c8e7f18858",
-    "ch1-optimal.json": "5fa0f8ea1e07cba1506f128b7c40544362530d5af58cdef2170beb72c4f9720a",
-    "ch2-hints.json": "8ec6f32ae4ce220038af090823cc06eb78f76675db75442231d85ba445c9f307",
-    "ch2-messy.json": "7088872ec9bf2baa44832946b117ed38b5b4d2fe0f6eaab8f2c5b7f815225a82",
-    "ch2-optimal.json": "bdb8a8cf1d41f7f260782e43233ed2d635faebad2c1ed36b32754752475e36bb",
+    "ch1-hints.json": "67d2e6636a8f92c7fa34147c7c8a3a190bb5fbf6f80026ae0c0695c2647c11c3",
+    "ch1-messy.json": "fc7160e24675b3af760bce0060f79e1d0e37e705b95359175d0eb18401cf33ad",
+    "ch1-optimal.json": "6eec285f7f1194d78393214e58c8fa8c229f6083eef39b07114bc1d99426795b",
+    "ch2-hints.json": "c343cbcad7fa3db939013e7f467300b67be90f08f6cc794aa177de51dacaa59f",
+    "ch2-messy.json": "4ce532ec59f7891fa8b2a79f7f1a95db56b977f7cfdf94f5832f9f578ba854fd",
+    "ch2-optimal.json": "47e1c661c0a0772fcd5219a990a42facea83b657f0eb9d8ee2846d329d64ad2e",
     "restored-duct_step3.json": "7cc5e249e6cf26f9ab5ab19c1496a531f1f8c8005312f07380543a714da18807",
     "restored-fuse_open.json": "1e9f2ff40b8c68b18d26b676f3676065f218632730cea701e0792c2210149fed",
-    "restored-no_chapter.json": "a8db9315ac1edfc4e1e512659bd8c88e709b0c52b0fbc15e962f0ef2721c3fa0",
+    "restored-no_chapter.json": "150d314b9626c412817479fd5a11ec1bd647fd4c215d1a19980a8e40ba225c6d",
     "restored-quiz_1.json": "cb2d4676b53a48de17ada405bf2ff438eba87659e6dca968b3eaaf1703002378",
-    "restored-yard_beam0.json": "3e43101bae9ea0ac76278092c3093f877d7310bb4c4b71161762186e3a17fccf",
+    "restored-yard_beam0.json": "cd7c78679d274025ec7fc241c5fff0c716bff7086a87764f6ad24d4a40decdf6",
     "restored-yard_beam2.json": "a9ae6d9f4944d176de9c12f87088698a6ed7feafbb2783327283363373f7ab12",
-    "sweep-ch1.json": "fea1fd00c2b51a983b6ce15d7b503aa46acd0ced23e0325c6676b1c60d839a26",
-    "sweep-ch2.json": "190afe3c5c7f5e4dceab0c0a20cb019aa0e7d5b1645b92268ce16bba0343e216"
+    "sweep-ch1.json": "40da3e59f6b832f9cc70706e30f4d25bc9e9b5e2ce987bc7aa5aa7580d9c9eae",
+    "sweep-ch2.json": "27f2963bd09be363d2c0a043c8ceea080911f19d100d78a5ccab99bb2d23e51d"
   }
 }

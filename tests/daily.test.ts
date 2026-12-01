@@ -10,7 +10,7 @@ import { finishTurn } from '../src/session';
 import { newProfile } from '../src/profile';
 import { assertChapter } from '../src/engine/validate';
 import { CHAPTER_META, LAST_CHAPTER, DAILY_CHAPTER, getChapter, chapterOf } from '../src/engine/chapters';
-import { step, solvePuzzle, intro, stage, statusFor, type State, type Line } from '../src/engine/game';
+import { step, solvePuzzle, intro, stage, statusFor, isFallbackReply, type State, type Line } from '../src/engine/game';
 import { rngFor } from '../src/engine/rng';
 import { shuffled } from '../src/ui/slide';
 import { scrambled } from '../src/ui/wires';
@@ -114,7 +114,7 @@ describe('every daily puzzle is a checked, solvable chapter', () => {
         expect(hintOk(s), `day ${day}: no hints in ${s.room}`).toBe(true);
         const lines = play(s, [c]);
         const only = lines.length === 1 ? lines[0].text : '';
-        expect(only.startsWith('Bad command') || only.includes("don't understand"), `day ${day}: the game did not understand ${JSON.stringify(c)}`).toBe(false);
+        expect(isFallbackReply(only), `day ${day}: the game did not understand ${JSON.stringify(c)}`).toBe(false);
       }
       expect(s.mode, `day ${day} (${dailyKind(day)}) was not won`).toBe('won');
     }
