@@ -24,12 +24,12 @@ so that every claim matches what DOSCAPE actually does. They describe:
 The website will render them at `/legal/<slug>`. **They are drafts.** Fill in
 the placeholders below and have a solicitor review them before launch.
 
-## Assumed domain
+## Domain
 
-The domain is not bought yet. Every address assumes **doscape.com**:
-`support@doscape.com`, `legal@doscape.com`, `privacy@doscape.com`,
-`https://doscape.com`, and `https://doscape.com/legal/<slug>`. If the domain
-differs, search and replace `doscape.com` in this folder. The game's own
+The domain is **playdoscape.com** (the plain .com was taken). Every address uses it:
+`support@playdoscape.com`, `legal@playdoscape.com`, `privacy@playdoscape.com`,
+`https://playdoscape.com`, and `https://playdoscape.com/legal/<slug>`. If the domain
+ever changes, search and replace it in this folder. The game's own
 address in the browser is not given (no `/play` path assumed). The LOCKNET
 address is not written anywhere (it is a placeholder in `docs/LOCKNET.md`).
 
@@ -145,7 +145,7 @@ cover in 3.1.2, 4.1 and 7) and `launch-giveaway-rules.md` (no giveaway).
     `doscape.site.gems` (the hidden extras found), both in the Cookie table. Cloudflare Web Analytics, once switched on
     (docs/DEPLOY.md §6), adds its beacon to every page Pages serves, the game at
     /play/ included: check Privacy 2.5.1 says so.
-19. **Email routing.** The pages assume support@, legal@ and privacy@doscape.com
+19. **Email routing.** The pages assume support@, legal@ and privacy@playdoscape.com
     forward to the owner (Cloudflare Email Routing, as for TardiGeddon).
     Confirm (Privacy 2.6.1).
 

@@ -3,7 +3,7 @@
 **Effective Date:** [Effective Date]
 **Last Modified:** [Last Modified Date]
 **Document Version:** v0.1 (draft)
-**Applies To:** DOSCAPE by EVCV Limited: the game in a web browser at https://doscape.com, the DOSCAPE apps on Google Play and the App Store, and LOCKNET (the optional online service)
+**Applies To:** DOSCAPE by EVCV Limited: the game in a web browser at https://playdoscape.com, the DOSCAPE apps on Google Play and the App Store, and LOCKNET (the optional online service)
 
 ---
 
@@ -13,7 +13,7 @@ This page explains how to delete your LOCKNET account (the optional online accou
 
 ### 1.0 In the Game (Fastest)
 
-1.0.1 Open DOSCAPE (in your web browser at https://doscape.com, or in the Android or iOS app) and log in to LOCKNET.
+1.0.1 Open DOSCAPE (in your web browser at https://playdoscape.com, or in the Android or iOS app) and log in to LOCKNET.
 
 1.0.2 From the main menu choose **User**, then **LOCKNET**.
 
@@ -23,7 +23,7 @@ This page explains how to delete your LOCKNET account (the optional online accou
 
 ### 1.1 If You Can't Log In
 
-1.1.1 LOCKNET has no email address for your account and **no password reset** (see our Terms of Service, Section 3.1). That means we cannot check, by email or by any other means we hold, that a handle is yours. If you have lost your password, email **privacy@doscape.com** with your handle and tell us what you need. We will reply within 30 days and explain what we can do. [Owner decision: how a lost-password deletion request is verified and carried out, since the service has no admin tool for it yet. See the README.]
+1.1.1 LOCKNET has no email address for your account and **no password reset** (see our Terms of Service, Section 3.1). That means we cannot check, by email or by any other means we hold, that a handle is yours. If you have lost your password, email **privacy@playdoscape.com** with your handle and tell us what you need. We will reply within 30 days and explain what we can do. [Owner decision: how a lost-password deletion request is verified and carried out, since the service has no admin tool for it yet. See the README.]
 
 1.1.2 Parents and carers can ask us about a child's account the same way (see our Children's Privacy Policy). Please include the handle.
 
@@ -63,12 +63,12 @@ This page explains how to delete your LOCKNET account (the optional online accou
 
 ## Section 3 — Delete Some Data Without Deleting Your Account
 
-3.0.1 You can replace your cloud save at any time by uploading a new one from the game (User, LOCKNET, Upload save). To remove just your weekly scores or your cloud save, email **privacy@doscape.com** with your handle and say what you'd like deleted. We will do it within 30 days, or explain why we can't. [Owner: confirm that the owner can do this by hand in the database.]
+3.0.1 You can replace your cloud save at any time by uploading a new one from the game (User, LOCKNET, Upload save). To remove just your weekly scores or your cloud save, email **privacy@playdoscape.com** with your handle and say what you'd like deleted. We will do it within 30 days, or explain why we can't. [Owner: confirm that the owner can do this by hand in the database.]
 
 3.0.2 Your player name (up to 12 letters and numbers) is kept on your device and in your cloud save, not shown to other players. Change it any time in User, Change name.
 
 ## Section 4 — More Information
 
-4.0.1 Our Privacy Policy explains all the data we hold and your rights: https://doscape.com/legal/privacy-policy
+4.0.1 Our Privacy Policy explains all the data we hold and your rights: https://playdoscape.com/legal/privacy-policy
 
-4.0.2 Questions: privacy@doscape.com. EVCV Limited, registered in England and Wales under company number 13570383, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom.
+4.0.2 Questions: privacy@playdoscape.com. EVCV Limited, registered in England and Wales under company number 13570383, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom.

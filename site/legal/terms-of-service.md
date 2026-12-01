@@ -3,7 +3,7 @@
 **Effective Date:** [Effective Date]
 **Last Modified:** [Last Modified Date]
 **Document Version:** v0.1 (draft)
-**Applies To:** https://doscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
+**Applies To:** https://playdoscape.com, the DOSCAPE game (in a web browser, in the DOSCAPE apps for Android and iOS, and in any builds on itch.io and Steam), LOCKNET (the optional online service), and any associated subdomains, applications, and services (together, the "Website" or "Services")
 
 ---
 
@@ -13,10 +13,10 @@ EVCV Limited (publishing DOSCAPE as "EVCV Studios"), referred to throughout this
 
 - Registered in England and Wales under company number 13570383
 - Registered office: 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
-- Website: https://doscape.com
-- General contact: support@doscape.com
-- Legal / contractual queries: legal@doscape.com
-- Data protection queries: privacy@doscape.com
+- Website: https://playdoscape.com
+- General contact: support@playdoscape.com
+- Legal / contractual queries: legal@playdoscape.com
+- Data protection queries: privacy@playdoscape.com
 - VAT number: GB389265053
 
 Any reference in this document to "the Company" refers to EVCV Limited and, where the context requires, its subsidiaries, affiliates, employees, contractors, and agents. Any reference to "you" or "your" refers to the individual or entity accessing or using the Website or Services.
@@ -81,15 +81,15 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 3.1.2 An account is a handle and a password. We do not ask for an email address, a real name or a date of birth. Your handle is 3 to 16 letters, numbers or underscores and must be unique. **Your handle is public**: it is shown on the weekly leaderboard to everyone who opens it. Do not use your real name or any other personal information in it. A handle must not be unlawful, abusive, hateful, obscene, or impersonate another person, the Company or its staff. We may refuse, change or remove a handle that breaks this rule.
 
-3.1.3 Your password must be at least 8 characters. **There is no email and no password reset.** If you lose your password we may not be able to give you back the account or its cloud save, and we cannot check that a handle is yours. Keep your password safe. If you lose it, write to support@doscape.com and we will do what we reasonably can [owner decision: lost-password process, see the README]. You can still keep using the game on your device without the account.
+3.1.3 Your password must be at least 8 characters. **There is no email and no password reset.** If you lose your password we may not be able to give you back the account or its cloud save, and we cannot check that a handle is yours. Keep your password safe. If you lose it, write to support@playdoscape.com and we will do what we reasonably can [owner decision: lost-password process, see the README]. You can still keep using the game on your device without the account.
 
-3.1.4 You are responsible for keeping your password secret and for everything done with your account. Tell us straight away at support@doscape.com if you think someone else has used it. Your account is personal to you. You must not sell, transfer, or share it, or the items it owns.
+3.1.4 You are responsible for keeping your password secret and for everything done with your account. Tell us straight away at support@playdoscape.com if you think someone else has used it. Your account is personal to you. You must not sell, transfer, or share it, or the items it owns.
 
 3.1.5 A login lasts up to 90 days or until you log out. An account can be logged in on up to 10 devices at once; logging in on another may log out the oldest.
 
 3.1.6 **Cloud save.** You choose when to upload your save and when to download it. A cloud save holds your profile (player name, records, secrets found, notes, settings, daily streak), your story run and your daily run, up to 64 KB, and each upload replaces the previous one. If the copy on the service and the copy on your device differ, the game asks which to keep. The items you own, your membership and your bought hint tokens are not part of the cloud save: LOCKNET holds them separately, as purchase records (Section 5.6).
 
-3.1.7 **Deleting your account.** You can delete your account at any time in the game (User, LOCKNET, Delete account), as explained at https://doscape.com/legal/delete-account. Deleting it permanently removes the cloud save and your weekly scores. **It does not cancel a subscription**: you must cancel a LOCKNET membership with the store you bought it from (Section 5.5.4).
+3.1.7 **Deleting your account.** You can delete your account at any time in the game (User, LOCKNET, Delete account), as explained at https://playdoscape.com/legal/delete-account. Deleting it permanently removes the cloud save and your weekly scores. **It does not cancel a subscription**: you must cancel a LOCKNET membership with the store you bought it from (Section 5.5.4).
 
 3.1.8 We may suspend or close an account under Section 11.0. If we close your account when you have not broken these Terms, we will give reasonable notice where we can, and you keep any rights you have under Section 5.
 
@@ -161,7 +161,7 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 5.1.6 **On Steam and itch.io.** The Steam and itch.io builds sell nothing inside the game. Anything sold on those storefronts is sold by them or by us under their terms. Hint token packs are not sold in the Steam and itch.io builds.
 
-5.1.7 After you pay, the game asks LOCKNET to check your purchase with Stripe, Apple or Google, and then unlocks it, normally within a few seconds. If our server cannot be reached while you buy in an app, the app may unlock your purchase from the store's own record and have it checked later. If your purchase has not appeared within an hour, please contact support@doscape.com.
+5.1.7 After you pay, the game asks LOCKNET to check your purchase with Stripe, Apple or Google, and then unlocks it, normally within a few seconds. If our server cannot be reached while you buy in an app, the app may unlock your purchase from the store's own record and have it checked later. If your purchase has not appeared within an hour, please contact support@playdoscape.com.
 
 ### 5.2 Your Right to Cancel
 
@@ -173,11 +173,11 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 ### 5.3 If Something Goes Wrong
 
-5.3.1 Under the Consumer Rights Act 2015, what you buy must be as described, fit for purpose, and of satisfactory quality. If your purchase is faulty or not delivered, you are entitled to a repair or replacement, or, if that is not possible or not done within a reasonable time and without significant inconvenience to you, a price reduction or a refund. Please contact support@doscape.com.
+5.3.1 Under the Consumer Rights Act 2015, what you buy must be as described, fit for purpose, and of satisfactory quality. If your purchase is faulty or not delivered, you are entitled to a repair or replacement, or, if that is not possible or not done within a reasonable time and without significant inconvenience to you, a price reduction or a refund. Please contact support@playdoscape.com.
 
 5.3.2 If a payment is refunded, or you dispute it with your bank, card issuer or the store, the purchase is marked as refunded and what it gave is taken off your LOCKNET account the next time the game checks (when you log in or choose Sync purchases). A refunded hint pack can no longer be collected. Tokens that had already been added to a device may not be removable, because LOCKNET cannot see how many have been spent.
 
-5.3.3 Apart from your rights under this Section and where the law or a store's rules require a refund, we do not normally give refunds for digital content once it has been delivered, including hint tokens, but we will consider any request fairly. Please contact support@doscape.com. [Owner to confirm this refund stance.]
+5.3.3 Apart from your rights under this Section and where the law or a store's rules require a refund, we do not normally give refunds for digital content once it has been delivered, including hint tokens, but we will consider any request fairly. Please contact support@playdoscape.com. [Owner to confirm this refund stance.]
 
 ### 5.4 Hint Tokens
 
@@ -203,7 +203,7 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 - **App Store:** on your iPhone or iPad, open Settings, tap your name, then Subscriptions, choose LOCKNET and cancel. Apple asks that you cancel at least 24 hours before the end of the current period.
 - **Google Play:** in the Google Play app, open your profile, then Payments & subscriptions, then Subscriptions, choose LOCKNET and cancel.
-- **Website (Stripe):** [Owner decision: how members cancel a website subscription, for example a Stripe customer-portal link or an email to support@doscape.com. The game has no cancel button yet. See the README.]
+- **Website (Stripe):** [Owner decision: how members cancel a website subscription, for example a Stripe customer-portal link or an email to support@playdoscape.com. The game has no cancel button yet. See the README.]
 - Deleting the game, or deleting your LOCKNET account, does **not** cancel a subscription.
 
 5.5.5 When you cancel, you keep membership until the end of the period you have already paid for, and it then stops. We do not refund the unused part of a period except where the law or the store's rules require it. The end date is the one reported by the store or Stripe and checked by LOCKNET.
@@ -220,7 +220,7 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 5.6.2 In the iOS and Android apps, Restore purchases asks Apple or Google what your store account owns and brings back story disks, packs, cosmetics and membership.
 
-5.6.3 **On the website there is no store account to ask.** If you buy on the website while logged in to LOCKNET, the purchase is attached to that account. If you buy on the website without being logged in, the purchase is recorded on that browser only, and you may lose it if you clear the browser's site data. So log in to LOCKNET before you buy on the website. If you lose a website purchase, write to support@doscape.com with your Stripe receipt and we will do what we reasonably can. [Owner decision, see the README.]
+5.6.3 **On the website there is no store account to ask.** If you buy on the website while logged in to LOCKNET, the purchase is attached to that account. If you buy on the website without being logged in, the purchase is recorded on that browser only, and you may lose it if you clear the browser's site data. So log in to LOCKNET before you buy on the website. If you lose a website purchase, write to support@playdoscape.com with your Stripe receipt and we will do what we reasonably can. [Owner decision, see the README.]
 
 5.6.4 For a membership that LOCKNET sold to your account, the account's record is the authority: if it says the membership has ended, was refunded, or is shorter than your device thinks, the game follows the account the next time it syncs, unless your device holds a store receipt that shows more.
 
@@ -314,7 +314,7 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 ### 11.1 Termination by You
 
-11.1.1 You may stop using the Services at any time. You can remove the information the game stores on your device (User, Erase all data, or clearing your browser's site data for doscape.com, or uninstalling the app), and you can delete your LOCKNET account at any time as described in Section 3.1.7. Remember to cancel any subscription separately (Section 5.5.4).
+11.1.1 You may stop using the Services at any time. You can remove the information the game stores on your device (User, Erase all data, or clearing your browser's site data for playdoscape.com, or uninstalling the app), and you can delete your LOCKNET account at any time as described in Section 3.1.7. Remember to cancel any subscription separately (Section 5.5.4).
 
 ### 11.2 Effect of Termination
 
@@ -412,7 +412,7 @@ Please read these Terms of Service carefully before using DOSCAPE. This document
 
 If you have any questions about this document, please contact us at:
 
-- **Email:** legal@doscape.com
+- **Email:** legal@playdoscape.com
 - **Post:** EVCV Limited, 28 Oak Tree Lane, Cookhill, Alcester, Warwickshire, B49 5LH, United Kingdom
 
 We aim to respond to all enquiries within 5 business days.

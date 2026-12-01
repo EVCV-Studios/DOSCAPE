@@ -3,9 +3,10 @@
 The website is served at `/` and the game at `/play/`, both from one
 **Cloudflare Pages** project, the same set-up as TardiGeddon's. LOCKNET (the
 optional online service) is a separate Cloudflare Worker: `docs/LOCKNET.md`.
-Do the steps in order; each ends with a check. The domain is written as
-`doscape.com` below: use whichever you buy, and change it in the code too
-(`docs/WEBSITE.md`, "Not done yet").
+Do the steps in order; each ends with a check. The domain is
+`playdoscape.com` (`doscape.com` was taken). If it ever changes, change every
+address in the code too: `SITE_URL` in `site/src/config.ts` and a search for
+the old one (`tests/site.test.ts` checks the site names one domain only).
 
 ## 1. Merge the website pull request
 
@@ -41,10 +42,10 @@ game, and the power button on the home page boots the game inside the monitor.
 
 ## 4. Point the domain at the site
 
-1. In the Pages project: **Custom domains → Set up a custom domain** → `doscape.com`. Cloudflare adds the DNS record.
-2. The same for `www.doscape.com`, then **Rules → Redirect Rules** → the "Redirect from WWW to root" template.
+1. In the Pages project: **Custom domains → Set up a custom domain** → `playdoscape.com`. Cloudflare adds the DNS record.
+2. The same for `www.playdoscape.com`, then **Rules → Redirect Rules** → the "Redirect from WWW to root" template.
 
-Check: https://doscape.com loads with a padlock.
+Check: https://playdoscape.com loads with a padlock.
 
 ## 5. Email addresses
 
@@ -52,7 +53,7 @@ In the domain's dashboard: **Email → Email Routing → Get started**, add your
 inbox as the destination (click the link Cloudflare emails), then rules for
 `support@`, `legal@` and `privacy@` forwarding to it.
 
-Check: an email to support@doscape.com arrives.
+Check: an email to support@playdoscape.com arrives.
 
 ## 6. Visit statistics (Cloudflare Web Analytics)
 
@@ -67,7 +68,7 @@ Check: **Analytics & Logs → Web Analytics** shows your visit within minutes.
 
 As TardiGeddon's `docs/SEO.md`, "One-off setup": Google Search Console (a
 Domain property, TXT record in Cloudflare DNS, submit
-`https://doscape.com/sitemap.xml`), Bing Webmaster Tools (import from Google),
+`https://playdoscape.com/sitemap.xml`), Bing Webmaster Tools (import from Google),
 Cloudflare **Crawler Hints** on, and check the share preview in the Facebook
 Sharing Debugger and the structured data in Google's Rich Results Test (`/`
 and `/support`).

@@ -64,7 +64,7 @@ announced to screen readers.
 
 ## Not done yet
 
-- The domain: `doscape.com` is assumed everywhere (`SITE_URL` in `site/src/config.ts`, `site/index.html`, `site/legal/`, the support address). Change them together if it's different.
+- The domain: **`playdoscape.com`** (`doscape.com` was taken). It's in `SITE_URL` (`site/src/config.ts`), `site/index.html`, `site/legal/` and the support address; buy it and point it at Pages (`docs/DEPLOY.md`).
 - Social accounts, and the email news sign-up TardiGeddon has: later.
 - A weekly-challenge leaderboard page (LOCKNET has the data: `GET /v1/challenge/leaderboard`), once LOCKNET is live.
 - The game's own news screen could read `/news.json`, as TardiGeddon's does.
