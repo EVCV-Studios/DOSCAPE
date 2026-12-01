@@ -1,0 +1,9 @@
+# Cloudflare Pages redirects (https://developers.cloudflare.com/pages/configuration/redirects/).
+# Short links for printing and posting. Social accounts get theirs here too
+# once they exist (e.g. /discord), so only this file changes if one moves.
+/play /play/ 301
+/chapters /disks 301
+/help /support 301
+/faq /support 301
+/privacy /legal/privacy-policy 301
+/terms /legal/terms-of-service 301

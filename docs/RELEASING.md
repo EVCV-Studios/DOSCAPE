@@ -85,7 +85,7 @@ The repo is public, so GitHub's build machines are free, Macs included.
 
 ## Not set up yet
 
-- The website (Cloudflare Pages, as TardiGeddon's `docs/DEPLOY.md`): waits
-  for the domain.
+- The website is built (`site/`, `docs/WEBSITE.md`); going live on
+  Cloudflare Pages waits for the domain (`docs/DEPLOY.md`).
 - itch.io and Steam builds.
 - Store listings, screenshots and icons.
