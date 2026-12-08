@@ -13,8 +13,9 @@ file, where in it, and what is wrong.
 - DAILY (`mail/pools.yaml`, `kind: pools`): one message per calendar day, the same
   for every player on the same date, drawn from the pools with the global day
   number as the seed (`senders` per type, and `riddles`, `challenges`, `hunts`,
-  `lore`: at least 40, 6, 10, 10). Day 1 is `MAIL_EPOCH` in `src/engine/mail.ts`
-  (it becomes the launch date). A player's daily stream starts on their first
+  `lore`: at least 40, 6, 10, 10). Day 1 is `MAIL_EPOCH` in `src/engine/mail.ts`,
+  which is the game's one launch date (`src/epoch.ts`, set with `VITE_DAILY_EPOCH`).
+  It is the same day 1 as the daily disk, so MAIL #n and DAILY #n are the same date. A player's daily stream starts on their first
   day: there is no backlog. Keyed `d1`, `d2` ... (the global day) in the save.
 
 The share line differs: a daily message shares as `DOSCAPE MAIL #<global day> ...`;
@@ -57,7 +58,7 @@ reused, even for an entry you delete.
 - Add new entries at the END of a pool with a new id. Never reorder, never delete,
   never change an id. Fix a typo in place if you must, but never change what an entry
   means (a stored message resolves to its text).
-- Never change `MAIL_EPOCH` after release. It fixes what "day 1" is for every player.
+- Never change `MAIL_EPOCH` (that is, `VITE_DAILY_EPOCH`) after release. It fixes what "day 1" is for every player.
 - Each daily day is chosen by `mulberry32(day)` over the pools. Appending shifts the
   choice for days nobody has seen yet. To keep a player's past stable, the pick (entry id)
   and sender are copied into their save the first time a day is shown or opened, and a

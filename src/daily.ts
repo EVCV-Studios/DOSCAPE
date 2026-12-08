@@ -18,25 +18,17 @@ import { rankFor, RANKS, type State } from './engine/game';
 import { Out, type Chapter, type Line } from './engine/types';
 import type { Profile } from './profile';
 import { addDays, daysBetween, recordDay, streakOn, utcDate, type DailyResult, type StreakChange } from './streak';
+import { LAUNCH_EPOCH, resolveEpoch } from './epoch';
 
 export type { DailyResult };
 
-/** The built-in day #1 of the daily disk. */
-const DEFAULT_DAILY_EPOCH = '2026-07-01';
-
-/** A build-time epoch ("YYYY-MM-DD", a real date), or the fallback when it is missing or not valid. */
-export function resolveEpoch(raw: unknown, fallback = DEFAULT_DAILY_EPOCH): string {
-  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return fallback;
-  const d = new Date(`${raw}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw ? fallback : raw; // rejects 2026-02-30 and the like
-}
+export { resolveEpoch };
 
 /**
- * Day #1 of the daily disk: one launch setting. Set VITE_DAILY_EPOCH=YYYY-MM-DD at build time to
- * start the numbering on launch day; otherwise it is the built-in date. Fixed once players have
- * results: changing it after launch would renumber every player's results.
+ * Day #1 of the daily disk: the one launch setting (src/epoch.ts), shared with the daily mail.
+ * Fixed once players have results: changing it after launch would renumber every player's results.
  */
-export const DAILY_EPOCH = resolveEpoch(import.meta.env.VITE_DAILY_EPOCH);
+export const DAILY_EPOCH = LAUNCH_EPOCH;
 /** A daily run's seed is this plus the day number, so the run itself says which day it is. */
 export const DAILY_SEED_BASE = 1_000_000;
 

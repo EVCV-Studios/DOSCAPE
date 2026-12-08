@@ -1,5 +1,5 @@
 # What the DAILY stream draws from: one message a day for everyone, picked by a
-# seed made from the global day number (days since MAIL_EPOCH), so every player
+# seed made from the global day number (days since MAIL_EPOCH, the launch date), so every player
 # gets the same one on the same date. See docs/MAIL-FORMAT.md.
 #
 # Hunts: the generator names each file after its day (base + 4-digit day,
@@ -17,7 +17,7 @@
 # (so their old mail never changes), but a day nobody has seen yet is drawn
 # fresh, so adding entries changes those days. tests/fixtures/daily-ids.txt
 # records the day -> id table; regenerate it on purpose with `npx vitest -u`
-# when you append. And never change MAIL_EPOCH after release.
+# when you append. And never change MAIL_EPOCH (VITE_DAILY_EPOCH) after release.
 kind: "pools"
 senders:
   riddle:

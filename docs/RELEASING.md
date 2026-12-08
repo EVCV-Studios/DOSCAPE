@@ -19,11 +19,12 @@ number, so it goes up by itself.
 
 ## Before launch
 
-Set the **daily disk epoch** (the date that is Daily Disk #1) to launch day. It is one build-time
-setting: `VITE_DAILY_EPOCH=YYYY-MM-DD` in the build's environment (for example the web and store
-workflows). Left unset, or if it is not a real date, the built-in date in `src/daily.ts` is used.
-Pick it once and never change it afterwards: it numbers every daily disk, so changing it after
-launch would renumber players' results and streaks.
+Set the **launch date** (the date that is Daily Disk #1 and LOCKNET daily mail #1) to launch day.
+It is one build-time setting for both: `VITE_DAILY_EPOCH=YYYY-MM-DD` in the build's environment
+(for example the web and store workflows). Left unset, or if it is not a real date, the built-in
+date in `src/epoch.ts` is used. Pick it once and never change it afterwards: it numbers every daily
+disk and every daily mail message, so changing it after launch would renumber players' results
+and the mail they have opened.
 
 ## The keys (GitHub secrets)
 

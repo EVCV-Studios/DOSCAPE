@@ -14,7 +14,7 @@ import {
   newMail, fixMail, logsOn, openMessage, sendReply, unreadCount, newLabel, newMailText,
   checkChallenges, inboxRefs, ensureFirstDay, solvedCount, huntFiles, arrivalDay, type MailState,
 } from '../src/engine/mailstate';
-import { noteLogon, streakToday } from '../src/daily';
+import { DAILY_EPOCH, noteLogon, streakToday } from '../src/daily';
 import { achievements, achieveLogText, unlockedCount } from '../src/engine/achievements';
 import { dosExtras } from '../src/engine/extras';
 import { saverLine } from '../src/engine/saver';
@@ -45,6 +45,9 @@ const LAST = storyLength(BOOK);
 const STORY_DAYS = Array.from({ length: LAST }, (_, i) => i + 1);
 const YEAR = Array.from({ length: 365 }, (_, i) => i + 1);
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
+const [EY, EM, ED] = MAIL_EPOCH.split('-').map(Number);
+/** Day n of the mail (day 1 = the launch date), at a local time on the wall. */
+const onDay = (n: number, h = 12, min = 0) => new Date(EY, EM - 1, ED + n - 1, h, min);
 const rec = (m: MailState, key: string) => m.msgs[key];
 
 /** A profile whose first log-on was global day `first`. */
@@ -63,19 +66,19 @@ const refKeys = (p: Profile, today: number) => inboxRefs(p.mail, BOOK, today).ma
 
 describe('the day number', () => {
   it('counts whole local calendar days from the epoch, and never goes below 1', () => {
-    expect(MAIL_EPOCH).toBe('2026-12-01');
-    expect(dayNumber(at(2026, 12, 1))).toBe(1);
-    expect(dayNumber(at(2026, 12, 2))).toBe(2);
-    expect(dayNumber(at(2026, 12, 8))).toBe(8);
-    expect(dayNumber(at(2027, 1, 1))).toBe(32);
-    expect(dayNumber(at(2027, 6, 1))).toBe(183);
-    expect(dayNumber(at(2026, 11, 30))).toBe(1);
+    expect(MAIL_EPOCH).toBe(DAILY_EPOCH); // one launch date for the mail and the daily disk
+    expect(dayNumber(onDay(1))).toBe(1);
+    expect(dayNumber(onDay(2))).toBe(2);
+    expect(dayNumber(onDay(8))).toBe(8);
+    expect(dayNumber(onDay(32))).toBe(32);
+    expect(dayNumber(onDay(400))).toBe(400);
+    expect(dayNumber(onDay(0))).toBe(1); // the day before launch
     expect(dayNumber(at(2020, 6, 1))).toBe(1);
   });
   it('is by the calendar date on the wall: 00:01 and 23:59 are the same day', () => {
-    expect(dayNumber(at(2026, 12, 5, 0, 1))).toBe(5);
-    expect(dayNumber(at(2026, 12, 5, 23, 59))).toBe(5);
-    expect(dayNumber(at(2026, 12, 6, 0, 0))).toBe(6);
+    expect(dayNumber(onDay(5, 0, 1))).toBe(5);
+    expect(dayNumber(onDay(5, 23, 59))).toBe(5);
+    expect(dayNumber(onDay(6, 0, 0))).toBe(6);
   });
   it('goes up by exactly 1 each day all through 2027, daylight-saving changes included', () => {
     for (const h of [0, 1, 2, 3, 12, 23]) {
@@ -91,10 +94,9 @@ describe('the day number', () => {
     }
   });
   it('turns a day number back into a 1993-style date', () => {
-    expect(dosDate(1)).toBe('12-01-26');
-    expect(dosDate(31)).toBe('12-31-26');
-    expect(dosDate(32)).toBe('01-01-27');
-    expect(dateOfDay(1).getUTCDate()).toBe(1);
+    const dos = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${String(d.getFullYear()).slice(2)}`;
+    for (const n of [1, 31, 32, 200]) expect(dosDate(n), `day ${n}`).toBe(dos(onDay(n)));
+    expect(dateOfDay(1).toISOString().slice(0, 10)).toBe(MAIL_EPOCH);
   });
   it('keys messages by stream: s5 is story day 5, d42 is global day 42', () => {
     expect(keyOf('story', 5)).toBe('s5');
@@ -612,7 +614,7 @@ describe('hunts: files that appear on drive C:, from either stream', () => {
     expect(dir(p, ['GAMES'], 'type guestbk.txt')).toBe('File not found');
     openMessage(p.mail, S(6), 6, 1);
     expect(dir(p, ['GAMES'], 'dir')).toMatch(/GUESTBK\s+TXT/);
-    expect(dir(p, ['GAMES'], 'dir')).toContain('12-06-26'); // dated the day it arrived
+    expect(dir(p, ['GAMES'], 'dir')).toContain(dosDate(6)); // dated the day it arrived
     expect(dir(p, [], 'type games\\guestbk.txt')).toContain('Codeword for the next caller: LANTERN');
   });
   it('a daily hunt file appears the same way', () => {
@@ -846,7 +848,7 @@ describe('the DOS prompt and mail', () => {
 });
 
 describe('the screensaver line, over both streams', () => {
-  const now = at(2026, 12, 8); // day 8
+  const now = onDay(8);
   it('is nothing when nothing has been opened, so unread mail is never spoiled', () => {
     expect(saverLine(newProfile(0), now)).toBeUndefined();
     expect(saverLine(playerFrom(8), now)).toBeUndefined();
@@ -880,10 +882,10 @@ describe('the screensaver line, over both streams', () => {
     expect(D(4).type).toBe('lore');
     const q = playerFrom(4);
     openMessage(q.mail, D(4), 4, 1);
-    expect(saverLine(q, at(2026, 12, 4))).toBe(D(4).saver);
-    expect(saverLine(q, at(2026, 12, 5))).toBeUndefined();
+    expect(saverLine(q, onDay(4))).toBe(D(4).saver);
+    expect(saverLine(q, onDay(5))).toBeUndefined();
     // Not opened: nothing, so unread mail is never spoiled.
-    expect(saverLine(playerFrom(4), at(2026, 12, 4))).toBeUndefined();
+    expect(saverLine(playerFrom(4), onDay(4))).toBeUndefined();
     // A message from an earlier day that is solved gives nothing.
     const r = playerFrom(1);
     openMessage(r.mail, S(1), 8, 1);

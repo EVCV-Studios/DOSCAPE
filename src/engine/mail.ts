@@ -11,18 +11,18 @@
 
 import { BRAND } from '../brand.ts';
 import type { MailDay } from './mailstate.ts';
+import { LAUNCH_EPOCH } from '../epoch.ts';
 
 /**
- * Day 1 of the daily mail. Global day numbers count whole local calendar days from here,
+ * Day 1 of the daily mail: the game's one launch date (src/epoch.ts, set with VITE_DAILY_EPOCH),
+ * the same day #1 as the daily disk. Global day numbers count whole local calendar days from here,
  * so the same date gives the same daily message to every player (as Wordle does).
- * TODO: this becomes the launch date. Until then it is a fixed date in the
- * future, so every test and every build agrees on the day numbers.
  *
- * NEVER CHANGE THIS AFTER RELEASE: every stored daily record (d<day>) and every player's
- * streak is a day number counted from it. And the pools (mail/pools.yaml) are APPEND-ONLY:
- * entries keep their id and their place, new ones go at the end. See docs/MAIL-FORMAT.md.
+ * NEVER CHANGE IT AFTER RELEASE: every stored daily record (d<day>) is a day number counted
+ * from it. And the pools (mail/pools.yaml) are APPEND-ONLY: entries keep their id and their
+ * place, new ones go at the end. See docs/MAIL-FORMAT.md.
  */
-export const MAIL_EPOCH = '2026-12-01';
+export const MAIL_EPOCH = LAUNCH_EPOCH;
 
 export const MAIL_TYPES = ['riddle', 'challenge', 'hunt', 'lore'] as const;
 export type MailType = (typeof MAIL_TYPES)[number];
