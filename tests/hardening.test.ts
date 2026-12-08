@@ -23,7 +23,7 @@ type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 
 /** A small valid chapter to break in one way at a time. */
 const tiny = (): Data => ({
-  chapter: 3, title: 'TINY', blurb: 'Small.', par: 10,
+  chapter: 93, title: 'TINY', blurb: 'Small.', par: 10,
   start: { room: 'hall' },
   intro: ['You are in a hall.'],
   items: { lamp: { name: 'a lamp', aliases: ['lamp'], desc: 'A lamp.' } },
@@ -80,7 +80,7 @@ describe('rulesets that include each other', () => {
   it('cannot run away at runtime either: the engine stops at a fixed depth and says so', () => {
     // Skip the checker on purpose: the engine must hold up even if a loop got through.
     const ch = prepareChapter(loopy());
-    const s: State = { ...newState(0), room: 'hall', chapter: 3 };
+    const s: State = { ...newState(0), room: 'hall', chapter: 93 };
     const out = new Out();
     let handled = false;
     expect(() => { handled = handleRoom(makeCtx(s, parse('dance'), out, ch, () => {})); }).not.toThrow();
@@ -229,7 +229,7 @@ describe('limits for chapters from outside', () => {
 
   it('even a huge padding cannot blow up at runtime', () => {
     const ch = prepareChapter({ ...tiny(), rooms: { ...tiny().rooms, hall: { ...tiny().rooms.hall, rules: [{ verbs: ['enter'], say: 'Code {digits|99999999999}' }] } } });
-    const s: State = { ...newState(0), room: 'hall', chapter: 3 };
+    const s: State = { ...newState(0), room: 'hall', chapter: 93 };
     const out = new Out();
     expect(() => handleRoom(makeCtx(s, parse('enter 1 2 3'), out, ch, () => {}))).not.toThrow();
     expect(text(out.lines).length).toBeLessThan(200);
@@ -275,8 +275,8 @@ describe('limits for chapters from outside', () => {
     expect(mutate((d) => { d.rooms.hall.rules[1].code = '1'.repeat(LIMITS.code + 1); })).toMatch(/has 13 digits; the limit is 12/);
   });
 
-  it('chapters 1 and 2 use well under every limit', () => {
-    for (const n of [1, 2]) {
+  it('the real chapters use well under every limit', () => {
+    for (let n = 1; n <= 20; n++) {
       const ch = getChapter(n)!;
       expect(Object.keys(ch.rooms).length).toBeLessThan(LIMITS.rooms / 10);
       expect(JSON.stringify(ch).length).toBeLessThan(LIMITS.chapterChars / 10);
@@ -305,8 +305,8 @@ describe('a visual puzzle that ends the chapter', () => {
   });
 
   it('records the finish time and shows the win screen, just like a typed command', () => {
-    registerChapter(puzzleChapter(5), { source: 'puzzle.json' });
-    const s = startChapter(5, 100);
+    registerChapter(puzzleChapter(91), { source: 'puzzle.json' });
+    const s = startChapter(91, 100);
     step(s, 'x jigsaw', 150);
     const lines = text(solvePuzzle(s, 'jig', 5000));
     expect(s.mode).toBe('won');
@@ -322,16 +322,16 @@ describe('a visual puzzle that ends the chapter', () => {
   });
 
   it('is recorded in the profile by the same path as a command win', () => {
-    registerChapter(puzzleChapter(6), { source: 'puzzle6.json' });
+    registerChapter(puzzleChapter(92), { source: 'puzzle6.json' });
     const profile = newProfile(0);
-    const s = startChapter(6, 0);
+    const s = startChapter(92, 0);
     const before = s.mode;
     solvePuzzle(s, 'jig', 61_000);
     expect(noteWin(profile, s, before)).toBe(true);
-    expect(profile.chapters[6]).toMatchObject({ done: true, bestMoves: 0, bestTimeMs: 61_000 });
+    expect(profile.chapters[92]).toMatchObject({ done: true, bestMoves: 0, bestTimeMs: 61_000 });
     // The same turn counted again (or a run that was already won) is not recorded twice.
     expect(noteWin(profile, s, 'won')).toBe(false);
-    expect(profile.chapters[6].plays).toBeGreaterThanOrEqual(1);
+    expect(profile.chapters[92].plays).toBeGreaterThanOrEqual(1);
   });
 
   it('is the same function for a typed win: noteWin sees both', () => {
@@ -367,8 +367,8 @@ describe('a terminal quiz', () => {
 
   it('hands the game back to normal play itself when the last answer is accepted', () => {
     // `done` says nothing about the mode at all.
-    registerChapter(quizChapter(7, [{ say: 'Finished.' }]), { source: 'quiz7.json' });
-    const s = startChapter(7, 0);
+    registerChapter(quizChapter(97, [{ say: 'Finished.' }]), { source: 'quiz7.json' });
+    const s = startChapter(97, 0);
     step(s, 'look');
     expect(text(step(s, 'use terminal'))).toContain('HELLO');
     expect(s.mode).toBe('quiz');
@@ -383,8 +383,8 @@ describe('a terminal quiz', () => {
   });
 
   it('lets `done` still end the chapter', () => {
-    registerChapter(quizChapter(8, [{ mode: 'won' }]), { source: 'quiz8.json' });
-    const s = startChapter(8, 0);
+    registerChapter(quizChapter(98, [{ mode: 'won' }]), { source: 'quiz8.json' });
+    const s = startChapter(98, 0);
     step(s, 'use terminal');
     step(s, '1');
     const lines = text(step(s, '2', 7000));
@@ -394,7 +394,7 @@ describe('a terminal quiz', () => {
   });
 
   it('a run left with a quiz index past the end is put back in play, not stuck', () => {
-    const s = startChapter(7, 0);
+    const s = startChapter(97, 0);
     Object.assign(s, { mode: 'quiz', quizIndex: 5 });
     step(s, 'anything');
     expect(s.mode).toBe('play');
@@ -481,7 +481,7 @@ describe('rooms that send the player round in circles when entered', () => {
     d.snippets.back = [{ go: 'hall' }];
     d.rooms.cellar.onEnter = [{ run: 'back' }];
     const ch = prepareChapter(d);
-    const s: State = { ...newState(0), room: 'hall', chapter: 3, moves: 1 };
+    const s: State = { ...newState(0), room: 'hall', chapter: 93, moves: 1 };
     const out = new Out();
     s.room = 'hall';
     let handled = false;
@@ -520,21 +520,21 @@ describe('registering a chapter number that is already installed', () => {
 
   it('is allowed only when asked for on purpose', () => {
     const d = tiny();
-    d.chapter = 9;
+    d.chapter = 94;
     registerChapter(d, { source: 'first.json' });
-    expect(getChapter(9)?.title).toBe('TINY');
-    expect(() => registerChapter({ ...tiny(), chapter: 9, title: 'SECOND' }, { source: 'second.json' })).toThrow(/already installed/);
-    expect(getChapter(9)?.title).toBe('TINY');
-    registerChapter({ ...tiny(), chapter: 9, title: 'SECOND' }, { source: 'second.json', replace: true });
-    expect(getChapter(9)?.title).toBe('SECOND');
-    expect(CHAPTER_META.find((c) => c.n === 9)?.title).toBe('SECOND');
+    expect(getChapter(94)?.title).toBe('TINY');
+    expect(() => registerChapter({ ...tiny(), chapter: 94, title: 'SECOND' }, { source: 'second.json' })).toThrow(/already installed/);
+    expect(getChapter(94)?.title).toBe('TINY');
+    registerChapter({ ...tiny(), chapter: 94, title: 'SECOND' }, { source: 'second.json', replace: true });
+    expect(getChapter(94)?.title).toBe('SECOND');
+    expect(CHAPTER_META.find((c) => c.n === 94)?.title).toBe('SECOND');
   });
 
   it('still checks the data first when replacing', () => {
-    const bad: Data = { ...tiny(), chapter: 9 };
+    const bad: Data = { ...tiny(), chapter: 94 };
     bad.rooms.hall.exits.north = 'nowhere';
     expect(() => registerChapter(bad, { replace: true })).toThrow(/unknown room "nowhere"/);
-    expect(getChapter(9)?.title).toBe('SECOND');
+    expect(getChapter(94)?.title).toBe('SECOND');
   });
 });
 
@@ -568,11 +568,11 @@ describe('verbs in rules', () => {
 
   it('and a declared verb really fires when the player types it', () => {
     const d = tiny();
-    d.chapter = 10;
+    d.chapter = 96;
     d.extra_verbs = ['kick'];
     d.rooms.hall.rules.unshift({ verbs: ['kick'], nouns: ['door'], say: 'Ouch.' });
     registerChapter(d, { source: 'kick.json' });
-    const s = startChapter(10, 0);
+    const s = startChapter(96, 0);
     expect(text(step(s, 'kick the door'))).toBe('Ouch.');
   });
 });

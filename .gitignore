@@ -16,6 +16,9 @@ ios/App/Pods
 .claude/settings.local.json
 # Business figures stay off the public repo
 docs/*.xlsx
+dist-site/
+dist-ssr/
+dist-play/
 
 # Agent worktrees stay local
 .claude/worktrees/

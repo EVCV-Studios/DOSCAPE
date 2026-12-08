@@ -1,0 +1,630 @@
+# CHAPTER 18: THE OLD LINE
+#
+# The iron stair from the supervisor's office (chapter 17) ends on a disused Victorian goods platform.
+#   Platform (hub; the route board, in pieces: slide)
+#     -> signal box (lever frame, the rules, a locker)      -> porters' room (a tool rack)
+#     -> the platform's east end (a hand-pumped trolley with a padlocked brake)
+#     -> the line itself (maze: which way at each fork, by the names on the route board)
+#     -> the bricked arch, and a gap in it, and the sound of the tide: chapter 19.
+# The chain: put the route board together (the names of the road to take) -> read the lever numbers
+# of those names in the signal box -> fetch the pump handle -> fit it, and key the lever numbers into
+# the brake padlock -> ride the line and take each named road in turn.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 18
+title: THE OLD LINE
+blurb: Old rails, a trolley, and a road that someone planned.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: pump handle in the signal box locker;   road COAL YARD, SLUICE ROW, TANK ROAD, OUTFALL RD; brake 2547; line E N E S
+#   B: pump handle in the porters' tool rack;  road GAS WORKS, LIME SIDING, SALT STORE, OUTFALL RD; brake 6285; line N W S E
+#   C: pump handle under the platform bench;   road CATTLE DOCK, BRICK KILN, LAMP STORE, OUTFALL RD; brake 5372; line W S E N
+# Each layout also has its own lever frame, signposts and sliding picture. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      n1: "COAL YARD  "
+      n2: "SLUICE ROW "
+      n3: "TANK ROAD  "
+      n4: "OUTFALL RD "
+      r1: COAL YARD
+      r2: SLUICE ROW
+      r3: TANK ROAD
+      r4: OUTFALL RD
+      route_words: "COAL YARD, then SLUICE ROW, then TANK ROAD, then OUTFALL RD"
+      lever_rows:
+        - "1   ENGINE SHED"
+        - "2   COAL YARD"
+        - "3   GAS WORKS"
+        - "4   TANK ROAD"
+        - "5   SLUICE ROW"
+        - "6   LIME SIDING"
+        - "7   OUTFALL RD"
+        - "8   CATTLE DOCK"
+      brake_code: "2547"
+      brake_words: "COAL YARD is lever 2, SLUICE ROW is lever 5, TANK ROAD is lever 4, OUTFALL RD is lever 7"
+      route: [east, north, east, south]
+      route_key: "EAST, NORTH, EAST, SOUTH"
+      junctions:
+        - "The rails run on under a low arch, then divide three ways, and a cast signpost stands among the roads. Your torch finds the lettering: NORTH, ENGINE SHED. EAST, COAL YARD. SOUTH, BRICK KILN. Behind you the platform lamp is a spark."
+        - "The line slopes down, sweating, and forks again. The signpost here is half eaten by rust: SOUTH, GAS WORKS. NORTH, SLUICE ROW. EAST, SALT STORE. Water ticks from the roof."
+        - "A long cutting of black brick. The rails fork three ways round a pier of stone. The signpost reads: WEST, LIME SIDING. EAST, TANK ROAD. NORTH, TAR SIDING. The air is colder."
+        - "The roof lifts. The rails split three ways under a signpost with one arm bent: NORTH, CATTLE DOCK. SOUTH, OUTFALL RD. WEST, SCRAP BAY. From the south comes a faint, damp, salty draught."
+      handle_hint_a: "A pump handle would be in the signal box, up the steps from the platform. There is a locker."
+      handle_hint_b: "In the signal box, type: SEARCH LOCKER"
+      fetch_handle: [up, examine levers, examine rules, search locker, down]
+      ride_cmds: [e, n, e, s]
+  B:
+    flags: [handleInRack]
+    values:
+      n1: "GAS WORKS  "
+      n2: "LIME SIDING"
+      n3: "SALT STORE "
+      n4: "OUTFALL RD "
+      r1: GAS WORKS
+      r2: LIME SIDING
+      r3: SALT STORE
+      r4: OUTFALL RD
+      route_words: "GAS WORKS, then LIME SIDING, then SALT STORE, then OUTFALL RD"
+      lever_rows:
+        - "1   COAL YARD"
+        - "2   LIME SIDING"
+        - "3   BRICK KILN"
+        - "4   TAR SIDING"
+        - "5   OUTFALL RD"
+        - "6   GAS WORKS"
+        - "7   SCRAP BAY"
+        - "8   SALT STORE"
+      brake_code: "6285"
+      brake_words: "GAS WORKS is lever 6, LIME SIDING is lever 2, SALT STORE is lever 8, OUTFALL RD is lever 5"
+      route: [north, west, south, east]
+      route_key: "NORTH, WEST, SOUTH, EAST"
+      junctions:
+        - "The rails run on under a low arch, then divide three ways, and a cast signpost stands among the roads. Your torch finds the lettering: NORTH, GAS WORKS. EAST, COAL YARD. SOUTH, ENGINE SHED. Behind you the platform lamp is a spark."
+        - "The line bends and slopes down, sweating. The rails fork three ways round a pier of stone: WEST, LIME SIDING. NORTH, BRICK KILN. EAST, SLUICE ROW. Water ticks from the roof."
+        - "A long cutting of black brick. The signpost, half eaten by rust, reads: SOUTH, SALT STORE. EAST, TAR SIDING. WEST, TANK ROAD. The air is colder."
+        - "The roof lifts. The rails split three ways under a signpost with one arm bent: WEST, SCRAP BAY. EAST, OUTFALL RD. NORTH, CATTLE DOCK. From the east comes a faint, damp, salty draught."
+      handle_hint_a: "A pump handle is the sort of thing a porter would keep with his tools. The porters' room is west of the platform. There is a rack."
+      handle_hint_b: "In the porters' room, type: SEARCH RACK"
+      fetch_handle: [up, examine levers, examine rules, down, w, search rack, e]
+      ride_cmds: [n, w, s, e]
+  C:
+    flags: [handleUnderBench]
+    values:
+      n1: "CATTLE DOCK"
+      n2: "BRICK KILN "
+      n3: "LAMP STORE "
+      n4: "OUTFALL RD "
+      r1: CATTLE DOCK
+      r2: BRICK KILN
+      r3: LAMP STORE
+      r4: OUTFALL RD
+      route_words: "CATTLE DOCK, then BRICK KILN, then LAMP STORE, then OUTFALL RD"
+      lever_rows:
+        - "1   GAS WORKS"
+        - "2   OUTFALL RD"
+        - "3   BRICK KILN"
+        - "4   SLUICE ROW"
+        - "5   CATTLE DOCK"
+        - "6   ENGINE SHED"
+        - "7   LAMP STORE"
+        - "8   TANK ROAD"
+      brake_code: "5372"
+      brake_words: "CATTLE DOCK is lever 5, BRICK KILN is lever 3, LAMP STORE is lever 7, OUTFALL RD is lever 2"
+      route: [west, south, east, north]
+      route_key: "WEST, SOUTH, EAST, NORTH"
+      junctions:
+        - "The rails run on under a low arch, then divide three ways, and a cast signpost stands among the roads. Your torch finds the lettering: WEST, CATTLE DOCK. SOUTH, SLUICE ROW. EAST, COAL YARD. Behind you the platform lamp is a spark."
+        - "The line slopes down, sweating, and forks again round a pier of stone: NORTH, TANK ROAD. SOUTH, BRICK KILN. WEST, SALT STORE. Water ticks from the roof."
+        - "A long cutting of black brick. The signpost, half eaten by rust, reads: EAST, LAMP STORE. WEST, ENGINE SHED. NORTH, LIME SIDING. The air is colder."
+        - "The roof lifts. The rails split three ways under a signpost with one arm bent: SOUTH, GAS WORKS. NORTH, OUTFALL RD. EAST, TAR SIDING. From the north comes a faint, damp, salty draught."
+      handle_hint_a: "Something heavy has been shoved out of sight on the platform itself. Look at the places a porter would sit, or kneel."
+      handle_hint_b: "On the platform, type: SEARCH BENCH"
+      fetch_handle: [search bench, up, examine levers, examine rules, down]
+      ride_cmds: [w, s, e, n]
+
+# Chapter 18 begins at the foot of the iron stair, on the platform.
+start:
+  room: old_plat
+  inv: [torch]
+
+intro:
+  - The iron stair ends in a brick archway, and the archway opens on a platform. Far above, the gate you left open swings in its own draught, and clangs, and is still.
+  - Nobody has used this place for a hundred years, and somebody has been looking after it. The glazed brick is clean. The rails are bright.
+  - Somewhere a long way off, east along the line, water is moving.
+
+extra_verbs: [fit, pump, ride, board, put, place, insert]
+
+items:
+  torch:
+    name: a torch
+    aliases: [torch, flashlight]
+    desc: A heavy rubber torch from the stores, its beam a little yellow. It has seen you this far.
+  handle:
+    name: a pump handle
+    aliases: [handle, pump handle, bar, iron bar]
+    desc: A long iron bar with a wooden grip worn smooth by hands. A scrap of paper is wired to it. It says, in pencil, No. 3.
+
+words:
+  board: [board, route, route board, panels, panel, tiles, tile, enamel, frame, pieces, painted, picture, sign]
+  bench: [bench, benches, seat, seats]
+  lamps: [lamps, lamp, gas, canopy, brackets, glass]
+  rails: [rails, rail, line, track, sleepers, tunnel, edge]
+  stair: [stair, stairs, gate, archway, arch]
+  box: [box, signal box, steps, stilts, cabin]
+  porters: [porters, door, room, porters room]
+  levers: [levers, lever, frame, plates, plate, rods, wires]
+  rules: [rules, rule, notice, notices, instructions, regulations, wall, card, board]
+  locker: [locker, lockers, cupboard]
+  logbook: [log, logbook, book, ledger, register]
+  bell: [bell, block bell, instrument, telegraph]
+  stove: [stove, kettle, grate, fire]
+  trolley: [trolley, trolleys, platelayers, wheels, bed, cart, flatcar, car]
+  socket: [socket, slot, mount, hole]
+  padlock: [padlock, lock, brake, brake wheel, chain, combination, dials, dial, digits, wheel]
+  rack: [rack, tools, tool, hooks, rakes, shovels, bars]
+  barrel: [barrel, rags, sacks, sack]
+  gap: [gap, hole, arch, bricks, crawl, wall, breach]
+  buffers: [buffers, buffer, stop, stops, rails]
+
+snippets:
+  # ── The route board (see the slide puzzle below) ──
+  read_board:
+    - say: The route board is whole again. A black painted frame round enamel, and in it, white on dark blue, a heading and four names one under another.
+    - gap: true
+    - title:
+        - "   BLACKMOOR GOODS"
+        - "   ROAD TO OUTFALL"
+        - "   1  {r1}"
+        - "   2  {r2}"
+        - "   3  {r3}"
+        - "   4  {r4}"
+        - "   TAKE EACH IN TURN"
+    - gap: true
+    - dim: At each fork, you are to take the road with the name on the board. The names run in order from the platform.
+
+  # ── The signal box ──
+  read_levers:
+    - set: seenLevers
+    - say: "The lever frame is eight long iron levers in a row, black with age, each with an enamel plate screwed above it. Someone has oiled them. The plates read:"
+    - gap: true
+    - title: "{lever_rows}"
+    - gap: true
+    - dim: The levers are set to the road already. They will not move for you, or for anyone.
+  read_rules:
+    - set: seenRules
+    - say: "A card in a cracked frame, brown at the edges, printed in a bold typeface and then corrected by hand:"
+    - gap: true
+    - title:
+        - "   SIGNALMEN'S RULES"
+        - "   RULE 7. THE PLATELAYERS' TROLLEY BRAKE IS PADLOCKED."
+        - "   THE COMBINATION IS THE LEVER NUMBERS OF THE ROAD,"
+        - "   IN THE ORDER THE ROAD IS TAKEN."
+        - "   THE ROAD IS ON THE ROUTE BOARD ON THE PLATFORM."
+    - gap: true
+    - dim: Someone has written the word NIGHT in pencil above the word PLATELAYERS'.
+  read_log:
+    - say: "The register lies open on the sill. The columns are headed TIME, TRAIN, CARRIED, RETURNED. Only the last entries are in a hand that is not a hundred years old:"
+    - gap: true
+    - title:
+        - "   The trolley goes down on the night road at two."
+        - "   It comes back at four, empty, wet to the axles."
+        - "   I ring the bell. I do not ask."
+    - gap: true
+    - dim: The ink is dry. The page is not full.
+  take_handle_locker:
+    - set: handleTaken
+    - give: handle
+    - say: The locker door is not locked. Behind a signal lamp and a tin of grease lies a long iron bar with a wooden grip, a scrap of paper wired to it. It says No. 3. (Taken.)
+  take_handle_rack:
+    - set: handleTaken
+    - give: handle
+    - say: Shovels, a rake, a crowbar, and at the back, hooked on a nail, a long iron bar with a wooden grip and a scrap of paper wired to it. No. 3. (Taken.)
+  take_handle_bench:
+    - set: handleTaken
+    - give: handle
+    - say: You kneel and shine the torch underneath the bench. Pushed back against the wall lies a long iron bar with a wooden grip and a scrap of paper wired to it. No. 3. (Taken.)
+
+  # ── The trolley ──
+  fit_handle:
+    - set: handleFitted
+    - drop: handle
+    - say: The bar slides into the socket in the middle of the trolley as though it had been made for it, and settles with a clunk. The grip stands up at the height of your chest.
+  brake_off:
+    - set: brakeOff
+    - say: You turn the four brass dials to {digits|1}. The padlock falls open in your hand, and the chain slithers off the brake wheel.
+    - say: With a quiet iron groan the brake wheel turns free.
+  bad_brake:
+    - say: You turn the dials to {digits|1}. The padlock does not budge. The chain sits as tight as a fist.
+  mount_trolley:
+    - say: You climb onto the trolley's wooden bed, brace your feet, and lean on the pump handle. It creaks, and then, on the fourth stroke, the trolley rolls.
+    - say: The platform slides away behind you. The tunnel mouth swallows the light.
+    - go: old_ride
+
+  # ── The arch ──
+  through_gap:
+    - say: You lie down on the cold brick and put your head through the gap, and the torch after it.
+    - say: The smell hits you first, mud and salt and old weed. Then the sound. Not water dripping, but water moving, a great slow weight of it, drawing in and letting go.
+    - say: The tide.
+    - say: You squeeze through into the dark on the other side.
+    - mode: won
+
+rulesets:
+  torch:
+    rules:
+      - verbs: [light, use]
+        nouns: [torch, flashlight]
+        say: The torch is already on. The beam shakes slightly in your hand.
+
+puzzles:
+  # The route board: a clean picture of it, broken into nine tiles. The picture holds the four names of the road.
+  slide:
+    type: slide
+    title: " ROUTE BOARD - BLACKMOOR GOODS "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - "╔═══════════════════╗"
+      - "║  BLACKMOOR  GOODS ║"
+      - "║  ROAD TO OUTFALL  ║"
+      - "╟───────────────────╢"
+      - "║ 1 {n1}     ║"
+      - "║ 2 {n2}     ║"
+      - "║ 3 {n3}     ║"
+      - "║ 4 {n4}     ║"
+      - "╟───────────────────╢"
+      - "║ TAKE EACH IN TURN ║"
+      - "║═╪═══╪═══╪═══╪═══╪═║"
+      - "╚═══════════════════╝"
+    done_text: BOARD COMPLETE.
+    step_back: route board
+    if: "room:old_plat & !boardDone"
+    onSolved:
+      - set: boardDone
+      - gap: true
+      - say: The last panel slides home with a small enamel click.
+      - run: read_board
+
+  # The line itself: at every fork, the road with the name from the board.
+  ride:
+    type: maze
+    route: "{route}"
+    junctions: "{junctions}"
+    step: You pump {dir}. The points lever slaps over under the front wheel, and the trolley swings onto the new road. The torch beam slides ahead along the rails.
+    lost:
+      - You pump {dir}, and the rails run on, and on, and end at a pair of rusted buffers against blank brick. This is not the road.
+      - You haul the trolley back the long way by hand, hand over hand, until the first fork comes up out of the dark again.
+    done:
+      - say: The last points bang over, and the trolley runs on and on, the rails singing, down a long slope. The air turns cold and wet and tastes of salt.
+      - say: Then the rails end. The trolley rolls into rusted buffers, and stops with a lurch that nearly throws you off.
+      - go: old_arch
+
+rooms:
+  # ── The platform (hub) ──
+  old_plat:
+    area: THE PLATFORM
+    include: [torch]
+    look:
+      - title: The goods platform
+      - say: A long platform of cream and brown glazed brick under an iron canopy hung with dead gas lamps. Black rails run east from the platform edge into a tunnel mouth. A signal box stands on brick stilts at the west end, reached by wooden steps, and a door in the back wall is marked PORTERS.
+      - if: "!boardDone"
+        say: A painted board hangs on the wall by the steps, its panels slid out of place and jumbled in the frame.
+      - if: boardDone
+        say: A painted board hangs on the wall by the steps, whole again.
+      - say: A wooden bench stands against the wall.
+    rules:
+      - nouns: [$board]
+        verbs: [examine, search, use, open, take]
+        if: boardDone
+        run: read_board
+      - nouns: [$board]
+        verbs: [examine, search, use, open, take]
+        do:
+          - say: The route board is nine enamel panels in a black frame, knocked loose and jumbled, with a hole where one is gone. Perhaps they slide.
+          - puzzle: slide
+      - nouns: [$board]
+        say: A painted route board, hung on the platform wall.
+      - nouns: [$bench]
+        verbs: [search, take, open, examine, use]
+        if: "handleUnderBench & !handleTaken"
+        run: take_handle_bench
+      - nouns: [$bench]
+        say: A long wooden bench, dusty, with a worn place at each end where porters sat.
+      - nouns: [$lamps]
+        say: Gas lamps on iron brackets. The glass is whole and the mantles are broken. None of them has burned in a hundred years.
+      - nouns: [$rails]
+        say: Two bright steel rails, and between them the sleepers, swept clean. Someone has been oiling them.
+      - nouns: [$stair]
+        say: The iron stair behind you climbs into the dark. You did not come down here to go back up it.
+      - nouns: [$box]
+        verbs: [examine, search]
+        say: A signal box of timber and glass on brick stilts, at the west end of the platform. Wooden steps lead up to it.
+      - nouns: [$box]
+        verbs: [open, use, take]
+        go: old_box
+      - nouns: [$porters]
+        verbs: [examine, search]
+        say: A plain wooden door in the back wall, lettered PORTERS. It is a little way along the platform, to the west.
+      - nouns: [$porters]
+        verbs: [open, use, enter, take]
+        go: old_porters
+      - verbs: [search]
+        if: "handleUnderBench & !handleTaken"
+        run: take_handle_bench
+      - verbs: [search]
+        say: Dust, rail oil, and a worn wooden bench. Nothing that you can use here.
+      - verbs: [go]
+        nouns: [box, steps, signal box]
+        go: old_box
+      - verbs: [go]
+        nouns: [porters]
+        go: old_porters
+      - verbs: [go]
+        dir: [south]
+        say: The iron stair is a long way up. You are going the other way.
+    exits:
+      up: old_box
+      north: old_box
+      west: old_porters
+      east: old_end
+    blocked: Glazed brick, and the dark.
+
+  # ── The signal box ──
+  old_box:
+    area: SIGNAL BOX
+    include: [torch]
+    look:
+      - title: Signal box
+      - say: A cabin of timber and dirty glass up on the brick stilts, looking along the line. A row of long iron levers stands in a frame across the front, and a cold stove squats in the corner. There is a locker, a framed card on the wall, a brass bell on a shelf, and a register on the sill.
+    rules:
+      - nouns: [$levers]
+        run: read_levers
+      - nouns: [$rules]
+        run: read_rules
+      - nouns: [$logbook]
+        run: read_log
+      - nouns: [$locker]
+        verbs: [search, open, take, examine]
+        if: "!handleInRack & !handleUnderBench & !handleTaken"
+        run: take_handle_locker
+      - nouns: [$locker]
+        verbs: [search, open, take, examine]
+        say: A signal lamp, a tin of grease, a rag. Nothing you need.
+      - nouns: [$bell]
+        say: A brass block bell on a shelf. It is bright. The clapper has been wrapped in cloth, so that it rings softly.
+      - nouns: [$stove]
+        say: Cold. The grate is clean.
+      - verbs: [search]
+        if: "!handleInRack & !handleUnderBench & !handleTaken"
+        run: take_handle_locker
+      - verbs: [search]
+        say: The levers, the card, the register, the bell, and a locker. Nothing hidden that you have not already seen.
+    exits:
+      down: old_plat
+      south: old_plat
+    blocked: Timber and glass.
+
+  # ── The porters' room ──
+  old_porters:
+    area: PORTERS' ROOM
+    include: [torch]
+    look:
+      - title: Porters' room
+      - say: A low room with a bare floor, benches along two walls, a row of numbered pegs, and a rack of tools by the door. A barrel stands in the corner. Everything is clean, and it all smells of old oil.
+    rules:
+      - nouns: [$rack]
+        verbs: [search, take, open, examine, use]
+        if: "handleInRack & !handleTaken"
+        run: take_handle_rack
+      - nouns: [$rack]
+        say: Shovels, a rake, a crowbar on a hook. They are oiled, every one.
+      - nouns: [$barrel]
+        say: A barrel of clean rags. The porter who kept this place was tidy.
+      - nouns: [pegs, peg, coats]
+        say: Numbered pegs, all empty but one, which holds a peaked cap, grey with dust.
+      - verbs: [search]
+        if: "handleInRack & !handleTaken"
+        run: take_handle_rack
+      - verbs: [search]
+        say: Benches, pegs, a barrel of rags, a rack of tools. Nothing that you can use.
+    exits:
+      east: old_plat
+    blocked: Brick.
+
+  # ── The east end of the platform: the trolley ──
+  old_end:
+    area: THE PLATFORM
+    include: [torch]
+    look:
+      - title: The east end of the platform
+      - say: The platform ends in a short ramp, and the rails run on from it into a tunnel mouth. A flat wooden trolley stands on the rails.
+      - if: "!handleFitted"
+        say: In the middle of its bed is an empty iron socket, where a pump handle should go.
+      - if: handleFitted
+        say: A pump handle stands up from the socket in the middle of its bed.
+      - if: "!brakeOff"
+        say: The brake wheel at the front is chained, with a padlock of four brass dials.
+      - if: brakeOff
+        say: The brake wheel at the front is free, its chain hanging.
+    rules:
+      - verbs: [fit, use, put, place, insert]
+        either: [[$trolley, $socket], [handle, pump handle, bar]]
+        if: "has:handle & !handleFitted"
+        run: fit_handle
+      - verbs: [fit, use, put, place, insert]
+        nouns: [handle, pump handle, bar]
+        if: "has:handle & !handleFitted"
+        run: fit_handle
+      - verbs: [pump, ride, board]
+        noObj: true
+        if: "!handleFitted"
+        say: There is nothing to pump. The socket in the middle of the trolley is empty.
+      - verbs: [pump, ride, board]
+        noObj: true
+        if: "handleFitted & brakeOff"
+        run: mount_trolley
+      - verbs: [pump, ride, board]
+        noObj: true
+        say: The brake is chained on. The wheels will not turn.
+      - verbs: [ride, board, pump, use, go, take]
+        nouns: [$trolley, $socket, handle]
+        if: "handleFitted & brakeOff"
+        run: mount_trolley
+      - verbs: [ride, board, pump, use, go]
+        nouns: [$trolley]
+        if: "!handleFitted"
+        say: There is nothing to pump. The socket in the middle is empty.
+      - verbs: [ride, board, pump, use, go]
+        nouns: [$trolley]
+        if: "!brakeOff"
+        say: The brake is chained on. The wheels will not turn.
+      - nouns: [$socket]
+        if: "!handleFitted"
+        say: An iron socket, as wide as your wrist, in the middle of the trolley. A lever for pumping would fit it, if you had one.
+      - nouns: [$padlock]
+        if: brakeOff
+        say: The padlock hangs open on its chain. The brake is free.
+      - nouns: [$padlock]
+        say: A brass padlock with four little dials, each numbered 0 to 9, holding the brake chain. The digits are free to turn. It wants four digits.
+      - nouns: [$trolley]
+        say: A flat wooden trolley on four small iron wheels, built for a gang of platelayers or a load of sacks. A stencil on the bed says No. 3, NIGHT USE ONLY.
+      - verbs: [enter]
+        if: brakeOff
+        say: The padlock is already open.
+      - verbs: [enter]
+        code: "{brake_code}"
+        run: brake_off
+      - verbs: [enter]
+        digits: 4
+        run: bad_brake
+      - verbs: [enter]
+        say: The padlock has four dials. It wants four digits.
+      - verbs: [go]
+        dir: [east]
+        if: "handleFitted & brakeOff"
+        run: mount_trolley
+      - verbs: [go]
+        dir: [east]
+        if: "!handleFitted"
+        say: You would not get a hundred metres on foot. The trolley is the way, and it has no pump handle.
+      - verbs: [go]
+        dir: [east]
+        say: The brake is chained on. The trolley is not going anywhere.
+    exits:
+      west: old_plat
+    blocked: Rails, brick, and the dark.
+
+  # ── On the line (the maze) ──
+  old_ride:
+    area: THE LINE
+    include: [torch]
+    onEnter:
+      - reset: ride
+    look:
+      - title: On the old line
+      - show: ride
+      - if: "maze:0"
+        say: The platform is only a faint glow, behind you.
+    rules:
+      - verbs: [go]
+        dir: [north, south, east, west]
+        puzzle: ride
+      - verbs: [go]
+        dir: [up, down, back]
+        say: There is only the line. Which way, north, south, east or west?
+      - nouns: [$rails]
+        say: Two bright rails, going on into the dark. Somebody has been oiling them for a long time.
+      - verbs: [go]
+        say: Which way? North, south, east or west.
+    blocked: Brick.
+
+  # ── The arch ──
+  old_arch:
+    area: THE ARCH
+    include: [torch]
+    look:
+      - title: The end of the line
+      - say: The rails end at a pair of rusted buffers, and behind the buffers is a wall of brick. It is an arch, bricked up long ago, wet to the roof.
+      - say: Low down on the left, a few courses of brick have fallen in. There is a gap, just wide enough to crawl through. Cold air blows from it, and with the air a smell of mud, and salt, and weed, and a sound like breathing.
+    rules:
+      - nouns: [$gap]
+        verbs: [go, open, use, take, search, enter]
+        run: through_gap
+      - nouns: [$gap]
+        say: A gap at the foot of a bricked-up arch, big enough for a person, and the dark beyond. The cold air that comes out of it tastes of the sea.
+      - nouns: [$buffers]
+        say: Two iron buffers, rusted to the colour of old blood, and nothing behind them but brick.
+      - verbs: [go]
+        dir: [east, north]
+        run: through_gap
+      - verbs: [go]
+        dir: [west, south]
+        say: The trolley is behind you, and the line, and the platform, and all the rest. You are not going back.
+    blocked: Brick.
+
+hints:
+  # ── Finished the line ──
+  - id: arch
+    if: "room:old_arch"
+    lines:
+      - The rails end at a bricked-up arch. There is a way through, and it is not the arch.
+      - Look at the foot of the wall. There is a gap, just wide enough to crawl through.
+      - "Type: GO GAP"
+  # ── On the trolley ──
+  - id: ride
+    if: "room:old_ride"
+    lines:
+      - Every fork has a signpost with a few names. The route board on the platform gave the names of the road, in order.
+      - "The road was: {route_words}. Take the arm that carries each name, one fork at a time."
+      - "From the start, pump in this order: {route_key}. Type, one at a time: {route_key}"
+  # ── The trolley is ready ──
+  - id: go-ride
+    if: "brakeOff & handleFitted"
+    lines:
+      - The pump handle is in, and the brake is free. The trolley is ready to run.
+      - "Type: E"
+  # ── The brake ──
+  - id: brake-code
+    if: "handleFitted & !brakeOff"
+    lines:
+      - The padlock on the brake wants four digits. The signalmen's rules in the signal box say what they are.
+      - "Rule 7: the lever numbers of the road, in the order the road is taken. The road is on the route board, and the numbers are on the plates over the levers in the signal box."
+      - "{brake_words}. At the east end of the platform, type: ENTER {brake_code}"
+  # ── Have the handle ──
+  - id: fit
+    if: "has:handle"
+    lines:
+      - The trolley has an empty socket in the middle of its bed. You are carrying something that fits it.
+      - "At the east end of the platform, type: USE HANDLE ON TROLLEY"
+  # ── The route board ──
+  - id: board
+    if: "room:old_plat & !boardDone"
+    lines:
+      - The board on the platform wall is in pieces. Look at it. The tiles slide, and the picture must be put together.
+      - Slide the tiles next to the gap, one at a time, until the lines of writing run straight.
+      - "Type: EXAMINE BOARD. The names on it, when whole, are: {route_words}."
+  # ── Nothing yet ──
+  - id: handle
+    if: "!has:handle"
+    lines:
+      - The trolley at the east end of the platform has no pump handle. You will have to find one. In the signal box, up the steps, read the levers and the card on the wall too, you will need them.
+      - "{handle_hint_a}"
+      - "{handle_hint_b}"
+
+win:
+  area: THE OUTFALL
+
+solution:
+  - examine board
+  - solve: slide
+  - "{fetch_handle}"
+  - e
+  - use handle on trolley
+  - enter {brake_code}
+  - e
+  - "{ride_cmds}"
+  - go gap

@@ -44,6 +44,12 @@ interface Opts {
   onSolved(): void;
   onClose(): void;
   sound(kind: 'key' | 'enter' | 'title'): void;
+  /** A seeded random source, so a run with a seed always scrambles the same way. Default: Math.random. */
+  rnd?: () => number;
+  /** The board as saved in the run, if the puzzle was left part-done (used when it looks valid). */
+  start?: number[];
+  /** Called after every move with the board, so the run can save it. */
+  onChange?(board: number[]): void;
 }
 
 let saved: number[] | null = null; // keep progress if they step away
@@ -52,7 +58,9 @@ let savedFor: SlideCfg | null = null;
 export function openSlide(root: HTMLElement, cfg: SlideCfg, opts: Opts) {
   if (savedFor !== cfg) saved = null;
   savedFor = cfg;
-  const board = saved ?? shuffled();
+  const ok = (b?: number[]): b is number[] =>
+    Array.isArray(b) && b.length === N * N && [...b].sort((x, y) => x - y).every((v, i) => v === i) && !isSolved(b);
+  const board = ok(opts.start) ? [...opts.start] : saved ?? shuffled(80, opts.rnd);
   let moves = 0;
   root.replaceChildren();
   root.hidden = false;
@@ -110,6 +118,7 @@ export function openSlide(root: HTMLElement, cfg: SlideCfg, opts: Opts) {
     if (!neighbours(gap).includes(pos)) return;
     [board[gap], board[pos]] = [board[pos], board[gap]];
     moves++;
+    opts.onChange?.([...board]);
     opts.sound('key');
     render();
     if (isSolved(board)) finish();

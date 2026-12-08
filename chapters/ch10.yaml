@@ -1,0 +1,619 @@
+# CHAPTER 10: THE PUMP HOUSE (the finale of Disk 1)
+#
+# The service stairs from the control room (chapter 9) end at a steel door: LEVEL -2.
+#   Pump hall (hub) -> engineer's cabin (standing order: open the valves highest pressure first;
+#                      the plan: follow the black pipe; a lantern, hidden differently in each layout)
+#                   -> valve gallery west + east (the four gauges) and the interlock board (lamps puzzle)
+#                   -> the shaft: drain it, climb down the ladder
+#                   -> the brick tunnels (a maze: follow the black pipe, by lantern light).
+# At the end of the maze a light that should not be there flickers on: END OF DISK 1.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 10
+title: THE PUMP HOUSE
+blurb: Drain the shaft. Go down.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+# The valves are opened highest gauge reading first.
+#   A: gauges 35 80 10 55 -> valves 2, 4, 1, 3; lantern on the hook in the cabin;      tunnels W N N E S
+#   B: gauges 60 20 90 45 -> valves 3, 1, 4, 2; lantern in the cabin cupboard;         tunnels E E S W N
+#   C: gauges 15 50 30 95 -> valves 4, 2, 3, 1; lantern in the sacking by the east pipes; tunnels N W S S E
+variants:
+  A:
+    values:
+      valve_code: "2413"
+      valve_order_words: "valve 2, then 4, then 1, then 3"
+      g1: "35"
+      g2: "80"
+      g3: "10"
+      g4: "55"
+      route: [west, north, north, east, south]
+      route_key: "WEST, NORTH, NORTH, EAST, SOUTH"
+      junctions:
+        - "The shaft foot: a round chamber of wet brick with four low arches. A thick black pipe, an arrow cast into it, leaves by the west arch. A thin copper pipe goes north. The east arch only drips."
+        - "A brick tunnel, then a fork. The black pipe bends north. A copper pipe runs on west beside it, as if to mislead. Something drips to the south."
+        - "The roof drops. The black pipe, its arrow still pointing the way, climbs north through a collar of brick. The copper pipe wanders east, and the floor slopes away south."
+        - "A wider vault. Ahead, the black pipe turns east. A little copper pipe dives into the north wall. A smell of old water comes from the west."
+        - "The air is colder. The black pipe curves south, the arrow on it pointing along it. Copper pipe and drips lead east and west both."
+      lamp_hint_a: "A lantern would do. Search the engineer's cabin, east of the pump hall. Something hangs on the hooks."
+      lamp_hint_b: "In the cabin, type: SEARCH HOOKS, then TAKE LANTERN."
+      fetch_lantern: [w, s, e, search hooks, w, n]
+      route_cmds: [w, n, n, e, s]
+  B:
+    flags: [lanternInCupboard]
+    values:
+      valve_code: "3142"
+      valve_order_words: "valve 3, then 1, then 4, then 2"
+      g1: "60"
+      g2: "20"
+      g3: "90"
+      g4: "45"
+      route: [east, east, south, west, north]
+      route_key: "EAST, EAST, SOUTH, WEST, NORTH"
+      junctions:
+        - "The shaft foot: wet brick, four low arches. The black pipe, with its cast arrow, leaves by the east arch. A copper pipe follows the north wall and stops at a blank brick. The west arch only drips."
+        - "A long brick tunnel ends in a junction. The black pipe goes on east. A copper pipe peels off south and a draught comes from the north."
+        - "The tunnel dips. The black pipe turns south, down a slope slick with green slime. Copper pipe and a rusted ladder stub lead east."
+        - "A low arched passage. The black pipe turns west, its arrow glinting wet. The copper pipe heads north."
+        - "The roof is higher here. The black pipe climbs north. Copper pipe and drips lead away east and south."
+      lamp_hint_a: "A lantern would do. Search the engineer's cabin, east of the pump hall. There is a tall cupboard."
+      lamp_hint_b: "In the cabin, type: SEARCH CUPBOARD."
+      fetch_lantern: [w, s, e, search cupboard, w, n]
+      route_cmds: [e, e, s, w, n]
+  C:
+    flags: [lanternByPipes]
+    values:
+      valve_code: "4231"
+      valve_order_words: "valve 4, then 2, then 3, then 1"
+      g1: "15"
+      g2: "50"
+      g3: "30"
+      g4: "95"
+      route: [north, west, south, south, east]
+      route_key: "NORTH, WEST, SOUTH, SOUTH, EAST"
+      junctions:
+        - "The shaft foot: wet brick, four low arches. The black pipe, arrow cast into it, leaves by the north arch. A copper pipe goes east. The west arch only drips."
+        - "Brick, then a fork. The black pipe turns west. A copper pipe goes north and ends in rubble."
+        - "The tunnel narrows. The black pipe turns south. A copper pipe runs east beside a patch of damp."
+        - "A vault with a puddle in the middle. The black pipe goes on south, its arrow pointing the way. Copper pipe and drips lead west and east."
+        - "The air stirs. The black pipe turns east. The copper pipe is gone, and only the black pipe remains. A draught comes from the north and south."
+      lamp_hint_a: "A lantern would do. Search the east end of the valve gallery: there is a heap of old sacking against the pipes."
+      lamp_hint_b: "In the east gallery, type: SEARCH SACKING."
+      fetch_lantern: [search sacking, w]
+      route_cmds: [n, w, s, s, e]
+
+start:
+  room: stair_foot
+  inv: [master_key]
+
+intro:
+  - The door closes behind you. The iron stairs wind down, and down, past a landing marked LEVEL -1, and on to where nothing is marked at all.
+  - The air turns damp and cold. It smells of old iron and standing water.
+  - At the bottom, a door.
+
+items:
+  master_key:
+    name: a brass master key
+    aliases: [key, master key, brass key, master, brass]
+    desc: A heavy brass key. One letter is stamped into the bow, M, and a cardboard tag says ALL LEVELS.
+  lantern:
+    name: a hurricane lantern
+    aliases: [lantern, lamp, hurricane lantern, hurricane lamp]
+    desc: A battered hurricane lantern, oil in the well and a small flint wheel under the glass. It is not lit.
+
+words:
+  door: [door, lock, keyhole, plate, steel]
+  lamps: [lamps, lamp, bulbs, lights, light, line]
+  flywheel: [flywheel, flywheels, wheel, wheels, engine, iron, rust]
+  pipes: [pipes, pipe, ceiling, brackets]
+  board: [board, interlock, studs, stud, glass, brass, plate, panel, lamps, lights, buttons]
+  wheels: [wheel, wheels, valve, valves, rim]
+  gauges: [gauge, gauges, dial, dials, needle, needles, pressure, "1", "2", "3", "4", one, two, three, four]
+  order: [order, orders, card, standing, notice, paper, papers]
+  log: [log, logbook, book, ledger, entries]
+  plan: [plan, drawing, diagram, frame, framed, map]
+  hooks: [hook, hooks, coat, coats, oilskin, oilskins]
+  cupboard: [cupboard, cabinet, shelves, shelf, doors]
+  sacking: [sacking, sack, sacks, heap, pile, hessian, floor]
+  water: [water, shaft, hole, rail, black]
+  ladder: [ladder, rungs, rung, ladders]
+  tunnelpipes: [pipe, pipes, black, copper, arrow, iron]
+
+snippets:
+  # The stair door
+  open_stair_door:
+    - set: doorOpen
+    - say: The master key turns with a deep, oiled clunk. The steel door swings inward.
+    - say: Beyond it, the dark hums.
+    - go: pump_floor
+
+  # The lantern
+  light_lamp:
+    - set: lampLit
+    - say: You spin the little flint wheel. A spark, a hiss, then a small yellow flame that steadies behind the glass.
+    - say: The lantern is lit. It is not much. It is more than the dark has been giving you.
+    - if: room:tunnel
+      gap: true
+    - if: room:tunnel
+      look: true
+  take_lantern:
+    - set: lanternTaken
+    - give: lantern
+    - say: Behind the clutter you find a battered hurricane lantern, heavy with oil. (Taken.)
+
+  # The cabin's papers
+  read_order:
+    - set: seenOrder
+    - say: "A printed card, nailed to the wall, brown with age:"
+    - gap: true
+    - title:
+        - "   STANDING ORDER No. 4"
+        - "   TO DRAIN THE SHAFT:"
+        - "   OPEN THE FOUR VALVES ONE AFTER ANOTHER,"
+        - "   HIGHEST PRESSURE FIRST, LOWEST LAST."
+        - "   NEVER THE LOWEST FIRST."
+        - "   THE PIPES WILL NOT FORGIVE IT."
+        - "   SET THE ORDER ON THE INTERLOCK BOARD."
+    - gap: true
+  read_log:
+    - say: "The logbook lies open at the last page. The handwriting gets worse down it."
+    - gap: true
+    - title:
+        - "   The pumps run themselves now. I only keep the book."
+        - "   Lights came on again at four. Nobody touched a switch."
+        - "   Told the Governor. He said leave them be."
+        - "   Sent below tonight: 3. Returned: 3."
+        - "   They ask me where they have been. I say, nowhere."
+    - gap: true
+    - dim: The ink stops there. The page is not full.
+  read_plan:
+    - say: "A framed plan under cracked glass: THE LOWER WORKS. A round shaft, and from its foot a thick black line that runs off the edge of the paper."
+    - say: "In pencil beside the line: OUTFLOW MAIN. FOLLOW THE BLACK PIPE. COPPER IS THE OLD GAS SERVICE AND GOES NOWHERE."
+    - say: "Under that, in the same pencil, underlined twice: TAKE A LIGHT."
+
+  # The shaft
+  descend:
+    - say: You swing a leg over the rail and find the first rung with your boot.
+    - say: Down you go, rung after wet rung, with the cold deepening round you and the lamplight shrinking overhead until it is a coin, then nothing.
+    - say: Your boots touch brick.
+    - go: tunnel
+
+rulesets:
+  # The lantern works anywhere, once you have it.
+  lantern:
+    rules:
+      - verbs: [light, use]
+        nouns: [lantern, lamp]
+        if: "has:lantern & lampLit"
+        say: The lantern is already burning.
+      - verbs: [light, use]
+        nouns: [lantern, lamp]
+        if: "has:lantern & !lampLit"
+        run: light_lamp
+      - verbs: [light]
+        noObj: true
+        if: "has:lantern & !lampLit"
+        run: light_lamp
+
+puzzles:
+  # The interlock board: the order to open the valves in, as four digits.
+  interlock:
+    type: lamps
+    code: "{valve_code}"
+    bad_length: The board has four studs, so it takes four digits.
+    right:
+      - set: drained
+      - say: All four lamps burn steady. Something in the wall clunks, and the first wheel unlocks under your hand.
+      - say: "You throw the four wheels in turn, as the board lets you. Each one is a hundredweight."
+      - say: Behind you the pipes begin to roar, like a train in a tunnel, and then to gurgle, and then, slowly, to slurp.
+      - say: A long way off, a great weight of water goes somewhere else.
+    wrong:
+      - say: The studs spring back. Somewhere in the pipes something knocks once, like a warning.
+
+  # The brick tunnels under the shaft: follow the thick black pipe.
+  tunnels:
+    type: maze
+    route: "{route}"
+    junctions: "{junctions}"
+    step: You follow the black pipe {dir}. The lantern light slides ahead of you along the brick.
+    lost:
+      - You go {dir} until the pipe beside you turns out to be copper, or the way gives out in solid brick.
+      - You feel your way back through the dark, and the arches close round you, and then you are at the foot of the ladder again.
+    done:
+      - say: The black pipe runs on and on, and at last it ends in a low arch. You duck through it, lantern held high.
+      - say: The brick opens into a vault, arched like a church, running away under the prison further than any floor above it. Rails set in the floor. Pipes. Cobwebs hung like old rope.
+      - gap: true
+      - say: Silence.
+      - say: Then, far off, a click.
+      - gap: true
+      - say: A light comes on. Not a lantern. An electric bulb in a wire cage, swinging very slightly, as though somebody had just walked past it.
+      - say: Another comes on beyond it. Then another, and another, each a little farther off, running away along the tunnel ahead of you, as if something down here were switching them on, one at a time.
+      - say: Showing you the way. Or showing someone else where you are.
+      - mode: won
+
+rooms:
+  # ── The foot of the stairs ──
+  stair_foot:
+    area: LEVEL -2
+    include: [lantern]
+    look:
+      - title: Foot of the stairs
+      - say: The iron stair ends on a brick landing, slick with damp. Water ticks somewhere in the dark.
+      - if: "!doorOpen"
+        say: "A steel door, green with age, stands in the north wall. A brass plate on it reads: PUMPING STATION. LEVEL -2."
+      - if: doorOpen
+        say: The steel door stands open on the pump house.
+    rules:
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        if: doorOpen
+        go: pump_floor
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        if: has:master_key
+        run: open_stair_door
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        say: Locked. The keyhole is brass-lined, the kind that wants a master key.
+      - nouns: [$door]
+        say: A steel door, a brass plate and a brass-lined keyhole.
+      - verbs: [go]
+        dir: [up]
+        say: Up is the control room, and the cameras. You did not come this far to go back.
+      - verbs: [go]
+        dir: [north]
+        if: has:master_key
+        run: open_stair_door
+    exits:
+      north:
+        to: pump_floor
+        if: doorOpen
+        else: The door is in the way. It is locked.
+    blocked: Wet brick.
+
+  # ── The pump hall (hub) ──
+  pump_floor:
+    area: PUMP HOUSE
+    include: [lantern]
+    look:
+      - title: Pump house
+      - say: A vast brick hall, tall as a church, lit by a line of yellow lamps along the walls. Two enormous iron flywheels stand still in their pits, rimmed with rust. Pipes as wide as tunnels cross the ceiling on iron brackets.
+      - say: A stone gallery runs along the north wall, and a timber cabin hangs on the east wall like a swallow's nest. Cold air breathes from the west.
+      - if: "!drained"
+        say: The way back is south, through the steel door.
+    rules:
+      - nouns: [$lamps]
+        say: Yellow bulbs in wire cages, one every few metres, all burning. Nobody should be paying for that.
+      - nouns: [$flywheel]
+        say: Each flywheel is taller than a house. They have not turned in a very long time. One bolt on the nearest has been polished bright by someone's hand.
+      - nouns: [$pipes]
+        say: Black iron, riveted, cold and sweating.
+      - nouns: [cabin, hut]
+        verbs: [go, open, use]
+        go: cabin
+      - nouns: [gallery, valves]
+        verbs: [go]
+        go: valves
+      - nouns: [gallery, valves, balcony]
+        say: A stone gallery along the north wall, with a brass board in the middle and the valve wheels either side. Go NORTH.
+      - nouns: [cabin, hut, windows, nest]
+        say: A timber cabin on stilts of iron, high on the east wall. Go EAST to reach it.
+      - nouns: [bolt, bolts, bright]
+        say: The bolt on the nearest flywheel is bright with use, and rust-locked solid. Whatever it once held, it does not hold now.
+      - nouns: [pit, pits, floor, bricks, hall]
+        say: Wet brick, rust, and the cold. The flywheels sit in their pits like two stopped clocks.
+      - nouns: [door, steel]
+        say: The steel door you came through, to the south.
+    exits:
+      north: valves
+      east: cabin
+      west: shaft
+      south: stair_foot
+    blocked: Brick and iron.
+
+  # ── The valve gallery: the interlock board, then a wing on each side ──
+  valves:
+    area: VALVE GALLERY
+    include: [lantern]
+    onEnter:
+      - set: seenBoard
+    look:
+      - title: Valve gallery
+      - say: A stone gallery runs east and west above the pump floor, where the great pipes come up through the wall.
+      - if: "!drained"
+        say: Between the two halves, set into the brickwork behind glass, is a brass board with four studs and four small lamps.
+      - if: drained
+        say: The brass board in the wall is dark. The valves have all been thrown.
+    rules:
+      - nouns: [$board]
+        if: drained
+        say: The board is dead. The wheels have all been thrown, and somewhere below, the shaft has emptied.
+      - nouns: [$board]
+        say:
+          - "VALVE INTERLOCK. SET THE ORDER, says the plate. Four numbered studs and a lamp under each."
+          - "(Type ENTER and four digits, like ENTER 1234. The wheels are along the gallery, to the west and east.)"
+      - verbs: [enter]
+        if: drained
+        say: The board is dead. There is nothing left to open.
+      - verbs: [enter]
+        puzzle: interlock
+      - nouns: [$wheels]
+        say: The wheels are along the gallery, two to the west and two to the east. Each has a number cast in its rim.
+      - nouns: [gauge, gauges, dials, needles]
+        say: The gauges are by the wheels, two along the gallery to the west and two to the east.
+    exits:
+      south: pump_floor
+      west: valves_w
+      east: valves_e
+    blocked: Brick, and a drop.
+
+  valves_w:
+    area: VALVE GALLERY
+    include: [lantern]
+    look:
+      - title: Valve gallery, west
+      - say: Two iron wheels, each as wide as a cartwheel, stand on the gallery floor. A number is cast into each rim, 1 and 2.
+      - say: A pipe rises from each wheel, with a pressure gauge bolted to it.
+    rules:
+      - nouns: [$gauges]
+        say:
+          - "The gauges are numbered to match their wheels, and the needles are still."
+          - "Gauge 1 reads {g1}. Gauge 2 reads {g2}."
+          - "(Both dials run from 0 to 100.)"
+      - nouns: [$wheels]
+        if: drained
+        say: The wheels have been thrown wide. Water mutters in the pipes below.
+      - nouns: [$wheels]
+        say: The wheels will not budge. The interlock board in the middle of the gallery holds them until the order is set.
+    exits:
+      east: valves
+    blocked: Brick, and a drop to the pump floor.
+
+  valves_e:
+    area: VALVE GALLERY
+    include: [lantern]
+    look:
+      - title: Valve gallery, east
+      - say: Two more iron wheels, numbered 3 and 4 on their rims, with a gauge on the pipe beside each.
+      - say: A heap of old sacking lies against the pipes.
+    rules:
+      # Layout C: the lantern is in the sacking.
+      - nouns: [$sacking]
+        verbs: [search, take, open, examine]
+        if: "lanternByPipes & !lanternTaken"
+        run: take_lantern
+      - nouns: [$sacking]
+        verbs: [search, take, open, examine]
+        say: Mouse nests, and not much else.
+      - nouns: [$gauges]
+        say:
+          - "The gauges are numbered to match their wheels, and the needles are still."
+          - "Gauge 3 reads {g3}. Gauge 4 reads {g4}."
+          - "(Both dials run from 0 to 100.)"
+      - nouns: [$wheels]
+        if: drained
+        say: The wheels have been thrown wide. Water mutters in the pipes below.
+      - nouns: [$wheels]
+        say: The wheels will not budge. The interlock board in the middle of the gallery holds them until the order is set.
+    exits:
+      west: valves
+    blocked: Brick, and a drop to the pump floor.
+
+  # ── The engineer's cabin ──
+  cabin:
+    area: ENGINEER'S CABIN
+    include: [lantern]
+    look:
+      - title: Engineer's cabin
+      - say: A cabin of timber and dirty glass, bolted to the wall high above the pump floor. A desk, a tall cupboard, a row of iron hooks. Dust over everything but the desk.
+    rules:
+      - nouns: [$order]
+        run: read_order
+      - nouns: [$log]
+        run: read_log
+      - nouns: [$plan]
+        run: read_plan
+      - nouns: [desk, papers, drawer]
+        say: A logbook lies open on the desk. A card is nailed to the wall above it, and a framed plan hangs beside that.
+      - nouns: [cabin, window, windows, glass, dust, floor, wall, walls]
+        say: Dirty glass, old dust and the smell of damp timber. The desk is the only thing here anyone has touched.
+      # Layout A (neither flag): the lantern hangs on a hook.
+      - nouns: [$hooks]
+        verbs: [search, take, open, examine]
+        if: "!lanternInCupboard & !lanternByPipes & !lanternTaken"
+        run: take_lantern
+      - nouns: [$hooks]
+        verbs: [search, take, open, examine]
+        if: lanternTaken
+        say: Old oilskin coats, and the hook where the lantern hung.
+      - nouns: [$hooks]
+        verbs: [search, take, open, examine]
+        say: Old oilskin coats, stiff as boards, and cobwebs.
+      # Layout B: the lantern is in the cupboard.
+      - nouns: [$cupboard]
+        verbs: [search, take, open, examine]
+        if: "lanternInCupboard & !lanternTaken"
+        run: take_lantern
+      - nouns: [$cupboard]
+        verbs: [search, take, open, examine]
+        say: A tin of rivets, a rat's nest, and a pale ring in the dust where something once stood.
+      - nouns: [lantern, lamp]
+        if: "!has:lantern & !lanternTaken"
+        say: A lantern would be handy. You have not found one yet.
+    exits:
+      west: pump_floor
+    blocked: Timber and glass.
+
+  # ── The flooded shaft ──
+  shaft:
+    area: THE SHAFT
+    include: [lantern]
+    look:
+      - title: Pump house, the shaft
+      - say: A round shaft opens in the floor, ringed by an iron rail.
+      - if: "!drained"
+        say: Black water fills it to within a hand of the rim. An iron ladder is bolted to the far wall and runs down into the water.
+      - if: drained
+        say: The water has gone. The ladder runs down the wet brick into the dark, and a cold breath comes up from below.
+    rules:
+      - nouns: [$ladder]
+        verbs: [go, use, open]
+        if: drained
+        run: descend
+      - nouns: [$ladder]
+        verbs: [go, use, open]
+        say: The ladder vanishes into black water. You would have to swim down a flooded shaft in the dark. You are not that kind of escaper.
+      - verbs: [go]
+        dir: [down]
+        if: drained
+        run: descend
+      - verbs: [go]
+        dir: [down]
+        say: The ladder vanishes into black water. There is no climbing down into that.
+      - nouns: [$water]
+        if: drained
+        say: Wet brick, a slow drip, a smell of cold stone. Nothing left but the way down.
+      - nouns: [$water]
+        say: Black, still and cold enough to hurt to look at. Something down there is very deep.
+      - nouns: [$ladder]
+        say: An iron ladder, bolted to the brick, going down.
+    exits:
+      east: pump_floor
+    blocked: The rail, and the shaft.
+
+  # ── The brick tunnels under the shaft (the maze) ──
+  tunnel:
+    area: THE TUNNELS
+    include: [lantern]
+    onEnter:
+      - reset: tunnels
+    look:
+      - if: "!lampLit"
+        title: Foot of the shaft
+      - if: "!lampLit"
+        say: "Dark. Not the dark of a cell with a candle in it: the whole dark, with no edge to it. Water drips. You can feel brick, and the cold of four openings, and nothing else."
+        stop: true
+      - title: Brick tunnels
+      - show: tunnels
+      - if: "maze:0"
+        say: The ladder is just behind you, going up.
+    rules:
+      - verbs: [go]
+        dir: [north, south, east, west]
+        if: "!lampLit"
+        say: You can't see where you are putting your feet. A wall, a drop, a pit. You need a light.
+      - verbs: [go]
+        dir: [north, south, east, west]
+        puzzle: tunnels
+      - verbs: [go]
+        dir: [up]
+        if: "!maze:0"
+        say: The ladder is a long way behind you. Keep to the pipe.
+      - verbs: [go]
+        dir: [up]
+        go: shaft
+      - verbs: [go]
+        nouns: [ladder]
+        go: shaft
+      - nouns: [arch, arches, wall, walls, brick, bricks, drips, drip, roof, floor]
+        if: lampLit
+        say: Wet brick, slick and cold. The lantern shows arches and pipes, and not much else. The black pipe is the thing to follow.
+      - nouns: [$tunnelpipes]
+        if: "!lampLit"
+        say: You can feel a pipe beside you, cold and thick. You cannot see which one.
+      - nouns: [$tunnelpipes]
+        say: The thick black pipe has an arrow cast into it, pointing the way the water went. Follow that one. The thin copper ones go nowhere.
+      - verbs: [go]
+        say: Which way? North, south, east or west.
+    blocked: Brick.
+
+hints:
+  - id: maze
+    if: "room:tunnel & lampLit"
+    lines:
+      - Follow the thick black pipe. It is the only way, and the copper ones lead nowhere. Each junction says which way the black one goes.
+      - "From the foot of the ladder, go in this order: {route_key}."
+      - "Type, one at a time: {route_key}"
+  - id: dark-light
+    if: "room:tunnel & !lampLit & has:lantern"
+    lines:
+      - It is too dark to go on. You are carrying something that makes light.
+      - "Type: LIGHT LANTERN"
+  - id: dark-nolamp
+    if: "room:tunnel & !lampLit"
+    lines:
+      - It is too dark to go on. You need a light, and the pump house is the place to find one. Go back UP the ladder.
+      - "{lamp_hint_a}"
+      - "{lamp_hint_b}"
+  - id: descend
+    if: "drained & lampLit"
+    lines:
+      - The shaft has drained. The way down is its ladder.
+      - The shaft is WEST of the main pump hall.
+      - "At the shaft, type: CLIMB DOWN"
+  - id: lantern-light
+    if: "drained & has:lantern & !lampLit"
+    lines:
+      - You will want a light in the tunnels below. You are carrying one.
+      - "Type: LIGHT LANTERN"
+  - id: lantern-find
+    if: "drained & !has:lantern"
+    lines:
+      - The tunnels below will be pitch dark. You need a light. The engineer's plan said as much.
+      - "{lamp_hint_a}"
+      - "{lamp_hint_b}"
+  - id: order
+    if: "!drained & seenOrder"
+    lines:
+      - The standing order says to open the valves in order of pressure. The gauges show the pressure.
+      - "Read all four gauges: 1 and 2 on the west side of the valve gallery, 3 and 4 on the east. Put the wheels in order, highest reading first, then ENTER the four numbers on the interlock board in the middle of the gallery."
+      - "In order: {valve_order_words}. At the board, type: ENTER {valve_code}"
+  - id: board
+    if: "!drained & seenBoard"
+    lines:
+      - The interlock board wants the order the wheels should be opened in. The engineer's cabin, east of the pump hall, should say which order.
+      - The order is about pressure. You will need the readings from all four gauges, in the west and east wings of the gallery.
+      - "In order, highest gauge reading first: {valve_order_words}. At the board, type: ENTER {valve_code}"
+  - id: door
+    if: "room:stair_foot"
+    lines:
+      - The steel door at the bottom of the stairs has a brass-lined keyhole. You are carrying a brass key.
+      - "Type: OPEN DOOR"
+  - id: explore
+    lines:
+      - Walk around the pump house. The valve gallery is NORTH, an engineer's cabin EAST, a flooded shaft WEST.
+      - Something here must drain the shaft. Look for the valves, and for whoever left instructions.
+
+win:
+  title: "*** END OF DISK 1 ***"
+  lines:
+    - The ladder is a long way behind you now.
+    - Under the prison runs a maze of brick tunnels, and something down there keeps the lights on.
+    - "DISK 2: THE SEWERS"
+  area: THE TUNNELS
+
+solution:
+  - open door
+  - e
+  - examine order
+  - examine log
+  - examine plan
+  - w
+  - n
+  - w
+  - examine gauges
+  - e
+  - e
+  - examine gauges
+  - "{fetch_lantern}"
+  - enter 1234
+  - enter {valve_code}
+  - s
+  - w
+  - light lantern
+  - climb down
+  - "{route_cmds}"

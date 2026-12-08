@@ -63,7 +63,7 @@ describe('walkthrough', () => {
   it('escapes in chapter 2 with the intended solution', () => {
     const { s, last } = play(SOLUTION, ch2());
     expect(s.mode).toBe('won');
-    expect(last).toContain('YOU ESCAPED');
+    expect(last).toContain('CHAPTER 2 COMPLETE'); // chapter 3 follows on
     expect(s.hints).toBe(0);
   });
 

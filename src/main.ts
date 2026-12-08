@@ -1,10 +1,12 @@
 import './style.css';
 import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, LAST_CHAPTER } from './engine/chapters';
+import { startChapter, continuationSeed, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
+import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep, modem, type ModemSound } from './sound';
 import * as drives from './drives';
 import { postSteps } from './ui/post';
+import { skinSteps } from './ui/bootSkins';
 import { setupMain } from './ui/setup';
 import { openSlide } from './ui/slide';
 import { openWires } from './ui/wires';
@@ -12,18 +14,31 @@ import { buildKeyboard, quickBbs, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickS
 import { createMenu } from './ui/menu';
 import { mainPage, helpPage, message, type App } from './ui/pages';
 import { insertDiskPage, storePage, packsPage } from './ui/storePages';
-import { diskOf } from './store';
+import { productById } from './store';
+import { diskNumberOf, ownsChapterDisk } from './diskgate';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
-import { fixProfile, newProfile, noteStarted, SPEED_MS, type Profile } from './profile';
-import { noteWin } from './session';
+import { fixProfile, newProfile, noteStarted, SPEED_MS, type Membership, type Profile } from './profile';
+import { finishTurn } from './session';
+import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
+import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, storeMembership, type Ledger, type Receipt } from './billing';
+import { selectBilling } from './billing/index';
+import { CHANNEL } from './billing/channel';
+import { StripeBilling } from './billing/stripe';
+import { applyGrants, effectiveBootScreen, effectiveClicks, effectiveCrt, effectivePhosphor, hintGate } from './entitlements';
+import { BRAND, spaced } from './brand';
+import { locknet } from './locknet';
+import type { Challenge, Entitlements } from './locknet/api';
+import { collectUndelivered, NOTHING, type Collected } from './locknet/collect';
+import { clearSession, loadSession, loggedIn, session as locknetSession } from './locknet/session';
+import { setSessionProvider } from './billing/verify';
+import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
 import { inboxPage, unreadOf, bootMailLine } from './ui/mailPages';
 import { dosExtras } from './engine/extras';
 import { syncMail } from './engine/mailstate';
 import { syncAchievements } from './engine/achievements';
 import { BOOK } from './engine/mailbook';
 import { dayNumber } from './engine/mail';
-import { BRAND, spaced } from './brand';
 import { atStep, bbsStart, bbsStep, bbsPrompt, type AtResult, type BbsState } from './eggs/bbs';
 import { playTimed } from './ui/eggs/bbs';
 import { runFall } from './ui/eggs/fall';
@@ -39,6 +54,8 @@ type Mode = 'boot' | 'menu' | 'game' | 'dos' | 'panes';
 // Never rename these keys: players would lose their saves.
 const RUN_KEY = 'lockdown.save.v1';
 const PROFILE_KEY = 'lockdown.profile.v1';
+/** A daily disk in progress, kept apart from the story save so a reload can resume it. */
+const DAILY_KEY = 'doscape.daily.v1';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = $('screen');
@@ -57,6 +74,12 @@ const device = matchMedia('(pointer: coarse)').matches || new URLSearchParams(lo
 
 let mode: Mode = 'boot';
 let run: State | null = null;
+/** The story run, set aside while the daily disk is played (it comes back when the menu does). */
+let stash: State | null = null;
+/** An unfinished daily disk (today's or one from the archive), resumed when that day is played again. */
+let savedDaily: State | null = null;
+/** The LOCKNET weekly challenge, while it is the run on screen (it has its own save and transcript; see src/locknet/weekly.ts). */
+let weekly: WeeklySave | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
 /** The board's session while the modem is connected: it owns the whole prompt. */
@@ -70,6 +93,12 @@ let setQuick: (q: QuickSet) => void = () => {};
 
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
+  if (weekly) { saveWeekly(weekly); return; } // the weekly challenge never overwrites the story save
+  if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
+    if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
+    else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
+    return;
+  }
   if (run) setItem(RUN_KEY, JSON.stringify(run));
   else removeItem(RUN_KEY);
 }
@@ -96,17 +125,28 @@ async function load() {
       run = s;
     }
   } catch { run = null; }
+  await Promise.all([loadSession(), loadWeekly()]); // LOCKNET: the login and the weekly run, if any
+  // Purchases made while logged in to LOCKNET are attached to that account (and come back on any device).
+  setSessionProvider(() => {
+    const s = locknetSession();
+    return s && loggedIn() ? { accountId: s.accountId, token: s.token } : null;
+  });
+  try {
+    const d = JSON.parse((await getItem(DAILY_KEY)) ?? 'null') as State | null;
+    savedDaily = d && d.v === 1 && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
+  } catch { savedDaily = null; }
 }
 
 // ── Look and sound ──────────────────────────────────────────────────────
 function applySettings() {
   const st = profile.settings;
-  document.documentElement.dataset.phosphor = st.phosphor;
+  document.documentElement.dataset.phosphor = effectivePhosphor(profile);
+  document.body.classList.toggle('crtfx', effectiveCrt(profile));
   document.body.classList.toggle('noscan', !st.scanlines);
   if (run) run.sound = st.sound;
   if (!st.sound) drives.quiet(0.3);
 }
-const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k); };
+const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
 const modemSnd = (k: ModemSound, digits?: string) => { if (profile.settings.sound) modem(k, digits); };
 
 // ── Mail ────────────────────────────────────────────────────────────────
@@ -218,6 +258,13 @@ function openPuzzle(id: PuzzleId) {
   puzzleOpen = true;
   const opts = {
     sound: (k: 'key' | 'enter' | 'title') => snd(k),
+    rnd: run?.seed ? rngFor(run.seed, id).next : undefined, // a seeded run scrambles the same way every time
+    start: run?.boards?.[id],
+    onChange: (b: number[]) => {
+      if (!run) return;
+      run.boards = { ...run.boards, [id]: b };
+      saveRun();
+    },
     onClose: () => {
       puzzleOpen = false;
       void print([{ text: `You step back from the ${cfg.step_back}.`, kind: 'dim' }]).then(focus);
@@ -226,13 +273,16 @@ function openPuzzle(id: PuzzleId) {
       puzzleOpen = false;
       if (!run) return;
       const was: string = run.mode;
+      if (run.boards) { delete run.boards[id]; if (!Object.keys(run.boards).length) delete run.boards; }
+      if (weekly) notePuzzle(weekly, id);
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
+      const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
       const met: string[] = [];
-      if (noteWin(profile, run, was, Date.now(), met)) saveProfile();
+      if (!weekly && finishTurn(profile, run, was, lines, met)) saveProfile();
       lines.push(...mailMetLines(met));
       saveRun();
-      void print(lines).then(focus);
+      void print(lines).then(() => (wonWeekly ? postWeekly() : undefined)).then(focus);
     },
   };
   if (cfg.type === 'wires') openWires(overlay, cfg, opts);
@@ -326,6 +376,7 @@ async function boot() {
   // Like a real PC: it stops at the prompt and you start the game yourself.
   addLine('text', `Type ${BRAND.exe} and press ENTER to play.`);
   addLine('dim', 'To skip all this next time: Settings > Start-up.');
+  addLine('dim', streakLine(profile, Date.now()));
   skip = false;
   if (profile.settings.sound) drives.quiet(5);
   toDos(false);
@@ -367,7 +418,7 @@ async function post(): Promise<boolean> {
   const pace = bios.quickPost ? 0.35 : 1;
   const wait = (ms: number) => bootWait(ms * pace);
   const { cols, rows } = screenSize();
-  for (const st of postSteps(cols, bios)) {
+  for (const st of skinSteps(postSteps(cols, bios), effectiveBootScreen(profile))) {
     if (wantSetup) return runSetup();
     if ('line' in st) {
       for (const part of st.line.split('\n')) {
@@ -458,12 +509,23 @@ const setupMenu = createMenu($('setup'), {
 /** Whichever text-mode menu is on screen: the main menu or BIOS SETUP. */
 let activeMenu = menu;
 
+/** Leave the daily disk, if it is what is being played, and bring the story run back. */
+function endDaily() {
+  if (weekly) { saveRun(); weekly = null; run = stash; stash = null; return; } // the weekly challenge is set aside like the daily
+  if (run?.chapter !== DAILY_CHAPTER) return;
+  saveRun(); // keeps an unfinished daily for next time
+  run = stash;
+  stash = null;
+}
+
 function showMenu() {
+  endDaily();
   mode = 'menu';
   activeMenu = menu;
   if (run) saveRun();
   menu.close();
   menu.open(mainPage(app));
+  if (billingNotice) { const n = billingNotice; billingNotice = null; menu.open(message(app, n.title, n.lines)); }
   setQuick(QUICK_MENU);
   setInput('');
   updateStatus();
@@ -492,8 +554,23 @@ async function enterGame() {
   focus();
 }
 
-function beginChapter(n: number) {
-  run = startChapter(n);
+/**
+ * The disk for chapter n is not in the drive (never bought, or a membership that has run out): show the
+ * "insert disk" page, with the store a step away, instead of starting or resuming it. True if it did.
+ */
+function refuseWithoutDisk(n: number, again: () => void): boolean {
+  if (ownsChapterDisk(profile, n)) return false;
+  showMenu();
+  menu.open(insertDiskPage(app, diskNumberOf(n), n, again));
+  return true;
+}
+
+function beginChapter(n: number, classic = false, after?: State) {
+  if (refuseWithoutDisk(n, () => beginChapter(n, classic, after))) return;
+  // A random layout, unless CLASSIC (seed 0, layout A, puzzles scrambled by chance as they always were).
+  // Carrying on from a finished chapter (`after`) keeps its layout, so what it told you is still true.
+  const seed = classic ? 0 : after ? continuationSeed(after, n, Math.random()) : 1 + Math.floor(Math.random() * 2_000_000_000);
+  run = startChapter(n, Date.now(), seed);
   run.sound = profile.settings.sound;
   noteStarted(profile, n);
   saveRun();
@@ -501,13 +578,51 @@ function beginChapter(n: number) {
   void enterGame();
 }
 
+function beginDaily(day = todayNumber(Date.now())) {
+  if (run && run.chapter !== DAILY_CHAPTER) stash = run;
+  // The same day left unfinished (closed, reloaded, or MENU) carries on where it was.
+  if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day, day === todayNumber(Date.now())); run = savedDaily; }
+  else run = startDaily(day);
+  run.sound = profile.settings.sound;
+  void enterGame();
+}
+
+/** Start (or resume) this week's LOCKNET challenge: its chapter and seed, kept apart from the story. */
+function beginWeekly(c: Challenge) {
+  if (refuseWithoutDisk(c.chapter, () => beginWeekly(c))) return; // the weekly chapter can be on a disk the player does not have
+  if (run && !weekly && run.chapter !== DAILY_CHAPTER) stash = run;
+  weekly = weeklyFor(c, savedWeekly());
+  run = weekly.run;
+  run.sound = profile.settings.sound;
+  repairRun(run);
+  saveRun();
+  void enterGame();
+}
+
+/** After a turn of the weekly challenge: if it was just won, tidy the win screen. True if so. */
+function weeklyTurn(was: string, lines: Line[]): boolean {
+  if (!weekly || was === 'won' || (run!.mode as string) !== 'won') return false;
+  tidyWinLines(lines);
+  return true;
+}
+
+/** The weekly run is won: send its score to LOCKNET and say how it went. */
+async function postWeekly() {
+  if (!weekly) return;
+  const w = weekly;
+  const lines = await submitWeekly(locknet, w);
+  saveWeekly(w);
+  if (lines.length) await print(lines);
+}
+
 function continueGame() {
   if (!run) return;
+  if (run.chapter === DAILY_CHAPTER || weekly) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
-    if (ch < LAST_CHAPTER) beginChapter(ch + 1);
-    else { showMenu(); menu.open(insertDiskPage(app, diskOf(ch) + 1)); }
-  } else void enterGame();
+    if (ch < LAST_CHAPTER) beginChapter(ch + 1, false, run);
+    else { showMenu(); menu.open(insertDiskPage(app, diskNumberOf(ch) + 1)); }
+  } else if (!refuseWithoutDisk(ch, continueGame)) void enterGame(); // a save in a chapter whose disk has lapsed asks for it
 }
 
 /** The quick-key row for the DOS prompt: the board's commands while the BBS has the prompt, else the DOS ones. */
@@ -567,6 +682,15 @@ async function runGame(text: string) {
   if (!run) return;
   const cmd = text.trim();
   if (cmd.toLowerCase() === 'menu') { showMenu(); return; }
+  // The daily disk's result card can be copied.
+  if (run.mode === 'won' && run.chapter === DAILY_CHAPTER && cmd.toLowerCase() === 'copy') {
+    const card = dailyCard(run);
+    addLine('text');
+    addLine('echo', `${ps.textContent}${cmd}`);
+    if (await app.copy(card)) await print([{ text: 'RESULT COPIED TO THE CLIPBOARD.', kind: 'sys' }]);
+    else await print([{ text: 'CLIPBOARD NOT AVAILABLE. COPY THE RESULT FROM THE SCREEN:', kind: 'sys' }, { text: card, kind: 'title' }]);
+    return;
+  }
   // Chapter finished: ENTER (or anything) moves on.
   if (run.mode === 'won') { continueGame(); return; }
   if (!cmd) return;
@@ -574,10 +698,15 @@ async function runGame(text: string) {
   addLine('echo', `${ps.textContent}${cmd}`);
   run.sound = profile.settings.sound;
   const was: string = run.mode;
-  const lines = step(run, cmd);
+  // The daily disk is the free daily puzzle: its hints never cost a token.
+  // (and in the weekly challenge, whose replay on LOCKNET has no token gate)
+  const gate = run.chapter === DAILY_CHAPTER || weekly ? undefined : hintGate(profile, Date.now(), saveProfile, run);
+  const sent = weekly ? noteCommand(weekly, cmd) : cmd; // the weekly challenge records exactly what the engine is given
+  const lines = step(run, sent, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
+  const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
   const met: string[] = [];
-  if (noteWin(profile, run, was, Date.now(), met)) saveProfile();
+  if (!weekly && finishTurn(profile, run, was, lines, met)) saveProfile();
   lines.push(...mailMetLines(met));
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
@@ -588,6 +717,7 @@ async function runGame(text: string) {
     crt.classList.add('shake');
   }
   await print(lines);
+  if (wonWeekly) await postWeekly();
 }
 
 /** One line typed while the modem is connected: it goes to the board, not to DOS. */
@@ -687,7 +817,82 @@ async function submit(text: string) {
 }
 
 // ── The app object the menu pages talk to ───────────────────────────────
+/**
+ * Purchase receipts, kept apart from the profile like a store account: ERASE ALL DATA leaves them, so RESTORE PURCHASES can bring things back.
+ * Beside them, the claim ids of hint packs being delivered (made at random and kept BEFORE the server is asked: see Ledger in src/billing.ts).
+ */
+const LEDGER_KEY = 'doscape.ledger.v1';
+const CLAIMS_KEY = 'doscape.ledger.claims.v1';
+const ledger: Ledger = {
+  async load() { try { const r = JSON.parse((await getItem(LEDGER_KEY)) ?? '[]'); return Array.isArray(r) ? (r as Receipt[]) : []; } catch { return []; } },
+  save(r) { setItem(LEDGER_KEY, JSON.stringify(r)); },
+  ...claimStore(
+    async () => {
+      try {
+        const c: unknown = JSON.parse((await getItem(CLAIMS_KEY)) ?? '{}');
+        return c && typeof c === 'object' && !Array.isArray(c) ? (c as Record<string, string>) : {};
+      } catch { return {}; }
+    },
+    (c) => setItem(CLAIMS_KEY, JSON.stringify(c)),
+  ),
+};
+
+/** Real billing by channel (App Store, Google Play, Stripe, or none); the free preview in dev builds. */
+const billing = selectBilling({ channel: CHANNEL, preview: PREVIEW_GRANTS, ledger });
+
+/** A message about an order that finished outside the shop (a Stripe return, an approved purchase), shown at the next menu. */
+let billingNotice: { title: string; lines: string[] } | null = null;
+
+/** Store housekeeping at start-up: show the store's prices, finish checkouts and purchases left over, and listen for more. */
+async function startBilling() {
+  void loadPrices(billing);
+  const delivered = async () => {
+    const ids = await recoverPurchases(billing, profile, Date.now(), saveProfile);
+    if (!ids.length) return;
+    applySettings();
+    billingNotice = { title: 'DELIVERED', lines: ['Your order came through:', ...ids.map((id) => `  ${productById(id)?.title ?? id}`)] };
+  };
+  billing.onUpdate?.(() => { void delivered(); });
+  void delivered();
+  if (billing instanceof StripeBilling) {
+    const r = await billing.handleReturn(location.search);
+    if (!r) return;
+    if (r.status !== 'error' || !r.retry) window.history.replaceState(null, '', location.pathname); // keep the address when a reload should retry
+    if (r.status === 'cancelled') billingNotice = { title: 'NOT ORDERED', lines: ['The payment was cancelled. Nothing was charged.'] };
+    else if (r.status === 'error') billingNotice = { title: 'NOT ORDERED', lines: [r.message] };
+    else {
+      applyGrants(profile, r.grants, Date.now());
+      saveProfile();
+      await r.commit();
+      applySettings();
+      const title = productById(r.productId)?.title ?? r.productId;
+      billingNotice = r.delivery === 'account_only'
+        // Paid for while logged in to LOCKNET, and this device is not: the tokens wait for that account (Sync purchases collects them).
+        ? { title: 'PAID', lines: [`${title} is paid for and belongs to your ${BRAND.net} account.`, '', `Log in to ${BRAND.net}, then choose Sync purchases to receive it.`] }
+        : r.delivery === 'already_delivered'
+          ? { title: 'DELIVERED', lines: [`${title} was already delivered: its tokens went to a device that asked first.`] }
+          : { title: 'DELIVERED', lines: [`${title} is now in your collection.`] };
+    }
+  }
+}
+
+/** Collect the hint packs the logged-in LOCKNET account paid for and never received (src/locknet/collect.ts). Nothing happens when nobody is logged in. */
+async function collectTokens(ent?: Entitlements): Promise<Collected> {
+  const s = locknetSession();
+  if (!locknet || !s || !loggedIn()) return NOTHING;
+  const e = ent ?? await locknet.getEntitlements();
+  return collectUndelivered({ accountId: s.accountId, api: locknet, ledger, undelivered: e.undelivered, profile: () => profile, save: saveProfile });
+}
+
+/** What this device's own store receipts vouch for, apart from what LOCKNET's account record says (see storeMembership). */
+async function heldMembership(): Promise<Membership | null> {
+  return storeMembership(await ledger.load(), Date.now(), locknetSession()?.accountId);
+}
+
 const app: App = {
+  billing,
+  collectTokens,
+  heldMembership,
   menu,
   get profile() { return profile; },
   run: () => run,
@@ -695,23 +900,36 @@ const app: App = {
   now: () => new Date(),
   continueGame,
   startChapter: beginChapter,
+  startDaily: beginDaily,
+  startWeekly: beginWeekly,
+  savedDaily: () => savedDaily,
   toDos,
   saveProfile,
   applySettings,
   eraseAll() {
     removeItem(RUN_KEY);
     removeItem(PROFILE_KEY);
+    removeItem(DAILY_KEY); // (the purchase ledger is kept, so Restore purchases still works)
+    forgetWeekly();
+    clearSession(); // the LOCKNET login is data on this device too; the account itself is untouched
+    weekly = null;
     profile = newProfile();
     run = null;
+    stash = null;
+    savedDaily = null;
     applySettings();
     menu.close();
     menu.open(mainPage(app));
     menu.open(message(app, 'ERASED', ['All data has been erased.']));
   },
-  importData(p, r) {
+  importData(p, r, d) {
     profile = p;
     run = r;
     if (run && !run.chapter) run.chapter = 1;
+    if (d !== undefined) { // a cloud save also carries the daily disk in progress
+      savedDaily = d && d.chapter === DAILY_CHAPTER && d.mode !== 'won' && dayOfRun(d) > 0 ? d : null;
+      if (savedDaily) setItem(DAILY_KEY, JSON.stringify(savedDaily)); else removeItem(DAILY_KEY);
+    }
     saveProfile();
     saveRun();
     applySettings();
@@ -875,6 +1093,7 @@ declare global {
 
 void load().then(async () => {
   applySettings();
+  void startBilling();
   // Hand over from the loading screen in index.html once everything is in.
   await window.__loader?.finish();
   return boot();

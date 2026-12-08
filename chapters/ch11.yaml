@@ -1,0 +1,611 @@
+# CHAPTER 11: THE TUNNELS (the first chapter of Disk 2: THE SEWERS)
+#
+# Picks up at the end of chapter 10: the arch at the end of the black pipe, the lantern,
+# and the electric bulbs coming on one at a time ahead of you.
+#   Vault (start; rails run south) -> the lit tunnel, with the flushers' hut off it
+#   -> the end of the lights: a dead junction box (needs a spanner, then a wiring puzzle)
+#      and a stretch of bad air where a naked flame will not go
+#   -> the hut: logbook, tide table, kettle, and the torn pieces of a sewer map
+#   -> the map (sliding picture) has the new door's number pencilled on it
+#   -> the low stretch -> an iron door with a keypad -> the roar of the storm weir.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 11
+title: THE TUNNELS
+blurb: Somebody switched the lights on for you.
+par: 70
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: spanner on a peg in the hut;        map pieces in the biscuit tin;       iron door 4719
+#   B: spanner on the vault rails;         map pieces behind the tide table;    iron door 8253
+#   C: spanner in the cold stove (ash);    map pieces stuffed in the kettle;    iron door 6307
+# Each layout also has its own wiring grid for the junction box. The map is a sliding picture.
+variants:
+  A:
+    values:
+      door_code: "4719"
+      tiles: [ILLI, LILL, ILIL, LLIL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Across the top row for two squares, down the second column to the third row, along the third row to the end, then down one and out.
+      spanner_note: Spanner goes back on its peg by the door, whoever keeps leaving it lying about.
+      spanner_hint_a: There is a hut off the lit tunnel, to the north. The logbook there says where the spanner lives.
+      spanner_hint_b: "In the hut, type: SEARCH PEGS"
+      scraps_note: Plan got torn in the scuffle over the stove. The pieces are in the biscuit tin, where anything small ends up.
+      scraps_hint_a: The hut has a table at its east end. Small things end up in tins.
+      scraps_hint_b: "In the hut, east end, type: SEARCH TIN"
+      fetch_spanner: [e, n, search pegs]
+      fetch_scraps: [e, search tin]
+      fetch_back: [w, s, e]
+      logbook_walk: [examine logbook]
+  B:
+    flags: [spannerRails, scrapsBehind]
+    values:
+      door_code: "8253"
+      tiles: [IILI, ILLL, LILL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Along the top row for three squares, down one, across one, then down one and out at the bottom right.
+      spanner_note: Somebody has left the spanner down on the vault rails again. It will be there when the trolley comes through.
+      spanner_hint_a: The logbook in the hut says where the spanner ended up. It is not in the hut. Go back to the vault.
+      spanner_hint_b: "In the vault, go SOUTH to where the rails end, then type: SEARCH RAILS"
+      scraps_note: Plan got torn in the scuffle over the stove. I pinned the pieces up behind the tide table, out of the way.
+      scraps_hint_a: The hut has a table at its east end, with a printed card pinned above it. Something is behind the card.
+      scraps_hint_b: "In the hut, east end, type: SEARCH TIDE TABLE"
+      fetch_spanner: [s, search rails, n]
+      fetch_scraps: [e, n, e, search tide table]
+      fetch_back: [w, s, e]
+      logbook_walk: [examine logbook]
+  C:
+    flags: [spannerStove, scrapsKettle]
+    values:
+      door_code: "6307"
+      tiles: [LILI, IILL, LIII]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Take it straight down the left side to the bottom row, then all the way along the bottom to the lock.
+      spanner_note: The spanner lives in the stove now, under the ash. The grey coats have been through everything else.
+      spanner_hint_a: There is a hut off the lit tunnel, to the north. A cold stove is the kind of place to hide a tool.
+      spanner_hint_b: "In the hut, type: SEARCH STOVE"
+      scraps_note: Plan got torn in the scuffle over the stove. I stuffed the pieces in the kettle. It has not boiled since the Governor's day.
+      scraps_hint_a: The hut has a table at its east end, with a kettle on it. Something soft shifts inside when you tip it.
+      scraps_hint_b: "In the hut, east end, type: SEARCH KETTLE"
+      fetch_spanner: [e, n, search stove]
+      fetch_scraps: [e, search kettle]
+      fetch_back: [w, s, e]
+      logbook_walk: [examine logbook]
+
+start:
+  room: vault
+  inv: [lantern]
+
+intro:
+  - The arch is behind you now. The lantern shakes a little in your hand.
+  - Ahead the vault runs on, and the caged bulbs that came on one by one are still burning, in a line along the brick, as far as the lantern can see. A new cable runs beside them, clipped to the old wall every few feet.
+  - Somebody switched them on for you. Or for someone else.
+
+extra_verbs: [assemble, piece, put, blow, extinguish, douse, snuff]
+
+items:
+  lantern:
+    name: a hurricane lantern
+    aliases: [lantern, lamp, hurricane lantern, hurricane lamp]
+    desc: A battered hurricane lantern, burning low and yellow behind the glass. It has been with you since the shaft. You have not put it down once.
+  spanner:
+    name: a heavy spanner
+    aliases: [spanner, wrench, tool]
+    desc: A heavy iron spanner, worn smooth. A tag wired to it says FLUSHING GANG, and under that, in a hurried hand, RETURN TO PEG.
+  map_scraps:
+    name: torn pieces of a map
+    aliases: [scraps, scrap, pieces, piece, map, torn map, plan, paper, papers]
+    desc: Nine torn pieces of a large sheet of drawing paper, brown at the edges. Ink lines, a few words. They are all jumbled up. You could try to ASSEMBLE them.
+  map:
+    name: the flushers' map
+    aliases: [map, plan, flushers map, sewer map]
+    desc:
+      - "The flushers' plan of this section, pieced together and creased in a dozen places: the vault, a hut off the tunnel, a junction box, a low stretch, and an iron door at the end."
+      - "Beside the door, in soft pencil: {door_code}"
+      - And under it, in the same pencil, in a different and angrier hand, that is the new lock, do not lose it.
+
+words:
+  bulbs: [bulbs, bulb, lights, light, lamps, lamp, cage, cages, caged, glow]
+  cable: [cable, cables, cord, clips, clip, sheath, grey]
+  rails: [rails, rail, track, tracks, sleepers, sleeper, trolley]
+  archback: [arch, archway, maze, pipe, pipes, behind, shaft, ladder]
+  cobwebs: [cobweb, cobwebs, webs, web, roof, ceiling, vault, bricks, brick, wall, walls]
+  channel: [channel, floor, water, drain, gutter, flags, walkway, flagstones]
+  box: [box, junction, cover, bolts, bolt, label, sign, stencil, wires, wiring, fuses, terminals]
+  hutdoor: [door, plank, planks, hut]
+  pegs: [pegs, peg, hooks, hook, oilskin, oilskins, coats, coat]
+  stove: [stove, ash, ashes, grate, firebox]
+  benches: [bench, benches, seat, seats]
+  kettle: [kettle, spout, lid, handle]
+  tin: [tin, biscuit, biscuits]
+  log: [log, logbook, book, ledger, entries, pages]
+  tide: [tide, tides, card, chart, printed, timetable]
+  table: [table, tabletop, scrubbed]
+  window: [window, bars, glass]
+  scraps: [scraps, scrap, pieces, piece, map, plan, paper, papers]
+  fan: [fan, shaft, blades, blade, vent]
+  irondoor: [door, iron, rivets, rivet, wheel, arch]
+  keypad: [keypad, pad, buttons, button, display, plate, panel, number, numbers]
+
+snippets:
+  # The spanner and the map pieces: where they are is decided by the layout.
+  take_spanner:
+    - set: spannerTaken
+    - give: spanner
+    - say: You find a heavy iron spanner and pick it up. A tag on it says FLUSHING GANG. (Taken.)
+  take_scraps:
+    - set: scrapsTaken
+    - give: map_scraps
+    - say: A handful of torn paper, brown at the edges, covered in faint ink lines. It looks like part of a large map. (Taken.)
+    - say: Nine pieces, all jumbled up. You could try to ASSEMBLE them.
+
+  # The logbook, the tide table
+  read_log:
+    - say: "The flushers' hut book lies open on the table. The ink is faded at the top of the page and fresh at the bottom."
+    - gap: true
+    - title:
+        - "   FLUSHING GANG. HUT BOOK."
+        - "   Low stretch east of the box: NO NAKED LIGHT. Gas lies there."
+        - "   The fan runs off the junction box. If the lights go, the fan goes."
+        - "   Box cover wants a spanner. {spanner_note}"
+        - "   {scraps_note}"
+        - "   Grey coats came and fitted new cable. No names. A form on plain paper."
+        - "   They say the gang is stood down. Nobody stood us down."
+        - "   They gave us a number for the new door at the weir end, on a slip."
+        - "   Slip is gone. Pencilled it on the plan, by the door, where it cannot be lost."
+    - gap: true
+    - dim: The last line has been written today. The pencil is still sharp.
+  read_tide:
+    - say: "A printed card, pinned to the brick, thumbed soft at the corners:"
+    - gap: true
+    - title:
+        - "   HIGH WATER AT THE OUTFALL"
+        - "   04:10   16:35"
+        - "   THE STORM WEIR SPILLS IN SURGES ON THE FALLING TIDE."
+        - "   NEVER CROSS ON THE FLOOD."
+    - gap: true
+
+  # The junction box
+  open_box:
+    - set: fuseOpen
+    - say: You fit the spanner to the four hex bolts and work them loose one by one. They are stiff, and then suddenly not.
+    - say: The cover comes away. Inside, the wiring has been twisted out of place, and something has been chewed.
+    - dim: (EXAMINE WIRES to work on them.)
+  wires_start:
+    - say: The wires are twisted out of place. Turn each piece until the power gets through.
+    - puzzle: wires
+
+  # The iron door
+  through_door:
+    - say: You haul the iron door wide against its own weight.
+    - say: The hum you have been feeling in the soles of your boots turns into a roar, and a wind of wet cold air shoves the lantern flame flat.
+    - say: Beyond the door the dark is moving.
+    - mode: won
+
+rulesets:
+  # You can always try to piece the map together, wherever you are.
+  mapwork:
+    rules:
+      - verbs: [use, open, assemble, piece, search]
+        nouns: [$scraps]
+        if: "has:map_scraps & !mapDone"
+        do:
+          - say: You spread the torn pieces on the flags and start pushing them around.
+          - puzzle: slide
+      - verbs: [assemble, piece]
+        noObj: true
+        if: "has:map_scraps & !mapDone"
+        do:
+          - say: You spread the torn pieces on the flags and start pushing them around.
+          - puzzle: slide
+      - verbs: [use, open, assemble, piece, search]
+        nouns: [map, plan, scraps, pieces]
+        if: mapDone
+        say: The map is whole already. EXAMINE it if you want to read it again.
+
+puzzles:
+  # The junction box: power in at the top left, out to the low stretch at the bottom right.
+  wires:
+    type: wires
+    title: " JUNCTION BOX - LOW STRETCH "
+    tiles: "{tiles}"
+    done_text: POWER RESTORED.
+    step_back: junction box
+    if: "room:lit_end & fuseOpen & !powerOn"
+    onSolved:
+      - set: powerOn
+      - gap: true
+      - say: The last wire turns into place. A blue spark, a thump, and the box begins to hum.
+      - say: Down the tunnel to the east, one bulb after another comes on. Somewhere out of sight a fan shudders, catches, and starts to turn.
+
+  # The torn map.
+  slide:
+    type: slide
+    title: " TORN MAP "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - "╔═══════════════════╗"
+      - "║ FLUSHERS' PLAN S2 ║"
+      - "║ VAULT ══╦══ BOX ═╗║"
+      - "║         ║        ║║"
+      - "║       ┌─┴─┐      ║║"
+      - "║       │HUT│      ║║"
+      - "║       └───┘      ║║"
+      - "║                  ║║"
+      - "║ DOOR ◄══ LOW ════╝║"
+      - "║ CODE {door_code}         ║"
+      - "║ ░▒░▒░▒░▒░▒░▒░▒░▒░ ║"
+      - "╚═══════════════════╝"
+    done_text: MAP COMPLETE.
+    step_back: map
+    if: "has:map_scraps & !mapDone"
+    onSolved:
+      - set: mapDone
+      - drop: map_scraps
+      - give: map
+      - gap: true
+      - say: The last piece fits. The torn plan lies whole on the flags, with the vault, the hut, the box, the low stretch, and the iron door at the end.
+      - say: "Beside the door, in soft pencil, somebody has written four digits. You read them twice. (The map is yours now: EXAMINE MAP reads it again.)"
+
+rooms:
+  # ── The vault, where the black pipe ended ──
+  vault:
+    area: THE VAULT
+    include: [mapwork]
+    look:
+      - title: The vault
+      - say: A great arched vault under the prison, tall as a church and a good deal colder. Rails are set into its floor. Cobwebs hang from the roof like old rope.
+      - say: Caged electric bulbs burn in a line along the wall to the east, one after another, each a little farther off. A new cable runs beside them, grey and plain, clipped to the brick.
+      - say: Behind you is the low arch you came through. The first bulb is still swinging.
+    rules:
+      - nouns: [$bulbs]
+        say: Plain bulbs in wire cages, every few yards, all burning. Whoever pays for this does not mind the cost.
+      - nouns: [$cable]
+        say: Grey cable, no markings at all, fixed to the Victorian brick with new steel clips. It runs east, bulb to bulb.
+      - nouns: [$rails, spanner, wrench, tool]
+        verbs: [search, take, open]
+        if: "spannerRails & !spannerTaken"
+        say: The rails run on south, away from the bulbs. Nothing lies on them within reach of the lantern here. Try the south end of the vault.
+      - nouns: [$rails]
+        say: Narrow iron rails set in the floor, rusted red. They run south as well as east, and there is a trolley-width of space between them.
+      - nouns: [$archback]
+        say: The arch behind you is the way you came, and it leads only back to the pipe maze and the shaft. You did not climb down here to go back.
+      - nouns: [$cobwebs]
+        say: Old brick, older webs. The roof is lost in the dark above the bulbs.
+      - verbs: [go]
+        dir: [west, up, north]
+        say: Behind you there is only the arch, the maze and the shaft. North is bare brick. The bulbs run east, and the rails run south.
+    exits:
+      east: lit_tunnel
+      south: vault_rails
+    blocked: Brick, and the cold.
+
+  vault_rails:
+    area: THE VAULT
+    include: [mapwork]
+    look:
+      - title: The vault, south end
+      - say: The vault narrows toward its south end, where the rails run on across the floor and stop at a wall of paler brick. The mortar is newer than the rest.
+      - say: A stencil on the new brickwork, black, neat, official, says SECTION 2.
+    rules:
+      # Layout B: the spanner is lying on the rails.
+      - nouns: [$rails, spanner, wrench, tool]
+        verbs: [search, take, open, examine]
+        if: "spannerRails & !spannerTaken"
+        run: take_spanner
+      - nouns: [$rails]
+        say: The rails end at the pale brick. Rust, dust and the dried marks of old boots.
+      - nouns: [wall, brick, bricks, stencil, section, mortar]
+        say: Solid brick, newer than the rest of the vault, and stencilled SECTION 2. Whatever it walls off, you were not meant to see it.
+    exits:
+      north: vault
+    blocked: Brick.
+
+  # ── The lit tunnel ──
+  lit_tunnel:
+    area: THE LIT TUNNEL
+    include: [mapwork]
+    look:
+      - title: The lit tunnel
+      - say: A long barrel-roofed brick tunnel. A shallow channel runs down the middle of the floor, with a walkway of worn flags beside it, and the caged bulbs burn overhead at every few yards.
+      - say: In the north wall is a low plank door.
+      - say: To the east the tunnel goes on, bulb by bulb, to where the lights stop.
+    rules:
+      - nouns: [$bulbs]
+        say: Bulbs in cages, burning steadily. They have been burning a long time. The wire is new but the fittings are not.
+      - nouns: [$cable]
+        say: The grey cable clips along the wall above the bulbs, running east.
+      - nouns: [$channel]
+        say: A dry channel, with a skin of old slime at the bottom. It has not carried water for years. It looks as if it was meant to.
+      - nouns: [$hutdoor]
+        verbs: [go, open, use]
+        go: hut
+      - nouns: [$hutdoor]
+        say: A low plank door in the north wall, swollen with damp and not locked. It opens on a hut.
+    exits:
+      west: vault
+      east: lit_end
+      north: hut
+    blocked: Brick, sweating.
+
+  lit_end:
+    area: THE LIT TUNNEL
+    include: [mapwork]
+    onEnter:
+      - set: seenBox
+    look:
+      - title: The end of the lights
+      - say: The last caged bulb burns over a grey steel box bolted to the wall. The cable runs into it and stops.
+      - if: "!powerOn"
+        say: East of the box the tunnel goes on and dips, and the brick is black. A sour smell comes up the slope, sweetish and wrong.
+      - if: powerOn
+        say: East of the box the tunnel runs on and down, lit bulb by bulb, and the sour smell is thinning.
+    rules:
+      - either: [$box]
+        if: powerOn
+        say: The box hums. A small green lamp burns on its face, and the wiring inside is whole again.
+      - either: [$box]
+        if: fuseOpen
+        run: wires_start
+      - either: [$box]
+        verbs: [open, use, take, search]
+        if: has:spanner
+        run: open_box
+      - either: [$box]
+        verbs: [open, use, take, search]
+        say: Four hex bolts hold the cover on. Your fingers will not shift them. You need a spanner.
+      - either: [$box]
+        say:
+          - "A grey steel box, new, bolted to old brick. A stencilled label:"
+          - "LOW STRETCH. LIGHTS. FAN. NO NAKED LIGHT UNTIL THE FAN IS RUNNING."
+          - "No hum, no glow. The cover is held by four bolts."
+      - nouns: [smell, air, gas]
+        say: Rotten eggs and something sweeter. Your lantern flame leans away from it, east.
+      - verbs: [put, blow, extinguish, douse, snuff]
+        nouns: [lantern, lamp, flame, light]
+        say: You could snuff it. Then you would be walking into bad air in the pitch dark, with nothing to tell you when to stop. The label on the box says to wait for the fan.
+      - nouns: [$bulbs]
+        say: The last bulb in the line, burning steadily over the box. East of it there is nothing but black brick.
+      - nouns: [$cable]
+        say: The grey cable runs into the top of the box and stops. Whatever it feeds is on the far side of the bad air.
+      - nouns: [slope, dark, stretch, tunnel, brick, black]
+        say: The tunnel dips away east into black brick and a sour smell. You can see no farther than the lantern lets you, and the lantern does not like it.
+      - verbs: [go]
+        dir: [east]
+        if: "!powerOn"
+        say: You take one step into the slope. The flame in your lantern turns thin and blue, then shrinks to a bead. Your head swims. The air tastes of old eggs. You back out fast, and the flame climbs yellow again.
+    exits:
+      west: lit_tunnel
+      east:
+        to: low_stretch
+        if: powerOn
+        else: The air is wrong. The lantern flame shrinks to a blue bead, and you back out. The box beside you is dead, and the label on it said something about a fan.
+    blocked: Brick.
+
+  # ── The flushers' hut ──
+  hut:
+    area: THE FLUSHERS' HUT
+    include: [mapwork]
+    look:
+      - title: The flushers' hut
+      - say: A low brick hut, a rest room for sewer men. Benches run along both walls, a cold iron stove squats in one corner, and a row of pegs by the door holds oilskin coats stiff as boards.
+      - say: At the far end, to the east, there is a table.
+      - say: Everything is under dust, except the nearer bench, which has been sat on.
+    rules:
+      # Layout C: the spanner is in the stove.
+      - nouns: [$stove]
+        verbs: [search, take, open, examine]
+        if: "spannerStove & !spannerTaken"
+        run: take_spanner
+      - nouns: [$stove]
+        say: A cold iron stove. Old ash, and a smell of long-ago coal.
+      # Layout A (neither flag): the spanner hangs on a peg.
+      - nouns: [$pegs, spanner, wrench, tool]
+        verbs: [search, take, open, examine]
+        if: "!spannerRails & !spannerStove & !spannerTaken"
+        run: take_spanner
+      - nouns: [$pegs]
+        if: spannerTaken
+        say: Oilskin coats, and a bare peg by the door.
+      - nouns: [$pegs]
+        say: Old oilskin coats, stiff as boards, and a smell of tar.
+      - nouns: [$benches]
+        say: Scrubbed plank benches, worn smooth. The nearer one has no dust on it. Somebody has been sitting here, and not long ago.
+      - nouns: [$hutdoor]
+        verbs: [go, open, use]
+        go: lit_tunnel
+    exits:
+      south: lit_tunnel
+      east: hut_table
+    blocked: Brick.
+
+  hut_table:
+    area: THE FLUSHERS' HUT
+    include: [mapwork]
+    look:
+      - title: The flushers' hut, the table
+      - say: A scrubbed table under a small barred window, set high in the wall. On it stand a dented kettle and a biscuit tin, and a thick book lies open between them.
+      - say: A printed card is pinned to the brick above the table.
+    rules:
+      - nouns: [$log]
+        run: read_log
+      # Layout B: the map pieces are behind the tide table.
+      - nouns: [$tide]
+        verbs: [search, take, open]
+        if: "scrapsBehind & !scrapsTaken"
+        run: take_scraps
+      - nouns: [$tide]
+        run: read_tide
+      # Layout C: the map pieces are in the kettle.
+      - nouns: [$kettle]
+        verbs: [search, take, open]
+        if: "scrapsKettle & !scrapsTaken"
+        run: take_scraps
+      - nouns: [$kettle]
+        if: "scrapsKettle & !scrapsTaken"
+        say: Dented, blackened iron. The lid is loose, and the metal is faintly warm. Something soft shifts inside when you tip it.
+      - nouns: [$kettle]
+        say: Dented, blackened iron. The lid is loose. The metal is faintly warm, as if it had been on a stove an hour ago. There is no stove lit.
+      # Layout A (neither flag): the map pieces are in the tin.
+      - nouns: [$tin]
+        verbs: [search, take, open, examine]
+        if: "!scrapsBehind & !scrapsKettle & !scrapsTaken"
+        run: take_scraps
+      - nouns: [$tin]
+        say: A biscuit tin, long empty. Crumbs, and a pencil stub worn to nothing.
+      - nouns: [$table]
+        say: A scrubbed table with a ring where a kettle stands, and a tin, and a logbook lying open.
+      - nouns: [$window]
+        say: A small barred window set high in the wall. It looks out on brick. Nobody has ever seen anything through it.
+    exits:
+      west: hut
+    blocked: Brick.
+
+  # ── The low stretch and the iron door ──
+  low_stretch:
+    area: THE LOW STRETCH
+    include: [mapwork]
+    look:
+      - title: The low stretch
+      - say: The tunnel dips and runs straight and low, with a caged bulb at every arch, all burning. The roof is near enough to touch.
+      - say: A fan turns somewhere overhead in a brick shaft, thumping softly, and the air is cold and clean now. The sour smell is gone.
+      - say: Far ahead, something clicks, as if a switch has just been thrown.
+    rules:
+      - nouns: [$fan]
+        say: A thumping, a draught on your face, and a spoke of light between the blades. It is working.
+      - nouns: [$bulbs]
+        say: Bulbs in cages, one at every arch. They brighten a little as you pass, as though they knew you were there.
+    exits:
+      west: lit_end
+      east: door_room
+    blocked: Brick.
+
+  door_room:
+    area: THE IRON DOOR
+    include: [mapwork]
+    look:
+      - title: The iron door
+      - say: The low stretch ends at a door of riveted iron, black with age, set in a round arch. Water has run down it for a century and left a green beard.
+      - say: Somebody has cut a hole in the iron beside the handle wheel and set a steel keypad into it, ten buttons and a small grey display. It is the newest thing here.
+      - if: doorOpen
+        say: The door stands open on a roaring dark.
+      - if: "!doorOpen"
+        say: Behind the door, a sound you feel in your boots before you hear it, and a damp wind in the cracks.
+    rules:
+      - verbs: [enter]
+        if: doorOpen
+        say: The door is already open.
+      - verbs: [enter]
+        code: "{door_code}"
+        do:
+          - set: doorOpen
+          - say: "You punch in {digits|1}. The display goes green."
+          - say: Inside the iron, bolts draw back one after another. Somewhere on the far side, a great weight of water goes on falling.
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - NO "
+      - verbs: [enter]
+        say: The display shows four blank slots. It wants four digits.
+      - nouns: [$keypad]
+        say: "A steel keypad in an iron door. Ten buttons, a small grey display, four blank slots. (Type ENTER and four digits.)"
+      - nouns: [$irondoor]
+        verbs: [open, use, go]
+        if: doorOpen
+        run: through_door
+      - nouns: [$irondoor]
+        verbs: [open, use, go]
+        say: Locked. There is no handle on this side, only a wheel with its spokes cut off, and the keypad.
+      - nouns: [$irondoor]
+        say: Riveted iron, a century of green slime, and a steel keypad that does not belong.
+      - verbs: [go]
+        dir: [east]
+        if: doorOpen
+        run: through_door
+      - verbs: [go]
+        dir: [east]
+        say: The iron door is shut. The keypad wants four digits.
+    exits:
+      west: low_stretch
+    blocked: Brick, and iron.
+
+hints:
+  - id: follow-lights
+    if: "!seenBox & !has:spanner & room:vault*"
+    lines:
+      - The bulbs show the way. Follow them east from the vault.
+      - The lit tunnel has a low plank door in its north wall, and the lights run on to a steel box at its east end.
+      - "From the vault where you started (from the rails, go N first), type: E, then E, then look at the box."
+  - id: door-through
+    if: doorOpen
+    lines:
+      - The iron door stands open on the sound of the weir.
+      - "Type: OPEN DOOR"
+  - id: door-code
+    if: "room:door_room & mapDone"
+    lines:
+      - The keypad wants four digits. Somebody wrote the number down in pencil, where it could not be lost.
+      - Read the map. EXAMINE MAP shows the number beside the door.
+      - "Type: ENTER {door_code}"
+  - id: door-nomap
+    if: "room:door_room"
+    lines:
+      - The keypad wants four digits you have not got yet. The logbook in the flushers' hut mentioned where the number was pencilled.
+      - It was written on the plan, beside the door. The torn pieces of the plan are in the hut, north of the lit tunnel. {scraps_hint_a}
+      - "The number is {door_code}. At the keypad, type: ENTER {door_code}"
+  - id: wires
+    if: "fuseOpen & !powerOn"
+    lines:
+      - The wiring in the box is twisted out of place. EXAMINE WIRES to work on it.
+      - Tap a piece of wire to turn it. Lit wire shows the power getting through.
+      - "{wires_hint}"
+  - id: box
+    if: "has:spanner & !powerOn"
+    lines:
+      - You have the spanner. The junction box is at the east end of the lit tunnel, where the bulbs stop.
+      - The cover is held by four bolts. The spanner fits them.
+      - "From the vault, go EAST twice. At the box, type: OPEN BOX"
+  - id: spanner
+    if: "!has:spanner & !powerOn"
+    lines:
+      - The bulbs stop at a dead junction box at the east end of the lit tunnel, with bad air beyond it. The box has to work before you can go on, and its cover is bolted shut.
+      - You need a spanner. The flushers' hut, north of the lit tunnel, has a logbook that says where the spanner lives.
+      - "{spanner_hint_a}"
+      - "{spanner_hint_b}"
+  - id: map-assemble
+    if: "has:map_scraps & !mapDone"
+    lines:
+      - You are carrying the torn pieces of a plan. They fit together.
+      - Piece the picture together. Slide the tiles into the gap until the whole picture is there.
+      - "Type: USE MAP"
+  - id: map-find
+    if: "!mapDone"
+    lines:
+      - The iron door at the end of the low stretch has a keypad. The flushers' logbook said where its number was written.
+      - It was pencilled on the plan, and the plan was torn up. Find the pieces. {scraps_hint_a}
+      - "{scraps_hint_b}"
+  - id: to-door
+    lines:
+      - You have the number. The iron door is at the east end of the low stretch.
+      - "From the box, go EAST, EAST. Type: ENTER {door_code}"
+
+win:
+  lines:
+    - The noise on the other side of the door is not a machine. It is water.
+    - Somebody pinned a warning about this water to a wall behind you. You are about to find out why.
+  area: THE STORM WEIR
+
+solution:
+  - "{fetch_spanner}"
+  - "{fetch_scraps}"
+  - "{logbook_walk}"
+  - "{fetch_back}"
+  - open box
+  - examine wires
+  - solve: wires
+  - use map
+  - solve: slide
+  - e
+  - e
+  - enter {door_code}
+  - open door

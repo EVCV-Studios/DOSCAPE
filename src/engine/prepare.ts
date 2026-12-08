@@ -21,7 +21,7 @@ const dict = <T>(): Record<string, T> => Object.create(null) as Record<string, T
 const cond = (text: string | undefined): Cond | undefined => (text === undefined ? undefined : (parseCond(text) as Cond));
 const many = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : [v as string]);
 
-export function prepareChapter(d: Data): Chapter {
+export function prepareChapter(d: Data, variant: Chapter['variant'] = { index: 0, name: 'A', count: 1 }): Chapter {
   const words: Data = d.words ?? {};
   /** Put each `$name` list in place. */
   const expand = (list: string[]): string[] => list.flatMap((w) => (w.startsWith('$') && Object.hasOwn(words, w.slice(1)) ? (words[w.slice(1)] as string[]) : [w]));
@@ -99,5 +99,6 @@ export function prepareChapter(d: Data): Chapter {
     items, snippets, rulesets, rooms, hints, puzzles,
     win: { title: win.title, lines: win.lines === undefined ? [] : many(win.lines), area: win.area },
     solution: d.solution ?? [],
+    variant,
   };
 }

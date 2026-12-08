@@ -12,6 +12,61 @@ title: THE CELL
 blurb: Wake in the dark. Find a way out.
 par: 100
 
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one and is
+# exactly the chapter as it was first written. A run plays one of them.
+#   A: the spoon is in the pillow;           4 screws, clock at 3,  code 4369
+#   B: the spoon is taped under the bucket;  5 screws, clock at 7,  code 5769
+#   C: the spoon is behind the brick;        3 screws, clock at 9,  code 3969
+# The player can always find every answer in the game: the clues below use {placeholders}.
+variants:
+  A:
+    values:
+      screws: "4"
+      screws_word: four
+      screws_count: "One... two... three... four."
+      clock_hour: "3"
+      clock_word: three
+      arrows: "^  >  >  v  >  ^"
+      arrow_key: "^ is NORTH, > is EAST, v is SOUTH."
+      route: [north, east, east, south, east, north]
+      route_key: "N, E, E, S, E, N"
+      route_cmds: [n, e, e, s, e, n]
+      code: "4369"
+      spoon_hint: Something flat is hidden in the bunk. SEARCH it.
+      fetch_spoon: [n, search bunk, e, examine bucket, n]
+  B:
+    flags: [spoonMoved, spoonInCorner]
+    values:
+      screws: "5"
+      screws_word: five
+      screws_count: "One... two... three... four... five."
+      clock_hour: "7"
+      clock_word: seven
+      arrows: ">  ^  <  ^  >  v"
+      arrow_key: "^ is NORTH, > is EAST, v is SOUTH, < is WEST."
+      route: [east, north, west, north, east, south]
+      route_key: "E, N, W, N, E, S"
+      route_cmds: [e, n, w, n, e, s]
+      code: "5769"
+      spoon_hint: Something flat is taped under the bucket in the east corner. SEARCH the bucket.
+      fetch_spoon: [e, e, search bucket, examine bucket, n]
+  C:
+    flags: [spoonMoved, spoonInWall]
+    values:
+      screws: "3"
+      screws_word: three
+      screws_count: "One... two... three."
+      clock_hour: "9"
+      clock_word: nine
+      arrows: "v  <  ^  ^  >  <"
+      arrow_key: "^ is NORTH, > is EAST, v is SOUTH, < is WEST."
+      route: [south, west, north, north, east, west]
+      route_key: "S, W, N, N, E, W"
+      route_cmds: [s, w, n, n, e, w]
+      code: "3969"
+      spoon_hint: Something flat was hidden behind the loose brick on the west wall. The riddle there opens it.
+      fetch_spoon: [e, e, examine bucket, n]
+
 start:
   room: cell
 
@@ -19,6 +74,9 @@ start:
 intro:
   - You wake on cold concrete.
   - Your head is pounding. You have no memory of how you got here.
+
+# Words the game does not know that the bunk reacts to (STAND ON BUNK, LIE ON BUNK).
+extra_verbs: [stand, lie, sit]
 
 # ── Things you can carry ────────────────────────────────────────────────
 items:
@@ -76,13 +134,18 @@ snippets:
   unscrew_vent:
     - set: ventOpen
     - say: You stand on the bunk and work each screw with the flattened spoon handle.
-    - say: One... two... three... four. The grille clatters onto the bunk.
+    - say: "{screws_count} The grille clatters onto the bunk."
     - say: Cold air breathes out of the dark.
   enter_duct:
     - say: You haul yourself up into the duct. The candlelight fades behind you.
     - go: duct
   override_digits:
-    - title: "OVERRIDE DIGITS:  4 - 3 - 6"
+    - title: "OVERRIDE DIGITS:  {screws} - {clock_hour} - 6"
+  take_spoon_bucket:
+    - set: spoonTaken
+    - give: spoon
+    - say: You run your hand under the rim of the bucket. Something flat is taped there.
+    - say: You peel off a bent teaspoon. Its handle has been filed flat. (Taken.)
   plate_riddle:
     - say: "Words are engraved around the finished picture:"
     - gap: true
@@ -132,7 +195,7 @@ puzzles:
   # The air duct: the route is scratched on the bottom of the bucket.
   duct:
     type: maze
-    route: [north, east, east, south, east, north]
+    route: "{route}"
     junctions:
       - The duct runs off in every direction. Your elbows ring on the metal.
       - Another junction. Dust coats your tongue.
@@ -162,9 +225,9 @@ puzzles:
       - gap: true
     questions:
       - q: Q1/3  HOW MANY SCREWS HELD THE VENT IN YOUR CELL?
-        a: ["4", four]
+        a: ["{screws}", "{screws_word}"]
       - q: Q2/3  WHAT HOUR DOES THE STOPPED CLOCK SHOW?
-        a: ["3", three]
+        a: ["{clock_hour}", "{clock_word}"]
       - q: Q3/3  HOW MANY ARROWS WERE SCRATCHED ON THE BUCKET?
         a: ["6", six]
     quit: [quit, exit, logoff, log off, bye, leave]
@@ -204,7 +267,7 @@ puzzles:
     onSolved:
       - set: plateSolved
       - gap: true
-      - say: "The last tile clicks home. The brass picture is whole: an old coin, a face in profile."
+      - say: "The last tile clicks home. The brass picture is whole: an old coin, a smiling face over the year 1989."
       - gap: true
       - run: plate_riddle
 
@@ -250,6 +313,11 @@ rooms:
       - if: "!ventOpen"
         say: Something is set into the wall high above the bunk.
     rules:
+      # In layouts B and C the spoon is somewhere else, so the bunk hides nothing.
+      - nouns: [$bunk]
+        verbs: [search, open, examine]
+        if: spoonMoved
+        say: A thin mattress and a flat pillow. Nothing is hidden in them.
       # The spoon is hidden in the pillow.
       - nouns: [$bunk]
         verbs: [search, open]
@@ -268,9 +336,17 @@ rooms:
       - nouns: [$bunk]
         verbs: [examine]
         say: A metal bunk. The mattress is thin. The pillow is oddly lumpy.
+      # Lying down is a joke. Climbing or standing on the bunk is how you reach the vent.
       - nouns: [$bunk]
-        verbs: [go, use]
+        verbs: [lie, sit, wait]
         say: You lie down. It is very uncomfortable. You get back up.
+      - nouns: [$bunk]
+        verbs: [go, use, stand]
+        if: ventOpen
+        say: You climb onto the bunk. The open vent is right in front of you. You could crawl in.
+      - nouns: [$bunk]
+        verbs: [go, use, stand]
+        say: You climb onto the bunk. From up here the vent in the wall is within reach.
       # The vent (any of its words, in either half of "use X on Y").
       - either: [$vent]
         verbs: [examine, search]
@@ -278,7 +354,7 @@ rooms:
         say: A square duct, just wide enough to crawl into. Cold air flows out of it.
       - either: [$vent]
         verbs: [examine, search]
-        say: An air vent. A rusted grille, shoulder-wide, held in by four flat-head screws. You could reach it standing on the bunk.
+        say: An air vent. A rusted grille, shoulder-wide, held in by {screws_word} flat-head screws. You could reach it standing on the bunk.
       - either: [$vent]
         verbs: [go]
         if: ventOpen
@@ -319,12 +395,16 @@ rooms:
       - title: Cell, east corner
       - say: The corner smells. A dented metal bucket stands here.
     rules:
+      # Layout B: the spoon is taped under the bucket.
+      - verbs: [search]
+        if: "spoonInCorner & !spoonTaken"
+        run: take_spoon_bucket
       - nouns: [$bucket]
         verbs: [examine, search, use, open]
         do:
           - say: "Empty, thankfully. You tilt it. Scratched into the bottom:"
           - gap: true
-          - title: "      ^  >  >  v  >  ^"
+          - title: "      {arrows}"
           - gap: true
           - say: "...and underneath, smaller: \"FOLLOW THE AIR.\""
       - nouns: [$bucket]
@@ -388,6 +468,12 @@ rooms:
           - say: '"Footsteps," you say aloud.'
           - say: A click inside the wall. A brick grinds outward and drops to the floor.
           - say: Tucked in the hollow behind it is a folded note. (Taken.)
+          - if: spoonInWall
+            set: spoonTaken
+          - if: spoonInWall
+            give: spoon
+          - if: spoonInWall
+            say: Wedged beside it, in the dust, is a bent teaspoon with its handle filed flat. (Taken.)
       - verbs: [answer]
         say: '"{obj}," you say. The wall says nothing back.'
     exits:
@@ -453,7 +539,7 @@ rooms:
       - say: On the wall above it hangs a round clock.
     rules:
       - nouns: [clock]
-        say: The clock has stopped. Its hands are frozen at 3:15.
+        say: "The clock has stopped. Its hands are frozen at {clock_hour}:15."
       - nouns: [desk, drawer, drawers]
         say: The drawers are empty except for dust and a dead spider.
       - nouns: [$computer]
@@ -485,13 +571,13 @@ rooms:
       - nouns: [$keypad]
         verbs: [examine, use, search]
         say: "A keypad. Ten worn buttons and a red display: [_ _ _ _]. Four digits."
-      # The keypad: ENTER and four digits. The code is 4 + 3 + 6 from the quiz,
-      # and 9 (the letters in FOOTSTEPS) from the note.
+      # The keypad: ENTER and four digits. The code is the screws + the clock hour + the
+      # arrows (6) from the quiz, and 9 (the letters in FOOTSTEPS) from the note.
       - verbs: [enter]
         if: doorOpen
         say: The door is already open.
       - verbs: [enter]
-        code: "4369"
+        code: "{code}"
         do:
           - set: doorOpen
           - say: You punch in {digits|1}. The display flashes.
@@ -596,7 +682,7 @@ hints:
     if: "room:cell* & !ventOpen"
     lines:
       - Look above the bunk at the north end of the cell.
-      - The vent is held by screws. Something flat is hidden in the bunk. SEARCH it.
+      - The vent is held by screws. {spoon_hint}
       - "Type: USE SPOON ON VENT"
   - id: maze-enter
     if: "room:cell*"
@@ -607,25 +693,32 @@ hints:
     if: "room:duct"
     lines:
       - Somebody before you scratched the route somewhere in the cell. Check the east corner.
-      - "The arrows on the bucket: ^ is NORTH, > is EAST, v is SOUTH."
-      - "From the vent opening type: N, E, E, S, E, N"
+      - "The arrows on the bucket: {arrow_key}"
+      - "From the vent opening type: {route_key}"
   - id: quiz
     if: "room:control* & !quizDone & seenDesk"
     lines:
       - The computer only asks about things you have seen. You can QUIT and go look.
       - Count the screws on the vent. Read the clock above the computer. Count the arrows on the bucket.
-      - "Answers: 4, 3, 6."
+      - "Answers: {screws}, {clock_hour}, 6."
   - id: explore2
     if: "room:control* & !quizDone"
     lines:
       - Walk around this room. There is a glow to the WEST, and something big to the EAST.
       - The glowing thing to the west is a computer. USE it.
+  # A player who left the cell without answering the wall riddle has no note, and no way back for it.
+  - id: keypad-no-note
+    if: "room:control* & !has:note"
+    lines:
+      - The machine gave you three digits. The fourth was on a note in your cell, behind a loose brick under the carving on the west wall. You never freed it, and the vent is out of reach now.
+      - "The carving was a riddle: the more of me you take, the more you leave behind. The answer is FOOTSTEPS. The fourth digit is how many letters it has: 9."
+      - "The keypad is EAST of the landing. Type: ENTER {code}"
   - id: keypad
     if: "room:control*"
     lines:
       - The machine gave you three digits. The note in your pocket explains the fourth.
       - "Count the letters in the riddle answer that freed the note: F-O-O-T-S-T-E-P-S."
-      - "The keypad is EAST of the landing. Type: ENTER 4369"
+      - "The keypad is EAST of the landing. Type: ENTER {code}"
   - id: final
     if: "room:corridor & !exitOpen & plateSolved"
     lines:
@@ -649,28 +742,17 @@ solution:
   - examine scratches
   - say footsteps
   - read note
-  - n
-  - search bunk
-  - e
-  - examine bucket
-  - n
+  - "{fetch_spoon}"       # where the spoon is depends on the layout
   - use spoon on vent
   - up
-  - n
-  - e
-  - e
-  - s
-  - e
-  - n
+  - "{route_cmds}"
   - w
   - examine clock
   - use computer
-  - "4"
-  - three
-  - "6"
+  - solve: security       # answers every question, in whatever order this run asks them
   - e
   - e
-  - enter 4369
+  - enter {code}
   - e
   - examine plate
   - solve: slide

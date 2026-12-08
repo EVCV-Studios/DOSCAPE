@@ -5,14 +5,18 @@
 import { describe, it, expect } from 'vitest';
 import { registerChapter, startChapter, getChapter, CHAPTER_META, LAST_CHAPTER } from '../src/engine/chapters';
 import { ChapterError } from '../src/engine/validate';
+import { allVariants } from '../src/engine/variants';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const CH20 = Object.values(import.meta.glob('/chapters/ch20.yaml', { eager: true, import: 'default' }))[0] as Record<string, any>;
 import { step, intro, statusFor, promptFor, solvePuzzle, puzzleConfig, newState, type State } from '../src/engine/game';
 
 const text = (lines: { text: string }[]) => lines.map((l) => l.text).join('\n');
 const play = (s: State, cmds: string[]) => cmds.map((c) => text(step(s, c, 1000)));
 
-/** A made-up chapter 3, as it would arrive: plain JSON. Different rooms, items, flags and ids from chapters 1 and 2. */
+/** A made-up chapter 21 (the first of a later disk), as it would arrive: plain JSON. Different rooms, items, flags and ids from chapters 1 and 2. */
 const chapter3 = () => JSON.parse(JSON.stringify({
-  chapter: 3, title: 'THE LIBRARY', blurb: 'Quiet, please.', par: 12,
+  chapter: 21, title: 'THE LIBRARY', blurb: 'Quiet, please.', par: 12,
   start: { room: 'lobby', flags: ['badge'], inv: ['torch'] },
   intro: ['The doors lock behind you.', 'Dust hangs in the torchlight.'],
   items: {
@@ -92,26 +96,26 @@ const chapter3 = () => JSON.parse(JSON.stringify({
 
 describe('adding a chapter that arrives later', () => {
   it('registers valid JSON and the menus see it', () => {
-    expect(LAST_CHAPTER).toBe(2);
-    const ch = registerChapter(chapter3(), { source: 'disk2/ch03.json' });
-    expect(ch.n).toBe(3);
-    expect(LAST_CHAPTER).toBe(3);
-    expect(CHAPTER_META.map((c) => c.n)).toEqual([1, 2, 3]);
-    expect(CHAPTER_META[2]).toEqual({ n: 3, title: 'THE LIBRARY', blurb: 'Quiet, please.', par: 12 });
-    expect(getChapter(3)?.title).toBe('THE LIBRARY');
+    expect(LAST_CHAPTER).toBe(20);
+    const ch = registerChapter(chapter3(), { source: 'disk3/ch21.json' });
+    expect(ch.n).toBe(21);
+    expect(LAST_CHAPTER).toBe(21);
+    expect(CHAPTER_META.map((c) => c.n)).toEqual(Array.from({ length: 21 }, (_, i) => i + 1));
+    expect(CHAPTER_META[20]).toEqual({ n: 21, title: 'THE LIBRARY', blurb: 'Quiet, please.', par: 12 });
+    expect(getChapter(21)?.title).toBe('THE LIBRARY');
   });
 
   it('starts with the chapter\'s own room, flags and items', () => {
-    const s = startChapter(3, 5);
-    expect(s).toMatchObject({ room: 'lobby', inv: ['torch'], flags: { badge: true }, chapter: 3, startedAt: 5, mode: 'play', beam: 0 });
+    const s = startChapter(21, 5);
+    expect(s).toMatchObject({ room: 'lobby', inv: ['torch'], flags: { badge: true }, chapter: 21, startedAt: 5, mode: 'play', beam: 0 });
     const lines = text(intro(s));
-    expect(lines).toContain('CHAPTER 3: THE LIBRARY');
+    expect(lines).toContain('CHAPTER 21: THE LIBRARY');
     expect(lines).toContain('The doors lock behind you.');
     expect(lines).toContain('Lobby');
   });
 
   it('plays it with the generic rules', () => {
-    const s = startChapter(3, 0);
+    const s = startChapter(21, 0);
     // a ruleset that is on until a flag is set
     expect(text(step(s, 'search'))).toBe('Dust everywhere.');
     // examining something you carry
@@ -150,7 +154,7 @@ describe('adding a chapter that arrives later', () => {
   });
 
   it('runs every puzzle type from data', () => {
-    const s = startChapter(3, 0);
+    const s = startChapter(21, 0);
     // maze: wrong turn, back out at the start, then the route
     play(s, ['east']);
     expect(s.room).toBe('stacks');
@@ -186,27 +190,26 @@ describe('adding a chapter that arrives later', () => {
     expect(solvePuzzle(s, 'jig')).toEqual([]);
   });
 
-  it('ends with the chapter\'s own win screen (and chapter 2 now points to it)', () => {
-    const s = startChapter(3, 0);
+  it('ends with the chapter\'s own win screen (and chapter 20, the end of disk 2, now points to it)', () => {
+    const s = startChapter(21, 0);
     const last = play(s, chapter3().solution).pop()!;
     expect(s.mode).toBe('won');
     expect(last).toContain('YOU ESCAPED');
-    // Chapter 2 is no longer the last one: its win screen would now offer chapter 3.
-    const t = startChapter(2, 0);
-    t.room = 'yard_gate';
-    t.flags = { ...t.flags, powerOn: true };
-    t.inv = ['key'];
-    const lines = text(step(t, 'unlock gate', 1000));
-    expect(lines).toContain('CHAPTER 2 COMPLETE');
-    expect(lines).toContain('Press ENTER for CHAPTER 3: THE LIBRARY.');
+    // Chapter 20 is no longer the last one: its win screen now offers chapter 21.
+    const t = startChapter(20, 0);
+    let out = '';
+    for (const c of allVariants(CH20)[0].solution as (string | { solve: string })[]) out = text(typeof c === 'string' ? step(t, c, 1000) : solvePuzzle(t, c.solve));
+    expect(t.mode).toBe('won');
+    expect(out).toContain('END OF DISK 2');
+    expect(out).toContain('Press ENTER for CHAPTER 21: THE LIBRARY.');
   });
 
   it('a chapter can change its win screen', () => {
     const d = chapter3();
-    d.chapter = 4;
+    d.chapter = 22;
     d.win = { title: '*** SILENCE AT LAST ***', lines: ['The doors unlock.'], area: 'THE STREET' };
     registerChapter(d);
-    const s = startChapter(4, 0);
+    const s = startChapter(22, 0);
     const out = play(s, d.solution).pop()!;
     expect(out).toContain('*** SILENCE AT LAST ***\nThe doors unlock.');
     expect(statusFor(s)).toEqual(['THE STREET', `MOVES ${s.moves}`]);
@@ -217,16 +220,16 @@ describe('a chapter that cannot be trusted', () => {
   it('is refused with a readable list of problems, and nothing changes', () => {
     const before = LAST_CHAPTER;
     const bad = chapter3();
-    bad.chapter = 9;
+    bad.chapter = 95;
     bad.rooms.lobby.exits.east = 'nowhere';
     bad.rooms.lobby.rules.push({ eval: 'alert(1)', say: 'x' });
-    expect(() => registerChapter(bad, { source: 'disk9/ch09.json' })).toThrow(ChapterError);
-    try { registerChapter(bad, { source: 'disk9/ch09.json' }); } catch (e) {
-      expect((e as ChapterError).message).toContain('disk9/ch09.json: rooms.lobby.exits.east: unknown room "nowhere"');
+    expect(() => registerChapter(bad, { source: 'disk9/ch95.json' })).toThrow(ChapterError);
+    try { registerChapter(bad, { source: 'disk9/ch95.json' }); } catch (e) {
+      expect((e as ChapterError).message).toContain('disk9/ch95.json: rooms.lobby.exits.east: unknown room "nowhere"');
       expect((e as ChapterError).issues.length).toBeGreaterThanOrEqual(2);
     }
     expect(LAST_CHAPTER).toBe(before);
-    expect(getChapter(9)).toBeUndefined();
+    expect(getChapter(95)).toBeUndefined();
   });
 });
 
@@ -247,7 +250,7 @@ describe('runs the engine has to cope with', () => {
   });
 
   it('typed words that match inherited object keys are just unknown words', () => {
-    const s = startChapter(3, 0);
+    const s = startChapter(21, 0);
     expect(() => play(s, ['go constructor', 'go __proto__', 'go toString', 'solve hasOwnProperty'])).not.toThrow();
     expect(solvePuzzle(s, 'constructor')).toEqual([]);
   });

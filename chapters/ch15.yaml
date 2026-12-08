@@ -1,0 +1,701 @@
+# CHAPTER 15: THE WARD
+#
+# The door marked WARD from the generator hall (chapter 14) opens on the ward door (coat pegs).
+#   Ward door -> the aisle between the beds (hub)
+#     -> west beds 1-4 and east beds 5-8 (small frosted bulbs: which beds are calling)
+#     -> the far end: the nurses' station (round sheet, the call board = the lamps puzzle)
+#        and the Quiet Room door, bolted until the calls are answered
+#     -> the Quiet Room (chair, headphones, the hum) -> the booth behind the glass
+#        (the shelf of reels, the archive door).
+# A torn photograph (the sliding picture) is your own face and your subject number.
+# That number finds your reel on the shelf. The reel is what the archive door wants to see.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 15
+title: THE WARD
+blurb: The beds are made. Someone is calling.
+par: 75
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+# subject_no is chapter 5's file number for the same layout; session_no comes up again on the reel in chapter 16.
+#   A: subject 3147, session 14; beds 2, 4, 5, 7 call, lowest first -> 2457; the photo is in the desk drawer
+#   B: subject 5208, session 21; beds 1, 3, 5, 8 call, highest first -> 8531; the photo is in a coat pocket by the door
+#   C: subject 2761, session 17; beds 1, 4, 6, 7 call, east row first, then west -> 6714; the photo is under a pillow
+variants:
+  A:
+    values:
+      subject_no: "3147"
+      session_no: "14"
+      call_code: "2457"
+      call_rule:
+        - "   ANSWER THE CALLS LOWEST BED FIRST."
+      call_work: "The beds with a lit bulb are 2, 4, 5 and 7. The sheet says lowest bed first, so the order is 2, 4, 5, 7."
+      calls_w: "Over bed 1, nothing. Over bed 2, a small yellow bulb burning. Over bed 3, nothing. Over bed 4, a small yellow bulb burning."
+      calls_e: "Over bed 5, a small yellow bulb burning. Over bed 6, nothing. Over bed 7, a small yellow bulb burning. Over bed 8, nothing."
+      photo_hint_a: "Look for a place where somebody on night duty would keep odds and ends. The nurses' station is at the far end of the ward, on the west side."
+      photo_hint_b: "In the nurses' station, type: SEARCH DESK"
+      photo_door: [look]
+      photo_desk: [search desk]
+      photo_east: [look]
+  B:
+    flags: [photoInCoat]
+    values:
+      subject_no: "5208"
+      session_no: "21"
+      call_code: "8531"
+      call_rule:
+        - "   ANSWER THE CALLS HIGHEST BED FIRST."
+      call_work: "The beds with a lit bulb are 1, 3, 5 and 8. The sheet says highest bed first, so the order is 8, 5, 3, 1."
+      calls_w: "Over bed 1, a small yellow bulb burning. Over bed 2, nothing. Over bed 3, a small yellow bulb burning. Over bed 4, nothing."
+      calls_e: "Over bed 5, a small yellow bulb burning. Over bed 6, nothing. Over bed 7, nothing. Over bed 8, a small yellow bulb burning."
+      photo_hint_a: "The coats on the pegs are the same grey as the one you are wearing. Somebody was sloppy with theirs. The pegs are in the entrance, where you came in."
+      photo_hint_b: "At the entrance, type: SEARCH COATS"
+      photo_door: [search coats]
+      photo_desk: [look]
+      photo_east: [look]
+  C:
+    flags: [photoInBed]
+    values:
+      subject_no: "2761"
+      session_no: "17"
+      call_code: "6714"
+      call_rule:
+        - "   ANSWER THE CALLS EAST ROW FIRST, THEN WEST ROW."
+        - "   LOWEST BED FIRST WITHIN EACH ROW."
+      call_work: "The beds with a lit bulb are 1, 4, 6 and 7. The sheet says east row first (6, 7) and then the west row (1, 4), lowest first in each, so the order is 6, 7, 1, 4."
+      calls_w: "Over bed 1, a small yellow bulb burning. Over bed 2, nothing. Over bed 3, nothing. Over bed 4, a small yellow bulb burning."
+      calls_e: "Over bed 5, nothing. Over bed 6, a small yellow bulb burning. Over bed 7, a small yellow bulb burning. Over bed 8, nothing."
+      photo_hint_a: "One bed in the ward is not made as neatly as the others. It is on the east side."
+      photo_hint_b: "In the east wing, type: SEARCH PILLOW"
+      photo_door: [look]
+      photo_desk: [look]
+      photo_east: [search pillow]
+
+start:
+  room: ward_door
+  inv: [torch]
+
+intro:
+  - Behind you, the engine's thump thins to a pulse in the soles of your feet.
+  - You switch the torch off. You do not need it. Every light in here is on.
+  - A long, clean, quiet room. It smells of starch and warm dust. Somewhere, very low, there is a hum.
+
+extra_verbs: [sit, wear, put, listen, arrange, spread, insert, show, slide, feed, play]
+
+items:
+  torch:
+    name: a heavy torch
+    aliases: [torch, flashlight]
+    desc: A heavy rubber torch, the beam gone yellow with age. You have switched it off. In here there is no need.
+  photo:
+    name: a torn photograph
+    aliases: [photo, photograph, pieces, squares, torn photo]
+    desc: A photograph torn into nine squares, soft at the edges from a great deal of handling. It will not lie flat. (USE it, to try to piece it together.)
+  reel:
+    name: a reel of tape
+    aliases: [reel, tape, spool]
+    desc: "A flat reel of brown tape in a grey card box. A typed label is gummed to the lid: SUBJECT {subject_no}. SESSION {session_no}. NOT TO BE PLAYED TO SUBJECT."
+
+words:
+  coats: [coat, coats, peg, pegs, pocket, pockets]
+  sign: [sign, card, notice, framed]
+  hum: [hum, humming, sound, noise]
+  cagebulbs: [cage, cages, caged, lights, ceiling]
+  bulbs: [bulb, bulbs, light, lamp, lamps, bracket, brackets, call, calls, button, buttons, cord, cords, glass, frosted]
+  beds: [bed, beds, mattress, blanket, blankets, sheets, linen, plate, plates, number, numbers, frame, corners]
+  cardholders: [holder, holders, cards, card]
+  windows: [window, windows, blind, blinds, slat, sky, glass]
+  pillow: [pillow, pillows, crooked, case]
+  board: [board, indicator, indicators, windows, studs, stud, plate, brass, panel]
+  sheet: [sheet, round, rota, paper, typed, page, initials]
+  desk: [desk, drawer, drawers, forms, stool]
+  clipboard: [clipboard, clip, list, register]
+  clock: [clock, hands]
+  quietdoor: [door, padded, padding, window, bolt]
+  bench: [bench, seat]
+  chair: [chair, seat, armchair, cloth]
+  phones: [headphones, headphone, phones, earphones, hook, cups]
+  padding: [padding, walls, wall, floor, room]
+  shelf: [shelf, shelves, shelving, boxes, box, labels, label, reel, reels, tape, tapes]
+  recdesk: [switches, switch, desk, clock, strip, notes, operator]
+  glass: [glass, panel, pane, booth]
+  slot: [slot, lamp, label, door, archive, steel]
+
+snippets:
+  # The photograph
+  take_photo_desk:
+    - set: photoTaken
+    - give: photo
+    - say: Under a drift of blank forms at the back of the drawer, a photograph, torn into nine pieces and held together by a perished rubber band. (Taken.)
+    - dim: (USE PHOTO to try to piece it together.)
+  take_photo_coat:
+    - set: photoTaken
+    - give: photo
+    - say: In the pocket of the nearest coat, folded small, a photograph torn into nine pieces. The pocket is otherwise empty. (Taken.)
+    - dim: (USE PHOTO to try to piece it together.)
+  take_photo_bed:
+    - set: photoTaken
+    - give: photo
+    - say: You slide a hand under the crooked pillow. Pushed deep into the pillowcase, nine torn pieces of a photograph. (Taken.)
+    - dim: (USE PHOTO to try to piece it together.)
+  spread_photo:
+    - say: You spread the nine pieces out on your knee. They are cut like a puzzle, one square missing, so that nobody could read it at a glance.
+    - puzzle: slide
+  show_face:
+    - say: "The picture lies whole in your hand: a face, and under it a line of typed capitals."
+    - gap: true
+    - title:
+        - "   SUBJECT {subject_no}"
+        - "   NO NAME GIVEN"
+    - gap: true
+
+  # The nurses' station
+  read_sheet:
+    - set: seenRule
+    - say: A single sheet of plain typed paper, pinned over the desk. No letterhead. No signature, only initials.
+    - gap: true
+    - title:
+        - "   NIGHT ROUND - WARD"
+        - "   BEDS TO BE KEPT MADE. THE LIGHTS ARE NEVER TO GO OUT."
+        - "   A BED THAT IS CALLING SHOWS A LIGHT OVER THE HEAD."
+        - "   THE BOARD'S OWN INDICATORS ARE UNRELIABLE: GO AND LOOK."
+        - "{call_rule}"
+        - "   ENTER THE BED NUMBERS ON THE BOARD. THE QUIET ROOM RELEASES"
+        - "   WHEN EVERY CALL HAS BEEN ANSWERED.   -R.H."
+    - gap: true
+  describe_board:
+    - if: callsAnswered
+      say: The little windows on the call board are dark, and so are the four lamps. Nobody is calling.
+    - if: "!callsAnswered"
+      say: A wooden call board with eight small glass windows in two rows, numbered 1 to 8, each over a dead bulb. A brass plate reads CALL INDICATORS - NO SIGNAL.
+    - if: "!callsAnswered"
+      say: "Below the windows are four brass studs, each with a small lamp beneath it, and a second plate:"
+    - if: "!callsAnswered"
+      title:
+        - "   ANSWER CALLS"
+        - "   ■ = RIGHT BED, RIGHT PLACE IN THE ORDER"
+        - "   ○ = RIGHT BED, WRONG PLACE"
+        - "   · = NOT A CALLING BED"
+    - if: "!callsAnswered"
+      dim: (Type ENTER and four digits, like ENTER 1234.)
+
+  # The Quiet Room
+  use_phones:
+    - say: You lift the headphones off their hook. They are heavier than they look. You hold one cup a little way from your ear.
+    - say: The hum turns into a voice. A patient one, counting down. "Ten. Nine. Eight."
+    - say: You drop them. They swing on the hook, and for a moment the counting goes on, very small, before it stops.
+  refuse_chair:
+    - say: You put a hand on the back of the chair, and your knees begin to decide for you. You step away from it. You do not sit.
+  take_reel:
+    - set: reelTaken
+    - give: reel
+    - say: "Your number. The box is no different from its neighbours, and you hold it a while before you open the lid. A reel of brown tape. A typed label: SUBJECT {subject_no}. SESSION {session_no}. (Taken.)"
+  leave_ward:
+    - say: You slide the reel into the slot. A lamp turns from amber to green. The reel slides back out into your hand, and somewhere in the steel a lock lets go.
+    - say: You go through. The door closes behind you with a soft, padded click, and the hum stops as if it had been cut with a knife.
+    - mode: won
+
+rulesets:
+  # The photograph works anywhere, once you have it.
+  photo_rules:
+    rules:
+      - nouns: [photo, photograph, pieces, squares]
+        verbs: [use, open, search, arrange, spread]
+        if: "has:photo & photoSolved"
+        run: show_face
+      - nouns: [photo, photograph, pieces, squares]
+        verbs: [use, open, search, arrange, spread]
+        if: has:photo
+        run: spread_photo
+
+puzzles:
+  # The call board: the beds that are calling, in the order the sheet gives.
+  board:
+    type: lamps
+    code: "{call_code}"
+    bad_length: The board has four studs, so it takes four digits.
+    right:
+      - set: callsAnswered
+      - say: All four lamps glow steady.
+      - say: Along both rows of beds, the small bulbs go out, one after another, as if each had been answered.
+      - say: Then the lights of the ward sag, brown, for the length of a heartbeat, and recover. Far below you something very old takes the strain.
+      - say: At the far end of the ward, a bolt slides back.
+    wrong:
+      - say: The studs spring back. Somewhere in the ward a bell rings once, very small, and stops.
+
+  # The torn photograph. The bottom-right square is the gap.
+  slide:
+    type: slide
+    title: " PHOTOGRAPH "
+    tile_w: 7
+    tile_h: 4
+    art:
+      - '╔═══════════════════╗'
+      - '║                   ║'
+      - '║      _______      ║'
+      - '║    /         \    ║'
+      - '║   /  _     _  \   ║'
+      - '║  |  (o)   (o)  |  ║'
+      - '║  |      |      |  ║'
+      - '║   \   \___/   /   ║'
+      - '║    \_________/    ║'
+      - '║   SUBJECT {subject_no}    ║'
+      - '║  NO NAME GIVEN    ║'
+      - '╚═══════════════════╝'
+    done_text: A FACE.
+    step_back: photograph
+    if: "has:photo & !photoSolved"
+    onSolved:
+      - set: photoSolved
+      - gap: true
+      - say: The last square drops home. The photograph is whole, and it is a face.
+      - say: It is your own. You know it the way you know a word you have said too many times. It has gone strange, and it is still yours.
+      - say: "Under it, in typed capitals, a line:"
+      - title:
+          - "   SUBJECT {subject_no}"
+          - "   NO NAME GIVEN"
+      - gap: true
+      - say: For a moment the ward is not here. A grey room. A chair with a high back. A hum so low it is more a pressure than a sound. A hand on your shoulder, kind and tired.
+      - say: A voice says, "Count back from ten for me."
+      - say: You were counting. You remember that you were counting. You do not remember what happened when you reached one.
+      - gap: true
+      - say: The ward comes back. The bulbs hum. Nothing has moved.
+
+rooms:
+  # ── By the door ──
+  ward_door:
+    area: THE WARD
+    include: [photo_rules]
+    look:
+      - title: Ward, by the door
+      - say: A tiled lobby, painted pale green to shoulder height and cream above. A row of pegs along one wall holds a dozen grey coats, all alike, all buttoned to the neck.
+      - say: The door you came through is behind you. The ward opens out to the north.
+    rules:
+      # Layout B: the photograph is in a coat pocket.
+      - nouns: [$coats]
+        verbs: [search, take, open, use]
+        if: "photoInCoat & !photoTaken"
+        run: take_photo_coat
+      - nouns: [$coats]
+        verbs: [search, take, open, use]
+        say: Grey coats, the same as the one you are wearing. You go through a few pockets. A handkerchief. A pencil worn to a stub. Nothing worth having.
+      - nouns: [$coats]
+        say: Grey wool coats, buttoned to the neck, one to a peg. Every one is a little too clean.
+      - nouns: [$sign]
+        say:
+          - "A framed card, in capitals:"
+          - "   WARD.  QUIET, PLEASE."
+          - "   THE LIGHTS ARE NEVER TO BE SWITCHED OFF."
+          - "   VISITORS BY ARRANGEMENT ONLY."
+      - nouns: [door, marked, ward]
+        say: A plain steel door marked WARD. There is no handle on this side, only a plate. You are not going back that way.
+      - verbs: [go]
+        dir: [south]
+        say: The door has closed behind you. There is no handle on this side. You are not going back that way.
+      - nouns: [$hum]
+        say: Very low, from the north. You feel it more than hear it.
+      - nouns: [tile, tiles, wall, walls, floor, paint, lobby]
+        say: Pale green to shoulder height, cream above, scrubbed so often that the pattern has gone out of the tiles. Nothing has been written on any of it.
+    exits:
+      north: ward_aisle
+    blocked: Tiled wall.
+
+  # ── The aisle (hub) ──
+  ward_aisle:
+    area: THE WARD
+    include: [photo_rules]
+    look:
+      - title: Ward, the aisle
+      - say: A long, high room with a tiled floor, running away to the north. Iron beds stand in two neat rows, one along each wall, with white sheets pulled so tight they look painted on. Not one is slept in.
+      - say: A bulb in a wire cage hangs every few metres, and every one is burning. Over each bed head, on a little bracket, is a smaller bulb of frosted glass.
+      - say: A wing of four beds lies to the west and another to the east. At the far end of the ward, to the north, there is a glass-fronted station and a padded door.
+    rules:
+      - nouns: [$cagebulbs]
+        say: Yellow bulbs in wire cages, every one lit. Somebody makes very sure of that.
+      - nouns: [$bulbs]
+        say: The small frosted bulbs hang over the bed heads. From here you cannot tell whether any of them is lit. You would have to stand by the beds.
+      - nouns: [$beds]
+        say: Iron beds with brass number plates. The west side is the first wing, and the east the second. You would have to go closer to see more.
+      - nouns: [$hum]
+        say: Steady, so low you might think it was your own blood. It is stronger to the north.
+      - verbs: [search]
+        say: Floor, tiles, beds. Nothing here. The ward is very tidy, and tidy places keep things in particular spots.
+    exits:
+      north: ward_end
+      south: ward_door
+      west: ward_west
+      east: ward_east
+    blocked: Tiled wall, and the end of a bed.
+
+  # ── The west beds (1-4) ──
+  ward_west:
+    area: THE WARD
+    include: [photo_rules]
+    look:
+      - title: Ward, west beds
+      - say: Four iron beds stand against the west wall, with a brass number plate at each head, 1 to 4. Each is made with hospital corners, and each pillow is smooth.
+      - say: Over every bed head hangs a bulb of frosted glass, with a cord and a push button beside it. The card holders at the foot of the beds are empty.
+    rules:
+      - verbs: [enter]
+        nouns: [button, buttons, cord, cords, push]
+        say: You press the nearest button. Nothing happens. The cord hangs, the bulb stays as it was. Nobody up here has been asked for.
+      - nouns: [$pillow]
+        say: Square, smooth and plump. No head has ever lain on it.
+      - nouns: [$bulbs]
+        if: callsAnswered
+        say: The little bulbs over the four beds are dark now. Nobody is calling.
+      - nouns: [$bulbs]
+        do:
+          - set: seenWest
+          - say: "You stand at each bed and look up at its bulb:"
+          - say: "{calls_w}"
+          - say: Every bed is empty. Every cord hangs straight down. Nobody has touched a button, and still some of them are calling.
+      - nouns: [$cardholders]
+        say: Brass card holders, one at the foot of each bed, all empty. Whoever slept here was never given a name to put in them.
+      - nouns: [$beds]
+        verbs: [search, take, open]
+        say: Hospital corners, hard mattresses, nothing under any of them but floor. The beds have been made by hands that do not leave a crease.
+      - nouns: [$beds]
+        say: Beds 1, 2, 3 and 4, numbered on brass plates. Made so tight you could bounce a coin off them. The pillows have no dent in them at all.
+      - verbs: [search]
+        say: Linen, iron, tile. Nothing to find.
+    exits:
+      east: ward_aisle
+    blocked: Wall, and a made bed.
+
+  # ── The east beds (5-8) ──
+  ward_east:
+    area: THE WARD
+    include: [photo_rules]
+    look:
+      - title: Ward, east beds
+      - say: Four more iron beds against the east wall, numbered 5 to 8, each with its bulb of frosted glass over the head. Above them, a row of tall windows with the blinds drawn.
+      - if: "photoInBed & !photoTaken"
+        say: Three of the beds are made to the last crease. The pillow on the last of them sits a little crooked.
+    rules:
+      # Layout C: the photograph is under the crooked pillow.
+      - nouns: [$pillow]
+        verbs: [search, take, open, use, examine]
+        if: "photoInBed & !photoTaken"
+        run: take_photo_bed
+      - verbs: [enter]
+        nouns: [button, buttons, cord, cords, push]
+        say: You press the nearest button. Nothing happens. The cord hangs, the bulb stays as it was. Nobody up here has been asked for.
+      - nouns: [$bulbs]
+        if: callsAnswered
+        say: The little bulbs over the four beds are dark now. Nobody is calling.
+      - nouns: [$bulbs]
+        do:
+          - set: seenEast
+          - say: "You stand at each bed and look up at its bulb:"
+          - say: "{calls_e}"
+          - say: Every bed is empty. Every cord hangs straight down. Nobody has touched a button, and still some of them are calling.
+      - nouns: [$windows]
+        say:
+          - You lift a slat of the nearest blind. Behind the glass there is brick.
+          - Someone has painted a pale blue sky on it, with a few small clouds and, high in one corner, a bird. The paint is fresh. It looks as if it is done again every so often.
+      - nouns: [$pillow]
+        say: Square, smooth and plump. No head has ever lain on it.
+      - nouns: [$beds]
+        verbs: [search, take, open]
+        if: "photoInBed & !photoTaken"
+        say: You run a hand over the pillows. All are smooth but the last one, which has been pulled out of true.
+      - nouns: [$beds]
+        verbs: [search, take, open]
+        say: Hospital corners, hard mattresses, nothing under any of them but floor.
+      - nouns: [$beds]
+        say: Beds 5, 6, 7 and 8, numbered on brass plates. Made so tight they look carved.
+      - verbs: [search]
+        say: Linen, iron, tile. Nothing to find.
+    exits:
+      west: ward_aisle
+    blocked: Wall, and the blinds.
+
+  # ── The far end of the ward ──
+  ward_end:
+    area: THE WARD
+    include: [photo_rules]
+    look:
+      - title: Ward, far end
+      - say: The beds stop here. A wooden bench stands against the east wall. To the west is a glass-fronted station with its door ajar, and in the north wall there is a heavy padded door with a round window set at head height.
+      - if: "!callsAnswered"
+        say: A brass plate beside the padded door has been polished until you can see your face in it.
+      - if: callsAnswered
+        say: The bolt on the padded door has slid back. The door stands a hand's breadth ajar.
+    rules:
+      - nouns: [$quietdoor]
+        verbs: [open, use, go]
+        if: callsAnswered
+        go: quiet_room
+      - nouns: [$quietdoor]
+        verbs: [open, use, go]
+        say: Bolted from the other side. It does not move. The brass plate beside it reads, QUIET ROOM. RELEASED BY THE CALL BOARD.
+      - nouns: [$quietdoor]
+        say: Through the round window, grey padding, a high-backed chair facing the wall, and a pair of headphones hanging on a hook. Nothing moves. The hum is loudest here.
+      - nouns: [plate, brass]
+        say: QUIET ROOM. RELEASED BY THE CALL BOARD.
+      - nouns: [$bench]
+        say: A wooden bench for waiting. The seat is worn pale, as if a great many people had sat on it with their hands between their knees.
+      - nouns: [station, office]
+        verbs: [go, open, use]
+        go: nurses_station
+      - nouns: [station, office]
+        say: A glass-fronted station, the size of a cupboard, its door ajar. A desk, a clipboard, a board on the back wall. It is to the west.
+      - nouns: [$hum]
+        say: It comes from the padded door, or from behind it. It has a pitch you can feel in your teeth.
+    exits:
+      south: ward_aisle
+      west: nurses_station
+      north:
+        to: quiet_room
+        if: callsAnswered
+        else: The padded door is bolted. A brass plate beside it reads, QUIET ROOM. RELEASED BY THE CALL BOARD.
+    blocked: Tiled wall.
+
+  # ── The nurses' station ──
+  nurses_station:
+    area: THE WARD
+    include: [photo_rules]
+    look:
+      - title: Nurses' station
+      - say: A glass-fronted office the size of a cupboard. A steel desk with a stool pushed under it, a clipboard on a hook, and a wall clock stopped at ten to four.
+      - say: On the back wall hangs a wooden call board with a brass plate.
+      - if: "!callsAnswered"
+        say: A sheet of typed paper is pinned above the desk.
+    rules:
+      - nouns: [$sheet]
+        run: read_sheet
+      - nouns: [$board]
+        run: describe_board
+      - nouns: [$clipboard]
+        say:
+          - "A typed list on a clipboard:"
+          - "   SUBJECTS ON WARD TONIGHT: NONE."
+          - "   BEDS AIRED. LINEN CHANGED. LIGHTS ON.   -R.H."
+      - nouns: [$clock]
+        say: The hands are stopped, but the second hand quivers on its pin, as if it were still deciding.
+      # Layout A: the photograph is in the desk drawer.
+      - nouns: [$desk]
+        verbs: [search, take, open, use]
+        if: "!photoInCoat & !photoInBed & !photoTaken"
+        run: take_photo_desk
+      - nouns: [$desk]
+        verbs: [search, take, open, use]
+        say: Pens, luggage tags with no names on them, a stapler, a drift of blank forms. Nothing you need.
+      - nouns: [$desk]
+        say: A steel desk with one drawer, and a stool. The sheet is pinned above it.
+      # ENTER and four digits (see the `board` puzzle).
+      - verbs: [enter]
+        if: callsAnswered
+        say: The board is dark. There are no calls left to answer.
+      - verbs: [enter]
+        puzzle: board
+    exits:
+      east: ward_end
+    blocked: Glass, and a steel desk.
+
+  # ── The Quiet Room ──
+  quiet_room:
+    area: THE QUIET ROOM
+    include: [photo_rules]
+    onEnter:
+      - set: seenQuiet
+    look:
+      - title: The Quiet Room
+      - say: A round room, small enough to touch both sides, lined from floor to ceiling in grey padding. A bulb in a cage burns overhead. There is no window, and there is not a mark on the padding anywhere.
+      - say: In the middle, bolted to the floor and facing the wall, is a deep padded chair. Heavy headphones hang from a hook on one arm. The hum comes from everywhere at once, so low you feel it behind your eyes instead of hearing it.
+      - say: A narrow door in the padding on the east side is marked STAFF. The way you came in is south.
+    rules:
+      - verbs: [sit]
+        run: refuse_chair
+      - nouns: [$chair]
+        verbs: [use, go]
+        run: refuse_chair
+      - nouns: [$chair]
+        say: A deep chair in grey cloth, high in the back, bolted down. The seat is worn pale in the middle and the ends of the arms are worn pale too. Not by many people. By the same few, again and again.
+      - nouns: [$phones]
+        verbs: [take, use, wear, put, listen, open]
+        run: use_phones
+      - nouns: [$phones]
+        say: Heavy black headphones on a coiled cord. The cord runs into the padding. The cups are worn smooth.
+      - verbs: [listen]
+        say: The hum comes from everywhere at once. If you stop breathing, something small and patient underneath it seems to be counting.
+      - nouns: [$hum]
+        say: It does not come from any one place. It has no beat. It is the sound of something that never needs to stop.
+      - nouns: [$padding]
+        say: Soft, grey and unmarked. Nothing in this room has an edge, and nothing has an echo. Whatever is said in here goes nowhere.
+      - nouns: [staff, door, narrow]
+        verbs: [open, use, go]
+        go: quiet_booth
+      - verbs: [search]
+        say: Padding, a chair, a hook. If this room ever had secrets, it did not keep them where you could find them.
+    exits:
+      south: ward_end
+      east: quiet_booth
+    blocked: Padding. It gives a little, and then it does not.
+
+  # ── The booth behind the glass ──
+  quiet_booth:
+    area: THE QUIET ROOM
+    include: [photo_rules]
+    look:
+      - title: The booth
+      - say: A narrow room behind a long panel of glass, from which the chair can be watched. A recording desk with a row of switches stands under a clock. Floor-to-ceiling shelves of flat grey boxes fill the back wall, each with a typed label.
+      - say: In the north wall is a steel door marked ARCHIVE. Beside it, a slot the width of a reel box, with a lamp over it.
+    rules:
+      # Putting the reel back on the shelf is not what it is for.
+      - verbs: [put, use, slide, insert, feed]
+        with: [shelf, shelves, boxes, gap]
+        if: has:reel
+        say: You hold the reel over the gap in the shelf, and stop. It is the one thing in the whole archive that is yours. You keep it.
+      - verbs: [put, use, slide, insert, feed, show]
+        with: [desk, switches, switch, glass, pane, strip, clock]
+        if: has:reel
+        say: The recording desk has nothing on it to thread a reel on. The only thing in here that wants one is the slot by the archive door.
+      # Showing the reel to the slot opens the archive door.
+      - verbs: [use, put, insert, show, slide, feed]
+        nouns: [reel, tape, spool]
+        with: [slot, lamp, archive, steel, door]
+        if: has:reel
+        run: leave_ward
+      - verbs: [use, put, insert, show, slide, feed]
+        nouns: [reel, tape, spool]
+        if: has:reel
+        run: leave_ward
+      - verbs: [play, listen]
+        say: Nothing in the booth will play a reel. There is only the slot by the archive door, and a recording desk with nothing on it to thread.
+      # Taking the reel: a number from the photograph.
+      - nouns: [$shelf]
+        verbs: [take, search, open, examine, use]
+        if: has:reel
+        say: You have your reel. The others belong to other people.
+      - nouns: [$shelf]
+        verbs: [take, search, open, examine, use]
+        code: "{subject_no}"
+        run: take_reel
+      - nouns: [$shelf]
+        verbs: [take, search, open, examine, use]
+        digits: 4
+        say: "Reel {digits}: SUBJECT {digits}. Somebody else's afternoon. You put it back."
+      - verbs: [enter]
+        if: has:reel
+        say: You have your reel already.
+      - verbs: [enter]
+        code: "{subject_no}"
+        run: take_reel
+      - verbs: [enter]
+        digits: 4
+        say: "Reel {digits}: SUBJECT {digits}. Somebody else's afternoon. You put it back."
+      - nouns: [$shelf]
+        say:
+          - Hundreds of flat grey boxes in number order, each with a reel inside and a typed label. The labels carry numbers, never names.
+          - You would have to know which number you wanted. TAKE REEL and a number, like TAKE REEL 1234, and it will find that one.
+      - nouns: [$recdesk]
+        say:
+          - "A row of switches labelled HUM, LEVEL and SESSION. HUM is up. A typed strip is taped to the desk:"
+          - "   NOTES FOR THE OPERATOR.  SUBJECTS ASK FOR THE WINDOW AT FIRST."
+          - "   DO NOT ANSWER. AFTER THE FIFTH SESSION THEY STOP ASKING.   -R.H."
+      - nouns: [$glass]
+        say: Through the glass, the chair, from behind. Whoever sat in it would never have seen who was watching.
+      # The archive door reads the reel.
+      - nouns: [$slot]
+        verbs: [open, use, go, put, take]
+        if: has:reel
+        run: leave_ward
+      - nouns: [$slot]
+        verbs: [open, use, go, put, take]
+        say: The door will not move. Beside it, a slot the size of a reel box, a dead amber lamp, and a small label that says SHOW REEL.
+      - nouns: [$slot]
+        say: A steel door marked ARCHIVE. Beside it a slot, a lamp, and a label that says SHOW REEL.
+      - verbs: [go]
+        dir: [north]
+        if: has:reel
+        run: leave_ward
+      - verbs: [go]
+        dir: [north]
+        say: The door will not move. Beside it, a slot the size of a reel box, a dead amber lamp, and a small label that says SHOW REEL.
+    exits:
+      west: quiet_room
+    blocked: Shelves, and a steel door.
+
+hints:
+  - id: leave
+    if: has:reel
+    lines:
+      - You have your reel. The archive door is in the north wall of the booth, behind the Quiet Room.
+      - From the far end of the ward go NORTH into the Quiet Room, and then EAST through the narrow door marked STAFF. The slot by the door wants to see your reel.
+      - "In the booth, type: OPEN DOOR"
+  - id: reel
+    if: "photoSolved & callsAnswered"
+    lines:
+      - The photograph gave you your number, and the Quiet Room is open. Reels are kept in number order somewhere behind the chair.
+      - The shelves are in the booth, through the narrow door on the east side of the Quiet Room. You can TAKE REEL and a number.
+      - "At the shelves, type: TAKE REEL {subject_no}"
+  - id: photo-fit
+    if: "has:photo & !photoSolved"
+    lines:
+      - The photograph is in nine pieces. USE it, and you will get a sliding picture.
+      - Slide the squares into the gap until the picture is whole. Get the top row right first, then the middle row, and the last squares fall into place.
+      - "Type: USE PHOTO, then work the sliding picture until the face is whole."
+  - id: calls-enter
+    if: "!callsAnswered & seenRule & seenWest & seenEast"
+    lines:
+      - You have read the sheet and seen which beds are calling. The call board is in the nurses' station, west of the far end of the ward.
+      - "Work out the order the sheet wants. {call_work}"
+      - "At the call board, type: ENTER {call_code}"
+  - id: calls-bulbs
+    if: "!callsAnswered & seenRule & !seenWest | !callsAnswered & seenRule & !seenEast"
+    lines:
+      - The sheet says a bed that is calling shows a light. The call board cannot be trusted, so you have to go and look at the beds.
+      - There is a wing of beds on each side of the aisle. EXAMINE BULBS in the west wing (beds 1 to 4) and the east wing (beds 5 to 8).
+      - "{call_work} At the call board in the nurses' station, type: ENTER {call_code}"
+  - id: calls-rule
+    if: "!callsAnswered"
+    lines:
+      - The padded door at the far end of the ward is bolted. Something at the far end must release it.
+      - Walk to the far end of the ward and look in the nurses' station on the west side. EXAMINE SHEET and the call board, then go and look at the bulbs over the beds.
+      - "{call_work} At the call board in the nurses' station, type: ENTER {call_code}"
+  - id: photo-find
+    if: "!photoTaken"
+    lines:
+      - The Quiet Room is open, and the reel you want is in there, but you need your number to find it. Somewhere in the ward someone left a picture of you lying around.
+      - "{photo_hint_a}"
+      - "{photo_hint_b}"
+  - id: anything-else
+    lines:
+      - The padded door at the far end of the ward is open now. Go NORTH from the far end.
+      - Look around the Quiet Room, and go EAST through the narrow door marked STAFF.
+
+win:
+  lines:
+    - The hum is gone. In its place, the hush of a long room where nothing is ever said aloud.
+    - Behind you, in the Quiet Room, the chair faces the wall.
+  area: THE ARCHIVE
+
+solution:
+  - "{photo_door}"
+  - n
+  - w
+  - examine bulbs
+  - e
+  - e
+  - examine bulbs
+  - "{photo_east}"
+  - w
+  - n
+  - w
+  - examine sheet
+  - examine board
+  - "{photo_desk}"
+  - enter 1234
+  - enter {call_code}
+  - use photo
+  - solve: slide
+  - e
+  - n
+  - e
+  - take reel {subject_no}
+  - open door

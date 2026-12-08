@@ -1,0 +1,850 @@
+# CHAPTER 19: THE FLOODGATES
+#
+# The old goods line (chapter 18) ends at a bricked arch. Through a gap in the brick: the tidal outfall.
+#   Landing (hub) -> the keeper's hut: tide board, desk (the keeper's rules, his log, the wall),
+#                    and the interlock panel (a quiz about the chamber, then a lamps lock: the four gate sills)
+#                 -> the catwalk (the tide gauge: WAIT here for slack water)
+#                 -> the gate end: the name board, the winch (it wants the handle), and the four flap gates
+#                    (two plates to the north, two to the south)
+#                 -> the sump steps below the landing.
+#   Bolts off + slack water + the handle = the gates open. Out into the mud; the torch is lost in the river.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 19
+title: THE FLOODGATES
+blurb: The river is on the other side. Wait for it to let go.
+par: 80
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+# The tide is a cycle of six states: high water, falling, falling, SLACK, rising, rising. Each WAIT moves it one on.
+#   A: starts at high water (3 waits); handle on the hooks in the hut;   SALTER, red band 3, low water 03:21, sills 4 2 7 5
+#   B: starts falling (2 waits);       handle in the toolbox on the catwalk; MEDLAR, red band 4, low water 04:15, sills 6 1 3 9
+#   C: starts rising (4 waits);        handle on the sump steps;            TANNER, red band 2, low water 01:09, sills 8 3 6 2
+# The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      outfall_name: SALTER
+      outfall_ans: salter
+      low_mark: "3"
+      low_word: three
+      lv0: "15"
+      lv1: "11"
+      lv2: "7"
+      lv4: "8"
+      lv5: "12"
+      low_time_text: "03:21"
+      low_time_a: "0321"
+      low_time_b: "321"
+      high_time_text: "09:27"
+      tide_row1: "   MON                    08:01    01:55"
+      tide_row2: "   TUE                    08:44    02:38"
+      handle_place: ON THE HOOKS BY THE HUT DOOR.
+      handle_hint_a: The keeper's rules card in the hut says where the handle is kept. It is in the hut itself.
+      handle_hint_b: "Go to the hut, north of the landing, and type: SEARCH HOOKS"
+      gate_code: "4275"
+      plate_1: "The brass plate says: No. 1. SILL 4 FT."
+      plate_2: "The brass plate says: No. 2. SILL 2 FT."
+      plate_3: "The brass plate says: No. 3. SILL SEVEN FT."
+      plate_4: "Where the figure should be on the brass plate there is only a tally, scratched with a nail: four strokes, and a fifth struck across them. The plate says: No. 4. SILL, and then the tally."
+      wait_hint: It takes three waits from the start.
+      fetch_handle: [n, search hooks, s]
+      wait_cmds: [wait, wait, wait]
+  B:
+    flags: [handleInToolbox, tide1]
+    values:
+      outfall_name: MEDLAR
+      outfall_ans: medlar
+      low_mark: "4"
+      low_word: four
+      lv0: "17"
+      lv1: "13"
+      lv2: "9"
+      lv4: "10"
+      lv5: "14"
+      low_time_text: "04:15"
+      low_time_a: "0415"
+      low_time_b: "415"
+      high_time_text: "10:28"
+      tide_row1: "   TUE                    08:55    02:43"
+      tide_row2: "   WED                    09:42    03:30"
+      handle_place: IN THE TOOLBOX ON THE CATWALK.
+      handle_hint_a: The keeper's rules card in the hut says where the handle is kept. It is on the catwalk, east of the landing.
+      handle_hint_b: "Go EAST to the catwalk and type: SEARCH TOOLBOX"
+      gate_code: "6139"
+      plate_1: "The brass plate says: No. 1. SILL SIX FT."
+      plate_2: "The brass plate says: No. 2. SILL 1 FT."
+      plate_3: "Where the figure should be on the brass plate there is only a tally, scratched with a nail: three strokes. The plate says: No. 3. SILL, and then the tally."
+      plate_4: "The brass plate says: No. 4. SILL 9 FT."
+      wait_hint: It takes two waits from the start.
+      fetch_handle: [e, search toolbox, w]
+      wait_cmds: [wait, wait]
+  C:
+    flags: [handleInSump, tide5]
+    values:
+      outfall_name: TANNER
+      outfall_ans: tanner
+      low_mark: "2"
+      low_word: two
+      lv0: "14"
+      lv1: "10"
+      lv2: "6"
+      lv4: "7"
+      lv5: "11"
+      low_time_text: "01:09"
+      low_time_a: "0109"
+      low_time_b: "109"
+      high_time_text: "07:22"
+      tide_row1: "   SUN                    05:50    23:37"
+      tide_row2: "   MON                    06:36    00:23"
+      handle_place: ON THE STEPS BELOW THE LANDING.
+      handle_hint_a: The keeper's rules card in the hut says where the handle is kept. It is on the steps below the landing.
+      handle_hint_b: "Go SOUTH from the landing, down the steps, and type: SEARCH STEPS"
+      gate_code: "8362"
+      plate_1: "The brass plate says: No. 1. SILL 8 FT."
+      plate_2: "Where the figure should be on the brass plate there is only a tally, scratched with a nail: three strokes. The plate says: No. 2. SILL, and then the tally."
+      plate_3: "The brass plate says: No. 3. SILL SIX FT."
+      plate_4: "The brass plate says: No. 4. SILL 2 FT."
+      wait_hint: It takes four waits from the start, because the flood has to finish first.
+      fetch_handle: [s, search steps, n]
+      wait_cmds: [wait, wait, wait, wait]
+
+start:
+  room: landing
+  inv: [torch]
+
+intro:
+  - You wriggle through the gap on your stomach, torch first, and the bricked arch and the old line are behind you.
+  - The air changes. Salt, mud and cold iron. Somewhere ahead, a great weight of water leans against a wall, and the wall leans back.
+
+extra_verbs: [turn, wind]
+
+items:
+  torch:
+    name: a heavy torch
+    aliases: [torch, flashlight]
+    desc: A heavy rubber torch with a dented head. The beam is yellow, and it gets weaker every time you look.
+  handle:
+    name: a winch handle
+    aliases: [handle, crank, winch handle, crank handle]
+    desc: A long iron handle, worn bright where hands have held it. One end is shaped to fit a square spindle.
+
+words:
+  gap: [gap, arch, bricks, brick, hole, courses]
+  channel: [channel, water, river, tide, tides, black, surface, flow, stream]
+  catwalk: [catwalk, walkway, grating, rail, rails, railing, floor, iron]
+  roof: [roof, vault, ceiling, drip, drips]
+  hut: [hut, cabin, office, window, door, glass]
+  gauge: [gauge, staff, scale, ruler, marks, band, red, feet, paint, level]
+  toolbox: [toolbox, box, tools, chest, lid, tool]
+  gates: [gates, gate, flaps, flap, slabs, slab, doors, openings, arches, hinges, rivets]
+  plates: [plate, plates, figure, figures, sill, sills, number, numbers, brass]
+  winch: [winch, wheel, spindle, drum, drums, shaft, gearing, gear, chains, chain, housing]
+  nameboard: [name, nameboard, board, lettering, letters, sign, banner, above]
+  tideboard: [board, slate, tides, table, chalk, times, chalkboard, tide]
+  hooks: [hooks, hook, nail, nails, pegs, peg, oilskins, oilskin, coat, coats]
+  desk: [desk, drawer, drawers]
+  rules: [rules, card, cards, regulations, instructions, keeper, notice, notices]
+  ramp: [ramp, slope, outside]
+  log: [log, logbook, book, ledger, entries]
+  slip: [slip, paper, papers, typed, typing, sheet]
+  scratches: [scratches, scratch, wall, tally, writing, message, words]
+  kettle: [kettle, mug, cup, stove, tea, spirit]
+  bunk: [bunk, bed, blanket, cot]
+  panel: [panel, console, controls, dials, dial, brass, enamel, screen, keyboard, computer, terminal, machine, studs, stud, interlock]
+  lamps: [lamps, lamp, indicators, indicator, bulbs, bezels, lights]
+  steps: [steps, step, stairs, stair, ledge, weed, rubbish]
+  ring: [ring, chain, rusted, iron]
+  stairs: [stair, stairs, ladder, ironwork]
+
+snippets:
+  # ── The handle: where it is depends on the layout ──
+  take_handle_hooks:
+    - set: handleTaken
+    - give: handle
+    - say: Among the stiff oilskins on the hooks, one thing is not cloth. A long iron handle, worn bright by hands. (Taken.)
+  take_handle_toolbox:
+    - set: handleTaken
+    - give: handle
+    - say: Under a tin of grease and a handful of waste cotton, in the bottom of the toolbox, lies a long iron handle worn bright by hands. (Taken.)
+  take_handle_steps:
+    - set: handleTaken
+    - give: handle
+    - say: Half under a drift of weed on the second step lies a long iron handle, worn bright by hands. Someone dropped it here, a long time ago, and never went back for it. (Taken.)
+
+  # ── The tide gauge ──
+  gauge_line:
+    - if: tide1
+      say: "The staff shows the river at {lv1} feet, and it is moving: slowly, steadily downward. The tide is going out."
+      stop: true
+    - if: tide2
+      say: "The staff shows the river at {lv2} feet. Still falling."
+      stop: true
+    - if: tide3
+      say: "The staff shows the river at {low_mark} feet, exactly at the red band. The water lies flat and slack in the channel, neither coming nor going."
+      stop: true
+    - if: tide4
+      say: "The staff shows the river at {lv4} feet, and it is rising. The flood has turned."
+      stop: true
+    - if: tide5
+      say: "The staff shows the river at {lv5} feet. Rising."
+      stop: true
+    - say: "The staff shows the river at {lv0} feet. High water. It lies in the channel as still as oil."
+  describe_gauge:
+    - say: A white staff is painted down the channel wall, marked in feet, the numbers climbing to the roof. Across it, in red paint, a broad band.
+    - say: "The red band is painted at {low_mark} feet."
+    - run: gauge_line
+    - if: "!tide3"
+      dim: (The staff only changes as time passes. WAIT lets an hour go by.)
+
+  # ── The hut ──
+  read_tides:
+    - say: "A slate board, chalked in a neat, flat hand:"
+    - gap: true
+    - title:
+        - "   TIDES THIS WEEK        HIGH     LOW"
+        - "{tide_row1}"
+        - "{tide_row2}"
+        - "   TONIGHT                {high_time_text}    {low_time_text}"
+    - gap: true
+    - say: The line for TONIGHT has been underlined, twice.
+  read_rules:
+    - say: "A printed card, yellow and curling, tacked to the wall above the desk:"
+    - gap: true
+    - title:
+        - "   KEEPER'S RULES - OUTFALL"
+        - "   1. THE GATES ARE WORKED AT SLACK WATER ONLY,"
+        - "      WHEN THE RIVER STANDS AT THE RED BAND"
+        - "      ON THE STAFF. NEVER ON THE FLOOD."
+        - "   2. THE INTERLOCK PANEL RELEASES THE BOLTS."
+        - "      IT ASKS THE KEEPER THREE THINGS: THE BAND,"
+        - "      THE TIDE, THE NAME. THEN IT WANTS THE SILL"
+        - "      OF EACH GATE, GATE 1 FIRST. THEY ARE ON THE PLATES."
+        - "   3. THE WINCH HANDLE IS KEPT {handle_place}"
+    - gap: true
+  read_log:
+    - say: "The keeper's log lies open on the desk, in pencil. The last entries are very short."
+    - gap: true
+    - title:
+        - "   Gates worked this quarter: none."
+        - "   Told them the interlock still wants its three answers. They said nobody is coming this way."
+        - "   Somebody came this way. Wet, no boots, standing on the catwalk looking at the water."
+        - "   I told them nothing. It is not my place. They went back the way they came."
+        - "   Third time now. They never know the tide."
+        - "   Lights on, as ordered. Don't ask what for."
+    - gap: true
+    - dim: The pencil stops there.
+  read_slip:
+    - say: "Pinned over the corner of the desk is a sheet of plain paper, typed, with no signature:"
+    - gap: true
+    - title:
+        - "   KEEPER POST DISCONTINUED."
+        - "   OUTFALL TO REMAIN SEALED UNTIL FURTHER NOTICE."
+        - "   MAIN SUPPLY TO BE MAINTAINED AT ALL TIMES."
+        - "   R.H."
+    - gap: true
+  read_scratches:
+    - say: "Scratched into the brick above the bunk, with a nail or the point of a knife, deep and in a shaking hand:"
+    - gap: true
+    - title:
+        - "   I OPENED THEM ON THE FLOOD."
+        - "   THE RIVER CAME IN."
+        - "   DON'T."
+        - "   WAIT FOR THE RED BAND."
+    - gap: true
+    - say: Under it, in smaller letters, neat and careful, is one more line. You read it twice. You cannot say why you think you know the hand.
+    - title: "   IT WILL LET GO. IT ALWAYS DOES."
+
+  # ── The interlock panel ──
+  panel_asleep:
+    - say: A green screen set in the brass shows a single line, blinking.
+    - sys: "OUTFALL.EXE  KEEPER'S CHECK  [USE PANEL]"
+  panel_live:
+    - sys: "OUTFALL.EXE  GATE INTERLOCK"
+    - sys: "KEEPER'S CHECK PASSED."
+    - sys: "4 GATES, 4 BOLTS. ENTER THE SILL FIGURE OF EACH GATE, GATE 1 FIRST."
+    - dim: (Type ENTER and four digits, like ENTER 1234.)
+  panel_open:
+    - sys: "OUTFALL.EXE  GATE INTERLOCK"
+    - sys: "BOLTS: WITHDRAWN (4/4)"
+    - sys: "GATES MAY BE WORKED AT SLACK WATER ONLY."
+    - say: The four indicator lamps burn a steady green.
+
+  # ── The gates ──
+  read_plate_1:
+    - say: "Gate 1, the northernmost, hangs shut in its arch: a slab of riveted iron as big as a barn door. Set into the brick beside it is a brass plate."
+    - say: "{plate_1}"
+  read_plate_2:
+    - say: "Gate 2 hangs shut in the next arch along, its rivets weeping rust. A brass plate is screwed to the brick."
+    - say: "{plate_2}"
+  read_plate_3:
+    - say: "Gate 3 hangs shut in its arch. A brass plate is screwed to the brick beside it."
+    - say: "{plate_3}"
+  read_plate_4:
+    - say: "Gate 4, the southernmost, hangs shut in the last arch. It has been patched, more than once. A brass plate is screwed to the brick beside it."
+    - say: "{plate_4}"
+  winch_no_handle:
+    - say: The winch is a drum of dark iron and gearing, with a squat square spindle sticking out of it. A shaft runs from it along the wall to all four gates.
+    - say: The spindle is bare. Whatever turns it, you are not holding it.
+  winch_bolted:
+    - say: You fit the handle to the spindle and heave. Nothing moves. Something inside the gearing is held fast.
+    - say: Four steel bolts, from the sound of it, one to a gate. The release will be on the keeper's panel in the hut.
+  winch_flood:
+    - say: You fit the handle to the spindle and put your back into it. The drum shifts an inch, and stops dead.
+    - say: On the other side of the gates, the river is leaning on them with all its weight, and the gates are leaning back.
+    - dim: (The staff on the catwalk shows the tide. WAIT lets an hour go by.)
+  open_gates:
+    - set: gatesOpen
+    - say: You fit the handle to the spindle. The river lies flat against the iron, level with the red band, neither coming nor going, and the drum turns under your hands as though it has been waiting all night.
+    - say: The shaft along the wall spins. Four chains rattle round four drums, and the four great gates lift from their stops with a groan that has a hundred years of rust in it.
+    - say: They swing out, one after another, on their hinges. Cold air pours through, and with it a smell of mud and salt and diesel, and the dull orange glow of a lot of lamps a long way off.
+    - say: There is a sloping ramp of slimy brick beyond the first gate, going down to the river.
+  escape:
+    - say: You duck under the lifted edge of the first gate and go down the ramp, one hand on the wet brick. The torch lights weed, and a wall of mud, and an enormous black space beyond the end of the beam.
+    - say: The ramp ends in mud, and the mud takes you to the knee. You throw out a hand for balance, and the torch goes out of it.
+    - say: It turns over once in its own light and hits the water. It goes on shining a moment under the surface, a small yellow moon, sinking. Then it goes dark.
+    - gap: true
+    - say: Dark, but not black. Across the river, low and wide and almost unreasonably bright, are the lights of a city.
+    - drop: torch
+    - mode: won
+
+rulesets:
+  # Time passes by the gauge. Each WAIT moves the tide one step along its cycle:
+  #   high water -> falling -> falling -> SLACK (the red band) -> rising -> rising -> high water
+  tide_wait:
+    rules:
+      - verbs: [wait]
+        if: tide1
+        do:
+          - clear: tide1
+          - set: tide2
+          - say: You wait. The boom of the water against the gates has become a long, soft sigh.
+          - say: "On the staff the river has dropped to {lv2} feet. Still falling."
+      - verbs: [wait]
+        if: tide2
+        do:
+          - clear: tide2
+          - set: tide3
+          - say: You wait. The sighing slows, and slows, and stops.
+          - say: "For a long moment everything is still. The water lies flat in the channel, and the staff reads {low_mark} feet, level with the red band. Slack water."
+      - verbs: [wait]
+        if: tide3
+        do:
+          - clear: tide3
+          - set: tide4
+          - say: You wait, and the stillness breaks. Water begins to mutter against the iron again.
+          - say: "The staff reads {lv4} feet, and rising. The flood has turned."
+      - verbs: [wait]
+        if: tide4
+        do:
+          - clear: tide4
+          - set: tide5
+          - say: You wait. The channel fills, and the boom comes back, slow and heavy.
+          - say: "The staff reads {lv5} feet. Rising."
+      - verbs: [wait]
+        if: tide5
+        do:
+          - clear: tide5
+          - say: You wait. The boom comes and goes, comes and goes, and then, between one and the next, stops.
+          - say: "High water. The staff reads {lv0} feet, and the river stands in the channel as still as oil."
+      - verbs: [wait]
+        do:
+          - set: tide1
+          - say: You settle on the cold grating and wait. An hour goes by, by the feel of it. The boom of the water comes a little slower.
+          - say: "On the staff the river has slipped to {lv1} feet. The tide has turned, and is going out."
+
+  # The winch is at the far end of the catwalk.
+  winch_far:
+    rules:
+      - either: [$winch, crank]
+        verbs: [use, turn, wind, open]
+        if: has:handle
+        say: The winch is at the far end of the catwalk, by the gates.
+      - either: [$winch]
+        verbs: [use, turn, wind, open]
+        say: The winch is at the far end of the catwalk, by the gates.
+
+puzzles:
+  # The interlock panel's keeper's check: it only asks about what is in the chamber.
+  outfall:
+    type: terminal-quiz
+    status: OUTFALL.EXE
+    prompt: "OUTFALL>"
+    shuffle: true
+    start:
+      - sys: 'C:\> OUTFALL.EXE'
+      - sys: GATE INTERLOCK. KEEPER'S CHECK REQUIRED.
+      - sys: CONFIRM THE STATE OF THE OUTFALL. 3 QUESTIONS.
+      - dim: (Type QUIT to log off. The chamber will still be there.)
+      - gap: true
+    questions:
+      - q: Q1/3  AT WHAT HEIGHT, IN FEET, IS THE RED BAND ON THE TIDE STAFF?
+        a: ["{low_mark}", "{low_word}"]
+      - q: Q2/3  AT WHAT TIME IS LOW WATER TONIGHT? (FOUR DIGITS)
+        a: ["{low_time_a}", "{low_time_b}"]
+      - q: Q3/3  WHAT NAME IS CAST ON THE IRON BOARD ABOVE THE GATES?
+        a: ["{outfall_ans}"]
+    quit: [quit, exit, logoff, log off, bye, leave]
+    logoff: LOGGED OFF.
+    correct: "> CORRECT."
+    denied: "> RECORD MISMATCH. TRY AGAIN.  (Type QUIT to log off.)"
+    done:
+      - set: panelLive
+      - gap: true
+      - run: panel_live
+      - say: Four round indicator lamps light up red across the top of the panel, one over each number. A row of brass studs waits beneath them.
+
+  # The four bolts: the sill of each gate, gate 1 first. A lamp under each digit.
+  bolts:
+    type: lamps
+    code: "{gate_code}"
+    bad_length: The panel has four studs, one for each gate. It wants four digits.
+    right:
+      - set: locksOff
+      - say: All four lamps burn a steady green. Somewhere in the iron, four bolts slide back one after another with four heavy clunks.
+      - sys: "BOLTS: WITHDRAWN (4/4)"
+      - sys: "GATES MAY BE WORKED AT SLACK WATER ONLY."
+    wrong:
+      - say: The lamps stay red. The bolts do not move.
+
+rooms:
+  # ── The landing (hub) ──
+  landing:
+    area: OUTFALL
+    include: [tide_wait, winch_far]
+    look:
+      - title: Outfall chamber, the landing
+      - say: You are on a brick ledge at the landward end of a tunnel as long as a street. The roof is a black barrel vault, dripping steadily. The air is cold and tastes of salt.
+      - say: A catwalk of iron grating starts at the ledge and runs east above a channel of black water, toward a greyness in the distance that is not quite dark. The sound comes from there, a slow boom, a pause, and a boom.
+      - say: A hut of old brick and dirty window glass is built into the north wall. To the south, a few worn steps go down toward the water.
+    rules:
+      - nouns: [$gap]
+        say: The gap you came through is behind you in the west wall, a black mouth in the brick. The old line is on the other side of it. There is nothing for you there.
+      - nouns: [$channel]
+        say: Black water, moving slowly away from you, toward the sound.
+      - nouns: [$catwalk]
+        say: Iron grating on iron legs, cold and wet. It goes east.
+      - nouns: [$roof]
+        say: Victorian brick, blackened and glistening. A steady drip falls from the crown of the vault, and has done for a century.
+      - nouns: [$hut]
+        verbs: [go, open, use]
+        go: hut
+      - nouns: [$hut]
+        say: A brick hut in the north wall, built for someone who spent a long time watching the water.
+      - verbs: [go]
+        dir: [west, back]
+        say: The gap leads back to the old line. There is no going back.
+    exits:
+      east: catwalk
+      north: hut
+      south: sump
+    blocked: Wet brick.
+
+  # ── The sump steps ──
+  sump:
+    area: OUTFALL
+    include: [tide_wait]
+    look:
+      - title: Outfall chamber, the sump steps
+      - say: Worn stone steps go down from the landing to a ledge a hand above the black water. Weed hangs from the brickwork in long, slow hanks. Everything is slick.
+      - say: A rusted ring is let into the wall, and from it a chain goes down into the channel.
+    rules:
+      # Layout C: the handle is here.
+      - nouns: [$steps]
+        verbs: [search, take, examine, open]
+        if: "handleInSump & !handleTaken"
+        run: take_handle_steps
+      - nouns: [$steps]
+        say: Weed, a rusted tin, a rotten boot. Nothing you need.
+      - nouns: [$ring]
+        say: The chain goes down into the water, and does not come back out. Something at the other end has held on to it for a very long time.
+      - nouns: [$channel]
+        say: The water is a hand below the ledge. It is black, and it moves, very slowly, away.
+      - verbs: [search]
+        if: "handleInSump & !handleTaken"
+        run: take_handle_steps
+      - verbs: [search]
+        say: Weed, a rusted tin, a rotten boot. Nothing you need.
+    exits:
+      north: landing
+    blocked: Brick, and the black water. Not that way.
+
+  # ── The keeper's hut ──
+  hut:
+    area: KEEPER'S HUT
+    look:
+      - title: Keeper's hut
+      - say: A brick hut with a slate roof, built into the north wall of the chamber. The floor is wood gone soft with damp, and the one window looks out over the channel. Nobody has been in it for a long time, and it still looks as though someone is about to come back.
+      - say: A tide board hangs on the wall by the door, over a row of iron hooks. A desk stands to the west, and the east end of the hut is taken up by something brass.
+    rules:
+      - nouns: [$tideboard]
+        run: read_tides
+      - nouns: [$panel, brass, something]
+        verbs: [use, open, go, take]
+        go: hut_panel
+      - nouns: [$panel, brass, something]
+        say: A big brass panel fills the east end of the hut, with lamps and a screen. You would have to walk over to it.
+      # Layout A (neither flag): the handle is on the hooks.
+      - nouns: [$hooks]
+        verbs: [search, take, examine, open]
+        if: "!handleInToolbox & !handleInSump & !handleTaken"
+        run: take_handle_hooks
+      - nouns: [$hooks]
+        verbs: [search, take, examine, open]
+        if: "!handleInToolbox & !handleInSump"
+        say: Old oilskins, stiff as boards, and the hook where the handle hung.
+      - nouns: [$hooks]
+        say: Old oilskins, stiff as boards. A cobweb has made a hammock between two of them.
+      - verbs: [search]
+        if: "!handleInToolbox & !handleInSump & !handleTaken"
+        run: take_handle_hooks
+      - nouns: [window, glass]
+        say: Black water, and beyond it the dull orange smear of the tunnel's far end.
+      - nouns: [$channel]
+        say: You can see the channel through the window, black, and slow, and going somewhere.
+    exits:
+      south: landing
+      west: hut_desk
+      east: hut_panel
+    blocked: Brick, glass and damp.
+
+  hut_desk:
+    area: KEEPER'S HUT
+    look:
+      - title: Keeper's hut, the desk
+      - say: A kneehole desk, a cold kettle on a spirit stove, a mug with a skin of dust. A narrow bunk stands against the wall with its grey blanket folded square.
+      - say: Cards and papers are tacked to the brick above the desk. The wall above the bunk is scratched all over.
+    rules:
+      - nouns: [$rules]
+        run: read_rules
+      - nouns: [$log, $desk]
+        verbs: [examine, search, open, take, use]
+        run: read_log
+      - nouns: [$slip]
+        run: read_slip
+      - nouns: [$scratches]
+        run: read_scratches
+      - nouns: [$kettle]
+        say: Cold. The mug has a brown ring in the bottom and a skin of dust on top. Whoever drank from it has not been back for a very long time.
+      - nouns: [$bunk]
+        say: A thin mattress, a grey blanket folded as neatly as in a barracks. The keeper made his bed the last morning he was here.
+      - verbs: [search]
+        say: Papers, pencil stubs, a tin of tobacco with no tobacco in it. The cards on the wall are more use.
+    exits:
+      east: hut
+    blocked: Brick, and papers.
+
+  hut_panel:
+    area: KEEPER'S HUT
+    onEnter:
+      - set: seenPanel
+    look:
+      - title: Keeper's hut, the interlock panel
+      - say: The east end of the hut is one big panel of brass, glass and black enamel, fitted by someone who expected to be here a long time. Four round indicator lamps stand in a row across the top, each over a brass number.
+      - if: locksOff
+        say: The lamps burn green.
+      - if: "!locksOff & panelLive"
+        say: The lamps are red. Below them, a row of brass studs waits.
+      - if: "!locksOff & !panelLive"
+        say: The lamps are dark. Below them is a green screen with one line on it, blinking.
+    rules:
+      - nouns: [$lamps]
+        if: locksOff
+        say: Four green lamps over four brass numbers. All the bolts are withdrawn.
+      - nouns: [$lamps]
+        if: panelLive
+        say: Four red lamps over four brass numbers, 1 to 4. The studs beneath them wait for a figure for each.
+      - nouns: [$lamps]
+        say: Four brass bezels, 1 to 4, and the lamps in them are dark. Nothing here is powered up yet.
+      - nouns: [$panel]
+        verbs: [use, open]
+        if: locksOff
+        run: panel_open
+      - nouns: [$panel]
+        verbs: [use, open]
+        if: panelLive
+        run: panel_live
+      - nouns: [$panel]
+        verbs: [use, open]
+        puzzle: outfall
+      - nouns: [$panel]
+        if: locksOff
+        run: panel_open
+      - nouns: [$panel]
+        if: panelLive
+        run: panel_live
+      - nouns: [$panel]
+        run: panel_asleep
+      - verbs: [enter]
+        if: locksOff
+        say: The lamps are all green already. The bolts are withdrawn.
+      - verbs: [enter]
+        if: panelLive
+        puzzle: bolts
+      - verbs: [enter]
+        say: The studs do nothing. The panel is waiting for the keeper's check first. (Try USE PANEL.)
+    exits:
+      west: hut
+    blocked: Brass, and the wall.
+
+  # ── The catwalk (the gauge; time passes here) ──
+  catwalk:
+    area: THE CATWALK
+    include: [tide_wait, winch_far]
+    look:
+      - title: Outfall chamber, the catwalk
+      - say: The catwalk is a ribbon of iron grating between the brick wall and a handrail. Below it the channel runs, black and glassy, toward the sound.
+      - say: A white staff is painted down the channel wall beside you, marked in feet. At the foot of the rail a battered toolbox is chained to a stanchion.
+      - say: The landing is behind you to the west. The catwalk goes on east, toward the booming.
+    rules:
+      - nouns: [$gauge]
+        run: describe_gauge
+      # Layout B: the handle is in the toolbox.
+      - nouns: [$toolbox]
+        verbs: [search, take, examine, open, use]
+        if: "handleInToolbox & !handleTaken"
+        run: take_handle_toolbox
+      - nouns: [$toolbox]
+        say: Tins of grease, waste cotton, a broken file. Nothing you need.
+      - nouns: [$channel]
+        say: Black water, flat and quick in the middle and slow at the edges. Spray hangs in the air.
+      - nouns: [$catwalk]
+        say: Iron grating, slick with spray, with a handrail on the channel side.
+      - verbs: [search]
+        if: "handleInToolbox & !handleTaken"
+        run: take_handle_toolbox
+    exits:
+      west: landing
+      east: gates_end
+    blocked: Brick, and a long drop to the water.
+
+  # ── The gate end ──
+  gates_end:
+    area: THE GATES
+    include: [tide_wait]
+    look:
+      - title: Outfall chamber, the gates
+      - if: "!gatesOpen"
+        say: The catwalk ends on a landing against the end of the tunnel, and the end of the tunnel is not a wall. Four tall arches of brick stand shoulder to shoulder across it, and in each hangs a flap gate, a slab of riveted iron on hinges as thick as your arm, shut tight. A faint orange glow leaks round their edges.
+      - if: gatesOpen
+        say: The catwalk ends on a landing against the end of the tunnel, and the end of the tunnel is not a wall. Four tall arches of brick stand shoulder to shoulder across it, and in each the flap gate has swung out on its hinges. Cold air pours through from the night. East, beyond the first gate, a ramp of slimy brick slopes down to the river.
+      - say: Above the arches, an iron board is bolted to the brickwork, its raised letters thick with rust.
+      - say: A squat cast-iron winch stands on the landing, with a shaft running from it along the end wall. An iron stair runs along the wall, north to the first two gates and south to the other two.
+    rules:
+      - nouns: [$nameboard]
+        say:
+          - "The raised iron letters, picked out in rust:"
+          - "{outfall_name} OUTFALL.  1868."
+      # The winch: it wants the handle, the bolts withdrawn, and slack water.
+      - either: [$winch, handle, crank]
+        verbs: [use, turn, wind, open, take]
+        if: gatesOpen
+        say: The gates are already open. The river is waiting.
+      - either: [$winch, handle, crank]
+        verbs: [use, turn, wind, open]
+        if: "!has:handle"
+        run: winch_no_handle
+      - either: [$winch, handle, crank]
+        verbs: [use, turn, wind, open]
+        if: "!locksOff"
+        run: winch_bolted
+      - either: [$winch, handle, crank]
+        verbs: [use, turn, wind, open]
+        if: "!tide3"
+        run: winch_flood
+      - either: [$winch, handle, crank]
+        verbs: [use, turn, wind, open]
+        run: open_gates
+      - nouns: [$winch]
+        if: gatesOpen
+        say: The winch stands still. Its work is done.
+      - nouns: [$winch]
+        run: winch_no_handle
+      - nouns: [$gates, $ramp]
+        verbs: [go, enter]
+        if: gatesOpen
+        run: escape
+      - nouns: [$ramp]
+        if: gatesOpen
+        say: A ramp of slimy brick runs down from the first gate to the river. It is east of here.
+      - nouns: [$gates]
+        if: gatesOpen
+        say: The four great gates stand open on the night. Nothing hangs between you and the river.
+      - nouns: [$gates]
+        verbs: [open, use, take, go]
+        say: The gates are shut tight. They are far too heavy to move by hand. Something must drive them from the winch.
+      - nouns: [$gates]
+        say: Four slabs of iron the size of barn doors, set in four arches. Light leaks round the edges. They are numbered, on brass plates, to the north and south.
+      - nouns: [$channel]
+        say: The channel ends here, at the gates. In the dark you can hear the river on the other side, leaning.
+      - nouns: [$stairs]
+        say: A narrow iron stair runs along the end wall, north and south.
+      - verbs: [go]
+        dir: [east, down, back]
+        if: gatesOpen
+        run: escape
+      - verbs: [go]
+        dir: [east]
+        say: The gates are shut tight.
+    exits:
+      west: catwalk
+      north: gates_n
+      south: gates_s
+    blocked: Iron, and brick, and a long drop.
+
+  gates_n:
+    area: THE GATES
+    include: [tide_wait]
+    look:
+      - title: Outfall chamber, the north gates
+      - say: The iron stair climbs a few steps to a short platform along the end wall, in front of the first two arches.
+      - if: "!gatesOpen"
+        say: The flap gates hang shut, and the roar of the river is very loud here, on the other side of an inch of iron.
+      - if: gatesOpen
+        say: The flap gates stand open, and the night air pours through. East, beyond the first gate, a ramp of slimy brick slopes down to the river.
+    rules:
+      - nouns: [$gates, $ramp]
+        verbs: [go, enter]
+        if: gatesOpen
+        run: escape
+      - verbs: [go]
+        dir: [east, down]
+        if: gatesOpen
+        run: escape
+      - nouns: ["1", one, first, northernmost]
+        run: read_plate_1
+      - nouns: ["2", two, second]
+        run: read_plate_2
+      - nouns: [$plates, $gates]
+        say: Two gates, numbered 1 and 2. A brass plate is screwed beside each of them.
+      - nouns: [$channel]
+        say: The river is on the other side of the iron. You can hear it breathing.
+    exits:
+      south: gates_end
+    blocked: Iron, and brick.
+
+  gates_s:
+    area: THE GATES
+    include: [tide_wait]
+    look:
+      - title: Outfall chamber, the south gates
+      - say: The iron stair drops a few steps to a platform along the end wall, in front of the last two arches.
+      - if: "!gatesOpen"
+        say: The gates hang shut. Weed has grown where the brick is always wet.
+      - if: gatesOpen
+        say: The gates stand open on the night, and weed hangs wet in the draught. The ramp down to the river is at the other end, beyond the first gate.
+    rules:
+      - nouns: [$ramp]
+        if: gatesOpen
+        say: The ramp is beyond the first gate, at the north end of the arches. Go back to the landing and take the stair the other way.
+      - verbs: [go]
+        dir: [east]
+        if: gatesOpen
+        say: There is only the open night out there, and a drop. The ramp is beyond the first gate, at the north end.
+      - nouns: ["3", three, third]
+        run: read_plate_3
+      - nouns: ["4", four, fourth, southernmost]
+        run: read_plate_4
+      - nouns: [$plates, $gates]
+        say: Two gates, numbered 3 and 4. A brass plate is screwed beside each of them.
+      - nouns: [$channel]
+        say: The river is on the other side of the iron. You can hear it breathing.
+    exits:
+      north: gates_end
+    blocked: Iron, and brick.
+
+hints:
+  # ── Out ──
+  - id: out
+    if: gatesOpen
+    lines:
+      - The gates stand open. The way out is through them, down the ramp beyond the first gate.
+      - "On the landing in front of the arches (or on the north platform by the first gate), type: E"
+  # ── The tide is right, the bolts are off ──
+  - id: winch
+    if: "locksOff & tide3 & has:handle"
+    lines:
+      - The bolts are off, the river is slack at the red band, and you have the handle. The winch is at the end of the catwalk.
+      - The gates are at the east end of the catwalk. Walk east until you are at the gates.
+      - "At the gates, type: USE HANDLE ON WINCH"
+  - id: handle
+    if: "locksOff & tide3 & !has:handle"
+    lines:
+      - The bolts are off and the tide is slack, but the winch has a bare spindle. You need the handle.
+      - "{handle_hint_a}"
+      - "{handle_hint_b}"
+  - id: wait
+    if: "locksOff & !tide3 & has:handle"
+    lines:
+      - The gates will move at slack water only, when the river stands at the red band. Watch the tide staff on the catwalk, and WAIT for the tide.
+      - "The tide is a cycle: high, falling, falling, slack, then rising. Each WAIT is an hour. Keep waiting until the staff reads the red band, then stop. {wait_hint}"
+      - "On the catwalk, type: WAIT, until the staff reads {low_mark} feet. Then go EAST to the gates."
+  - id: wait-handle
+    if: "locksOff & !tide3 & !has:handle"
+    lines:
+      - Two things are left. The gates will move at slack water only, when the river stands at the red band, and the winch needs its handle.
+      - "The tide is a cycle: high, falling, falling, slack, then rising. Each WAIT is an hour, by the tide staff on the catwalk. {wait_hint} {handle_hint_a}"
+      - "Fetch the handle ({handle_hint_b}), then on the catwalk type: WAIT, until the staff reads {low_mark} feet."
+  # ── The panel is live ──
+  - id: lamps
+    if: "panelLive & !locksOff"
+    lines:
+      - "The panel wants four digits: the sill figure of each gate, gate 1 first. The figures are on the brass plates by the gates."
+      - The gates are at the east end of the catwalk. Gates 1 and 2 are up the stair to the north, gates 3 and 4 down the stair to the south. A figure may be written as a word, or scratched as a tally.
+      - "Back at the panel in the hut, type: ENTER {gate_code}"
+  # ── The panel asks three things ──
+  - id: quiz
+    if: "!panelLive & room:hut_panel"
+    lines:
+      - The panel wants three facts from the chamber. You will need to have looked at the tide staff, the tide board and the name above the gates.
+      - "The red band is at {low_mark} feet. Low water tonight is {low_time_text}, on the board in the hut. The name cast above the gates is {outfall_name}."
+      - "At the panel, type: USE PANEL, then answer: {low_mark}, then {low_time_a}, then {outfall_ans} (in whatever order it asks)."
+  - id: facts
+    if: "!panelLive"
+    lines:
+      - The panel in the hut, east of the hut door, asks about the chamber. Look at the tide staff on the catwalk, the tide board in the hut, and the iron board above the gates.
+      - "EXAMINE STAFF on the catwalk, EXAMINE BOARD in the hut, and EXAMINE NAME at the gate end. The rules card over the desk, west in the hut, says where to find the winch handle."
+      - "The answers are: red band {low_mark}; low water tonight {low_time_a}; name {outfall_ans}. Then, in the hut's east end, type: USE PANEL"
+  - id: anything-else
+    lines:
+      - Look around. Examine everything.
+
+win:
+  area: THE FORESHORE
+
+solution:
+  - "{fetch_handle}"
+  - e
+  - examine gauge
+  - e
+  - examine name
+  - n
+  - examine 1
+  - examine 2
+  - s
+  - s
+  - examine 3
+  - examine 4
+  - n
+  - w
+  - w
+  - n
+  - examine board
+  - w
+  - examine rules
+  - e
+  - e
+  - use panel
+  - solve: outfall
+  - enter 1234
+  - enter {gate_code}
+  - w
+  - s
+  - e
+  - "{wait_cmds}"
+  - e
+  - use handle on winch
+  - e

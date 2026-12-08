@@ -22,8 +22,8 @@ export interface Page {
   /** Which item starts selected (default: the first you can pick). */
   initial?: (items: Item[]) => number;
   items: () => Item[];
-  /** A one-line text field (name entry). */
-  input?: { label: string; max: number; value: string; allowed: RegExp; done(v: string): void };
+  /** A one-line text field (name entry). `secret` shows * for each character typed (passwords). */
+  input?: { label: string; max: number; value: string; allowed: RegExp; secret?: boolean; done(v: string): void };
   /** Where ESC goes. Default: the previous page. */
   back?: () => void;
 }
@@ -116,7 +116,7 @@ export function createMenu(root: HTMLElement, opts: Opts): Menu {
     if (p.body) frag.push(row(''));
 
     if (p.input) {
-      const field = `${p.input.label} [${fit(buf, p.input.max)}]`;
+      const field = `${p.input.label} [${fit(p.input.secret ? '*'.repeat(buf.length) : buf, p.input.max)}]`;
       const d = row(field, 'hi');
       const cur = document.createElement('span');
       cur.className = 'tcur';

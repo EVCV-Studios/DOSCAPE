@@ -1,0 +1,572 @@
+# CHAPTER 12: THE WEIR
+#
+# Picks up at the end of chapter 11: the iron door, and the roar of water beyond it.
+#   The ledge (start) -> the near bank: the sluice board (four studs, four lamps), the sluice gates,
+#     the keeper's hollow (the notice, the chalk marks of the surge), the rail (a view along the weir)
+#   -> the board's glass front is locked: find the small brass key (hidden differently in each layout)
+#   -> set the sluices (lamps puzzle): the chain gate opens, and the weir starts to flush in surges
+#   -> the walkway (a surge that comes round on a cycle: cross only when it is low)
+#   -> the far bank: a modern steel door with a keypad. The code is built from the sluice setting.
+#   -> through the door; the lantern runs out of oil and you leave it.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 12
+title: THE WEIR
+blurb: A wall of water, and a bridge made of grating.
+par: 70
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+# The gates are numbered in order along the weir (read from the rail south of the bank). The sluice board wants
+# those four numbers, nearest gate first. The steel door's code is made from that setting.
+#   A: key on a hook in the keeper's hollow; gates 3 1 4 2, sluices 3142; door = the setting backwards, 2413;
+#      surge: near, middle, far, low, low
+#   B: key under the tin mug in the hollow;  gates 2 4 1 3, sluices 2413; door = last two digits then first two, 1324;
+#      surge: far, middle, near, low, low, low
+#   C: key wedged in the rail's weld;        gates 1 3 4 2, sluices 1342; door = each digit one higher, 2453;
+#      surge: near, low, middle, low, far, low, low
+variants:
+  A:
+    values:
+      key_hint_a: The keeper's hollow is north of the bank. A row of iron hooks hangs there.
+      key_hint_b: "In the hollow, type: SEARCH HOOKS"
+      prep: [e, s, examine gates, n, n, examine notice, examine chalk, search hooks, s, open cabinet]
+      g1: "3"
+      g2: "1"
+      g3: "4"
+      g4: "2"
+      gate_words: "3, then 1, then 4, then 2"
+      sluice_code: "3142"
+      door_rule: THE SLUICE SETTING, BACKWARDS
+      door_code: "2413"
+      door_hint: The card says the code is the sluice setting backwards. You set 3142, so read it from the other end.
+      cycle: [near, mid, far, low, low]
+      beam_start: 4
+      chalk:
+        - "   NEAR. MIDDLE. FAR."
+        - "   THEN IT SLACKS, AND SLACKS AGAIN."
+        - "   IT ALWAYS COMES IN THAT ORDER."
+      surge_hint_2: The surge goes near, middle, far, then two quiet turns, and round again. Step on right behind it, so it stays ahead of you.
+      surge_hint_3: "At the head of the walkway, keep typing WAIT until the surge roars across the NEAREST stretch. Then type: E, E, E, E"
+      waits: [wait]
+  B:
+    flags: [keyUnderMug]
+    values:
+      key_hint_a: The keeper's hollow is north of the bank. Something small could be hidden under what stands on the bench.
+      key_hint_b: "In the hollow, type: SEARCH MUG"
+      prep: [e, s, examine gates, n, n, examine notice, examine chalk, search mug, s, open cabinet]
+      g1: "2"
+      g2: "4"
+      g3: "1"
+      g4: "3"
+      gate_words: "2, then 4, then 1, then 3"
+      sluice_code: "2413"
+      door_rule: THE LAST TWO DIGITS OF THE SLUICE SETTING, THEN THE FIRST TWO
+      door_code: "1324"
+      door_hint: The card says the code is the last two digits of the sluice setting, then the first two. You set 2413, so that is 13, then 24.
+      cycle: [far, mid, near, low, low, low]
+      beam_start: 5
+      chalk:
+        - "   IT COMES BACKWARDS SINCE THE RESET."
+        - "   FAR. MIDDLE. NEAR."
+        - "   THEN IT LIES DOWN FOR A GOOD WHILE."
+      surge_hint_2: The surge comes backwards now, far, middle, near, then lies quiet for three turns. Go when it is quiet.
+      surge_hint_3: "At the head of the walkway, keep typing WAIT until the surge roars across the NEAREST stretch. Then type: E, E, E, E"
+      waits: [wait, wait, wait]
+  C:
+    flags: [keyInRail]
+    values:
+      key_hint_a: The rail south of the bank has been mended. Look closely at the mend.
+      key_hint_b: "At the rail, south of the bank, type: SEARCH RAIL"
+      prep: [e, s, examine gates, search rail, n, n, examine notice, examine chalk, s, open cabinet]
+      g1: "1"
+      g2: "3"
+      g3: "4"
+      g4: "2"
+      gate_words: "1, then 3, then 4, then 2"
+      sluice_code: "1342"
+      door_rule: THE SLUICE SETTING, EACH DIGIT ONE HIGHER
+      door_code: "2453"
+      door_hint: The card says each digit of the sluice setting, one higher. You set 1342, so 1 becomes 2, 3 becomes 4, 4 becomes 5 and 2 becomes 3.
+      cycle: [near, low, mid, low, far, low, low]
+      beam_start: 6
+      chalk:
+        - "   IT STUTTERS."
+        - "   NEAR. QUIET. MIDDLE. QUIET. FAR. QUIET. QUIET."
+        - "   COUNT THE QUIETS."
+      surge_hint_2: The surge stutters, with a quiet turn between each blow. When you step onto a stretch, the surge must not be on that stretch. Watch it from the head of the walkway and pick your moment.
+      surge_hint_3: "At the head of the walkway, keep typing WAIT until the surge thunders over the MIDDLE stretch. Then type: E, E, E, E"
+      waits: [wait, wait, wait]
+
+start:
+  room: weir_ledge
+  inv: [lantern]
+
+intro:
+  - The iron door swings shut behind you on its own weight, and the roar you only felt before becomes everything.
+  - It is not a machine. It is water, falling a long way, somewhere in a space too big for the lantern to find.
+
+items:
+  lantern:
+    name: a hurricane lantern
+    aliases: [lantern, lamp, hurricane lantern, hurricane lamp]
+    desc: A battered hurricane lantern. The oil is nearly gone. The flame stands no higher than a thumbnail, and it gutters whenever the wind off the water finds it.
+
+  brass_key:
+    name: a small brass key
+    aliases: [key, brass key, small key, tag]
+    desc: A small brass key on a loop of wire, with a paper tag. The tag says BOARD.
+
+words:
+  chamber: [chamber, dark, roof, ceiling, roar, noise, sound, water, reservoir, pool, lake, spray, mist, wall, brick, weir]
+  irondoor: [door, iron, handle, hinges]
+  board: [board, cabinet, studs, stud, glass, brass, panel, switchboard, plate, lock, front]
+  chain: [chain, chains, barrier, walkway, grating, bridge, ladder]
+  gate: [gate]
+  sluices: [sluice, sluices, gates, numbers, number, painted, indicator, indicators, lamps, lamp, gauge]
+  notice: [notice, sign, paper, printed, instructions, card, rules]
+  chalk: [chalk, marks, tally, scratches, writing, wall, walls, brick, bricks]
+  bench: [bench, hollow, seat]
+  mug: [mug, tin, cup]
+  hooks: [hook, hooks, oilskin, coat, coats]
+  rail: [rail, lip, edge, railing]
+  grating: [grating, strips, iron, floor, planks, boards]
+  steeldoor: [door, steel, steel door, flush, handle, wall]
+  keypad: [keypad, pad, buttons, button, display, panel]
+  card: [card, note, paper, typed, tape, plain, slip]
+
+snippets:
+  # The sluice board
+  describe_board:
+    - if: "!boardOpen"
+      say: A grey cabinet let into the wall, with a glass front held shut by a small brass lock. Behind the glass you can see four brass studs, a small lamp under each, and a brass plate.
+    - if: "boardOpen & !flushOn"
+      say: A grey cabinet, its glass front swung open. Four brass studs, a small lamp under each, and a brass plate.
+    - if: flushOn
+      say: A grey cabinet with its glass front open. All four lamps burn a steady green.
+    - if: "!flushOn"
+      say: "The plate reads: SLUICE SETTING. SET THE GATES IN ORDER."
+    - if: "boardOpen & !flushOn"
+      dim: (Type ENTER and four digits, like ENTER 1234.)
+  unlock_board:
+    - set: boardOpen
+    - say: The little brass key turns. The glass front of the cabinet swings open on the four studs.
+    - dim: (Type ENTER and four digits, like ENTER 1234.)
+  take_key:
+    - set: keyTaken
+    - give: brass_key
+    - say: A small brass key on a loop of wire, with a paper tag that says BOARD. (Taken.)
+
+  # The notice and the chalk marks in the keeper's hollow
+  read_notice:
+    - set: seenNotice
+    - say: "A notice, typed on plain paper and pinned to the brick:"
+    - gap: true
+    - title:
+        - "   SLUICE INSTRUCTIONS"
+        - "   TO SET THE WEIR FOR A FLUSH, ENTER THE FOUR GATE"
+        - "   NUMBERS AT THE BOARD, NEAREST GATE FIRST AND"
+        - "   FARTHEST GATE LAST. THE LAMPS SHOW THE SETTING."
+        - "   NO ONE ON THE WALKWAY UNTIL THE BOARD HAS TAKEN IT."
+        - "   THE FLUSH COMES IN SURGES. CROSS BETWEEN THEM."
+    - gap: true
+  read_chalk:
+    - say: "Chalk marks on the brick by the bench, in a shaky hand, a long time of them. The newest line says:"
+    - gap: true
+    - title: "{chalk}"
+    - gap: true
+
+  # The gates, as seen along the weir
+  list_gates:
+    - set: seenGates
+    - say: "You lean on the rail and hold the lantern out, and the light finds the sluice gates one after another. Each has a number painted white on its upper edge."
+    - say: "Nearest to you is number {g1}. After it comes number {g2}, then number {g3}. The farthest, hard against the far wall, is number {g4}."
+    - say: A small lamp burns over every gate.
+
+  # The walkway
+  to_landing:
+    - say: You unhook the chain and step onto the head of the walkway.
+    - reset: surge
+    - go: weir_landing
+
+  # The far door
+  through_steel:
+    - say: The steel door swings inward on a dry, still dark. No spray, no wind.
+    - say: As you step over the threshold, the flame in the lantern shrinks to a bead, wavers, and goes out. The oil is spent.
+    - say: You stand a moment with a cold glass-and-iron thing in your hand. Then you set it down on the sill, and let it go.
+    - say: The door closes behind you with a soft, heavy, expensive click, and the roar is gone.
+    - drop: lantern
+    - mode: won
+
+rulesets:
+  # On the walkway you can always hold the rail and watch.
+  holdrail:
+    rules:
+      - verbs: [wait]
+        say: You hold the rail with both hands and watch the water.
+
+puzzles:
+  # The sluice board: the gate numbers in order along the weir, nearest first.
+  sluices:
+    type: lamps
+    code: "{sluice_code}"
+    bad_length: The board has four studs, so it takes four digits.
+    right:
+      - set: flushOn
+      - say: All four lamps burn steady. Out in the dark, one after another, four great iron gates clank and begin to rise.
+      - say: The pitch of the roar changes. The black water behind the weir swells, and the first surge climbs the lip and sheets across the grating.
+      - say: Over each gate, a small lamp flickers from red to green.
+      - say: Beside you, with a rattle, the chain gate at the head of the walkway drops its lock.
+    wrong:
+      - say: The studs spring back. The gates stay shut, and the water goes on falling.
+
+  # The surge across the walkway: it follows a cycle. Cross only where it is low.
+  surge:
+    type: patrol
+    cycle: "{cycle}"
+    start: "{beam_start}"
+    says:
+      near: The surge roars across the nearest stretch of the walkway, white and waist deep.
+      mid: The surge thunders over the middle of the walkway.
+      far: The surge hammers the far end of the walkway.
+      low: The water drops to a hiss and a swirl round the grating. The walkway is clear.
+    area: [weir_landing, weir_w1, weir_w2, weir_w3]
+    watch:
+      weir_w1: near
+      weir_w2: mid
+      weir_w3: far
+    spotted:
+      - alert: " SWEPT OFF YOUR FEET "
+      - say: The surge picks you up like a hand and throws you down the grating. You grab the rail. The water drags at your legs, and then, as suddenly, lets go.
+      - say: You crawl back along the walkway on your belly to the landing, soaked, coughing, the lantern still burning somehow.
+      - move: weir_landing
+
+rooms:
+  # ── The ledge, where the iron door let you out ──
+  weir_ledge:
+    area: THE WEIR
+    look:
+      - title: The weir, the ledge
+      - say: You are standing on a narrow brick ledge, high on the wall of a chamber so big that the lantern finds neither roof nor far side. The roar is solid. It comes up through your boots and your teeth.
+      - say: Behind you the iron door has shut. This side of it has no handle at all.
+      - say: The ledge runs east, and widens.
+    rules:
+      - nouns: [$irondoor]
+        say: Riveted iron, shut tight, with no handle on this side. You were not meant to go back through it.
+      - nouns: [$chamber]
+        say: Dark, spray and a sound like a train that never arrives. The lantern lights a circle a few yards wide and the roar fills the rest.
+      - nouns: [ledge, edge, floor, stone, apron]
+        say: Wet brick, a boot-width wider than you need, and a drop on the other side. The ledge runs east.
+      - verbs: [go]
+        dir: [west, north, south, up, down]
+        say: The wall, the drop, the dark. The ledge runs east.
+    exits:
+      east: weir_bank
+    blocked: The wall, the drop, the dark.
+
+  # ── The near bank: the board, and the head of the walkway ──
+  weir_bank:
+    area: THE WEIR
+    onEnter:
+      - set: seenBank
+    look:
+      - title: The weir, the near bank
+      - say: The ledge widens into a stone apron at the edge of the chamber. Below it is the weir itself, a long wall of black brick, taller than a house, running away into the dark, pierced at intervals by four iron sluice gates in a line.
+      - if: "!flushOn"
+        say: Over each gate an indicator lamp burns a dull red.
+      - if: flushOn
+        say: Over each gate an indicator lamp burns green, and water is pouring through the lifted gates.
+      - say: Let into the wall behind you is a grey cabinet with a glass front. A hollow in the wall opens to the north. To the south the stone ends at an iron rail.
+      - if: "!flushOn"
+        say: East, a chain gate is fastened across the head of a walkway that runs out over the weir.
+      - if: flushOn
+        say: East, the chain gate hangs open on the head of the walkway.
+    rules:
+      - either: [$board]
+        verbs: [open, use]
+        if: "has:brass_key & !boardOpen"
+        run: unlock_board
+      - either: [$board]
+        verbs: [open, use, take]
+        if: "!boardOpen"
+        say: The glass front is locked, with a small brass lock. There is no handle to try. You need the key.
+      - nouns: [$board]
+        run: describe_board
+      - verbs: [enter]
+        if: flushOn
+        say: The board has taken the setting. The lamps are steady, and the gates are open.
+      - verbs: [enter]
+        if: "!boardOpen"
+        say: The studs are behind the glass, and the glass is locked. You cannot reach them.
+      - verbs: [enter]
+        puzzle: sluices
+      - nouns: [$chain]
+        verbs: [go, open, use, take]
+        if: flushOn
+        run: to_landing
+      - nouns: [$gate]
+        verbs: [go, open, use, take]
+        if: flushOn
+        run: to_landing
+      - nouns: [$chain, $gate]
+        verbs: [go, open, use, take]
+        say: The chain gate is padlocked, and a plate on it says NO ADMITTANCE UNTIL SLUICES ARE SET. The padlock has a little lamp on it, red. It is wired to the cabinet.
+      - nouns: [$chain]
+        say: A low iron walkway, a yard wide, runs out from the chain gate across the top of the weir. It looks very long.
+      - nouns: [$sluices]
+        say: The four sluice gates are set in the face of the weir, in a line running away from the bank. The numbers painted on them are hard to read from here. A lamp burns over each.
+      - nouns: [$chamber]
+        say: Black brick, spray, and a roar that has no direction. The lantern flame leans away from the water.
+      - nouns: [$rail, apron, stone]
+        say: The stone ends at an iron rail a few steps south. From there you can see along the whole weir.
+      - nouns: [$notice, $chalk, $bench, $mug, $hooks, hollow]
+        say: That is in the keeper's hollow, in the wall to the north.
+      - verbs: [wait]
+        say: The roar does not change. To watch the water properly, you would have to be out at the head of the walkway.
+      - verbs: [go]
+        dir: [east]
+        if: flushOn
+        run: to_landing
+      - verbs: [go]
+        dir: [east]
+        say: The chain gate across the walkway is padlocked, and a plate on it says NO ADMITTANCE UNTIL SLUICES ARE SET.
+    exits:
+      west: weir_ledge
+      north: weir_keeper
+      south: weir_rail
+    blocked: The wall, the drop, the dark.
+
+  weir_keeper:
+    area: THE WEIR
+    look:
+      - title: The weir, the keeper's hollow
+      - say: A hollow cut into the wall, out of the spray, with a plank bench in it and a row of iron hooks above. A tin mug stands on the bench.
+      - say: Paper is pinned to the brick, and the wall beside the bench is scratched all over.
+    rules:
+      - nouns: [$notice]
+        run: read_notice
+      - nouns: [$chalk]
+        run: read_chalk
+      # Layout A (neither flag): the key hangs on a hook.
+      - nouns: [$hooks]
+        verbs: [search, take, open, examine]
+        if: "!keyUnderMug & !keyInRail & !keyTaken"
+        run: take_key
+      - nouns: [$hooks]
+        say: A few iron hooks in the brick. One is bare, where something hung that gave light.
+      # Layout B: the key is under the mug.
+      - nouns: [$mug]
+        verbs: [search, take, open, examine]
+        if: "keyUnderMug & !keyTaken"
+        run: take_key
+      - nouns: [$mug]
+        say: A tin mug with a dry ring of tea in it, left by one person who sat here a great many times.
+      - nouns: [$bench]
+        say: A plank bench worn smooth by one person sitting. A tin mug stands on it, and above it hang some iron hooks.
+    exits:
+      south: weir_bank
+    blocked: Brick.
+
+  weir_rail:
+    area: THE WEIR
+    look:
+      - title: The weir, the rail
+      - say: The stone ends in an iron rail along the lip of the weir. From here you can see along the whole wall of it, out into the dark. One stretch of the rail has been mended with a bar of newer steel.
+    rules:
+      - nouns: [$sluices]
+        run: list_gates
+      # Layout C: the key is wedged in the weld of the mended rail.
+      - nouns: [$rail, weld, mend, patch, bar]
+        verbs: [search, take, open, examine]
+        if: "keyInRail & !keyTaken"
+        run: take_key
+      - nouns: [$rail, weld, mend, patch, bar]
+        say: A stout iron rail, rusted through in one place and patched with a welded flat bar. Beyond it is a long drop, and the black water.
+      - nouns: [$chamber]
+        say: You hold the lantern over the rail. The water below is black and moving, and it goes a long way down.
+    exits:
+      north: weir_bank
+    blocked: The rail, and the drop.
+
+  # ── The walkway: the surge moves on with every command you type here ──
+  weir_landing:
+    area: THE WALKWAY
+    include: [holdrail]
+    look:
+      - title: The head of the walkway
+      - say: The bank ends here, and an iron walkway of grated strips goes out over the weir, a yard wide, with a rail on one side only.
+      - say: Upstream, a lake of black water presses against the wall. Every little while it heaves, climbs the lip, and sheets across the grating.
+      - say: You are standing on the last of the stone. The bank is west.
+    rules:
+      - nouns: [$grating, walkway, chain, bridge]
+        say: Iron strips, wet and humming. Water goes over them in sheets. A person caught on it would not stay caught for long.
+      - nouns: [$chamber]
+        say: The lantern shows you black water, the grating and a great deal of spray. Past that, nothing.
+    exits:
+      east: weir_w1
+      west: weir_bank
+    blocked: The wall, the drop, the dark.
+
+  weir_w1:
+    area: THE WALKWAY
+    include: [holdrail]
+    look:
+      - title: The walkway, near stretch
+      - say: You are out over the weir. The grating hums under your boots, and the lip of the weir is a hand below it. Under you, the first sluice gate, number {g1}, shakes in its frame.
+    rules:
+      - nouns: [$grating, walkway, rail]
+        say: Iron strips, slick with spray. The rail on the upstream side is the only thing between you and the black water.
+      - nouns: [$chamber]
+        say: Spray, black water, the roar. The lantern flame shrinks away from all of it.
+    exits:
+      east: weir_w2
+      west: weir_landing
+    blocked: The drop, the dark and the water.
+
+  weir_w2:
+    area: THE WALKWAY
+    include: [holdrail]
+    look:
+      - title: The walkway, middle stretch
+      - say: The middle of the weir. Gates {g2} and {g3} slide by under the grating, and the whole structure shivers in the current. There is nothing in any direction except water and the next stretch of iron.
+    rules:
+      - nouns: [$grating, walkway, rail]
+        say: Iron strips and a rail. Further out, the rail has been mended with a bar of newer steel.
+      - nouns: [$chamber]
+        say: Spray, black water, the roar. You cannot see either bank now.
+    exits:
+      east: weir_w3
+      west: weir_w1
+    blocked: The drop, the dark and the water.
+
+  weir_w3:
+    area: THE WALKWAY
+    include: [holdrail]
+    look:
+      - title: The walkway, far stretch
+      - say: The last stretch of grating, over gate {g4}, which stands hard against the far wall. A ledge of dry brick shows in the lantern light at the end of it.
+    rules:
+      - nouns: [$grating, walkway, rail]
+        say: The same wet iron, and the end of it in sight.
+      - nouns: [$chamber]
+        say: Spray and black water. The far bank is a ledge of brick, east, close now.
+    exits:
+      east: weir_far
+      west: weir_w2
+    blocked: The drop, the dark and the water.
+
+  # ── The far bank: a modern steel door ──
+  weir_far:
+    area: THE FAR BANK
+    look:
+      - title: The far bank
+      - say: A narrow ledge of old brick at the end of the walkway, wet but out of the surge. Set into the wall is a modern steel door, grey and flush and completely out of place.
+      - say: Beside it, a steel keypad. A small card is taped above the keypad.
+      - say: The lantern flame has sunk to a blue thumbnail. The oil gurgles in the well.
+      - if: doorOpen
+        say: The steel door stands ajar on a dry dark.
+    rules:
+      - verbs: [enter]
+        if: doorOpen
+        say: The door is already open.
+      - verbs: [enter]
+        code: "{door_code}"
+        do:
+          - set: doorOpen
+          - say: "You punch in {digits|1}. The display goes green."
+          - say: There is a soft, heavy sound inside the wall, and the steel door eases open an inch on a draught of dry air.
+      - verbs: [enter]
+        digits: 4
+        alert: " BZZT. {digits|1} - NO "
+      - verbs: [enter]
+        say: The display shows four blank slots. It wants four digits.
+      - nouns: [$card]
+        say:
+          - "A card of plain paper, typed, taped to the wall by one corner:"
+          - "DOOR TO STORES. CODE: {door_rule}. NOT TO BE WRITTEN DOWN. -R.H."
+      - nouns: [$keypad]
+        say: "A steel keypad. Ten buttons, a small grey display, four blank slots. (Type ENTER and four digits.)"
+      - nouns: [walkway, grating, bridge, ledge, surge, water, weir, rail]
+        say: The surge goes on thundering over the grating behind you. It cannot reach this ledge.
+      - nouns: [$steeldoor]
+        verbs: [open, use, go]
+        if: doorOpen
+        run: through_steel
+      - nouns: [$steeldoor]
+        verbs: [open, use, go]
+        say: Shut. There is no handle, no keyhole, only the keypad beside it.
+      - nouns: [$steeldoor]
+        say: A flush steel door, set into a Victorian brick wall with no more care than a fridge in a church.
+      - verbs: [go]
+        dir: [north, east]
+        if: doorOpen
+        run: through_steel
+      - verbs: [go]
+        dir: [north, east]
+        say: The steel door is shut. The keypad wants four digits.
+    exits:
+      west: weir_w3
+    blocked: The drop, the dark and the water.
+
+hints:
+  - id: through
+    if: doorOpen
+    lines:
+      - The steel door stands open.
+      - "Type: OPEN DOOR"
+  - id: far
+    if: "room:weir_far"
+    lines:
+      - The keypad wants four digits. Read the card taped above it.
+      - The code is made from the sluice setting you entered at the board.
+      - "{door_hint}"
+      - "Type: ENTER {door_code}"
+  - id: crossing
+    if: flushOn
+    lines:
+      - The sluices are set, and the chain gate is open. Go EAST from the near bank to the head of the walkway, and WAIT there. The surge moves one step every time you do anything out on the walkway.
+      - "Watch where it falls each time. The keeper's chalk marks in the hollow north of the bank say the order it comes in."
+      - "{surge_hint_2}"
+      - "{surge_hint_3}"
+  - id: sluices
+    if: boardOpen
+    lines:
+      - The walkway is chained off until the sluices are set. The board is in the wall of the near bank, with four studs and four lamps.
+      - The keeper's hollow, north of the bank, has a notice on how to set the board. The iron rail, south of the bank, lets you look along the weir at the gates.
+      - "The gates, from nearest to farthest, are numbered {gate_words}. At the board, type: ENTER {sluice_code}"
+  - id: unlock
+    if: has:brass_key
+    lines:
+      - You have the key marked BOARD. It fits the lock on the cabinet in the wall of the near bank.
+      - "At the cabinet, type: OPEN CABINET"
+  - id: explore-ledge
+    if: "!seenBank"
+    lines:
+      - You are on a narrow ledge above a huge dark chamber. There is only one way along it.
+      - "Type: E"
+  - id: key
+    lines:
+      - The studs are behind a locked glass front. You need the key, and the keeper must have left it somewhere close.
+      - "{key_hint_a}"
+      - "{key_hint_b}"
+
+win:
+  lines:
+    - The lantern is a cold weight on the sill behind you. You do not go back for it.
+    - The air in here is dry and still, and smells of cardboard.
+  area: THE STORES DOOR
+
+solution:
+  - "{prep}"
+  - enter {sluice_code}
+  - e
+  - "{waits}"
+  - e
+  - e
+  - e
+  - e
+  - examine card
+  - enter {door_code}
+  - open door

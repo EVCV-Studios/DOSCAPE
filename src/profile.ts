@@ -3,11 +3,15 @@
 // so replaying a chapter never wipes your records.
 
 import { RANKS, rankFor, type Rank, type State } from './engine/game';
-import { LAST_CHAPTER } from './engine/chapters';
+import { LAST_CHAPTER, layoutOf } from './engine/chapters';
+import { newStreak, fixStreak, fixDailyResult, type Streak, type DailyResult } from './streak';
 import { fixMail, newMail, type MailState } from './engine/mailstate';
 
+import { fixWallet, fixPaidHints } from './entitlements';
+
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
-export type Phosphor = 'green' | 'amber' | 'white';
+/** green, amber, white are free; the rest are cosmetics bought in the shop (see entitlements.ts). */
+export type Phosphor = 'green' | 'amber' | 'white' | 'ibmblue' | 'plasma' | 'paper';
 
 export interface Settings {
   sound: boolean;
@@ -21,7 +25,17 @@ export interface Settings {
   bios: Bios;
   /** The screensaver after two idle minutes. On unless switched off; saves from before it was added get it on. */
   screensaver: boolean;
+  /** Cosmetics (shop). Whatever is chosen here only applies while it is owned. */
+  crt: boolean;
+  clicks: string;
+  bootScreen: string;
 }
+
+/** Hint tokens. Free ones refill to 3 each UTC day; bought ones never expire. */
+export interface TokenWallet { free: number; day: string; paid: number }
+
+/** LOCKNET membership: active while `until` (ms since 1970) is in the future. */
+export interface Membership { plan: 'monthly' | 'yearly'; until: number }
 
 export interface Bios {
   /** Quick Power On Self Test: a shorter boot. */
@@ -41,6 +55,8 @@ export interface ChapterRecord {
   bestMoves: number;
   fewestHints: number;
   bestRank: Rank;
+  /** The layouts (variants, "A", "B"...) of this chapter that have been cleared. Older records have none: a cleared chapter counts as A. */
+  layouts?: string[];
 }
 
 export interface Profile {
@@ -59,18 +75,31 @@ export interface Profile {
   patienceDeals: number;
   /** Achievement ids earned so far. Once an id is here it stays, whatever the records say later (see syncAchievements). */
   achieved: string[];
+  /** The daily disk streak (see streak.ts). */
+  streak: Streak;
+  /** The latest daily disk that was scored, or null. */
+  daily: DailyResult | null;
+  tokens: TokenWallet;
+  member: Membership | null;
+  /** Hint stages whose final line has been paid for, by "<chapter>:<layout>": a restart does not charge again. */
+  paidHints: Record<string, string[]>;
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
 export const PHOSPHORS: Phosphor[] = ['green', 'amber', 'white'];
+/** Every screen colour a save may name (free and shop); kept here so fixProfile need not import entitlements' lists. */
+const ALL_PHOSPHOR_NAMES: Phosphor[] = [...PHOSPHORS, 'ibmblue', 'plasma', 'paper'];
 export const SPEED_MS: Record<Speed, number> = { slow: 14, normal: 4, fast: 1, instant: 0 };
 export const SECRETS = ['panes', 'setup', 'bbs', 'patience', 'leaves'] as const;
 
 export function newProfile(now = Date.now()): Profile {
   return {
     v: 1, name: 'PLAYER', created: now,
-    settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS }, screensaver: true },
+    settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS },
+      screensaver: true, crt: false, clicks: 'default', bootScreen: 'default' },
     chapters: {}, secrets: [], notes: '', owned: [], mail: newMail(), patienceDeals: 0, achieved: [],
+    streak: newStreak(), daily: null,
+    tokens: { free: 3, day: '', paid: 0 }, member: null, paidHints: {},
   };
 }
 
@@ -108,11 +137,15 @@ function fixSettings(x: unknown): Settings {
   return {
     sound: flag(s.sound, b.sound),
     speed: (SPEEDS as readonly unknown[]).includes(s.speed) ? (s.speed as Speed) : b.speed,
-    phosphor: (PHOSPHORS as readonly unknown[]).includes(s.phosphor) ? (s.phosphor as Phosphor) : b.phosphor,
+    // Any known screen colour, bought ones included: whether it is owned is checked when it is shown (entitlements.ts).
+    phosphor: (ALL_PHOSPHOR_NAMES as readonly unknown[]).includes(s.phosphor) ? (s.phosphor as Phosphor) : b.phosphor,
     scanlines: flag(s.scanlines, b.scanlines),
     vibrate: flag(s.vibrate, b.vibrate),
     startup: flag(s.startup, b.startup),
     screensaver: flag(s.screensaver, b.screensaver),
+    crt: flag(s.crt, b.crt),
+    clicks: typeof s.clicks === 'string' && s.clicks.length <= 40 ? s.clicks : b.clicks,
+    bootScreen: typeof s.bootScreen === 'string' && s.bootScreen.length <= 40 ? s.bootScreen : b.bootScreen,
     bios: { quickPost: flag(bi.quickPost, BIOS_DEFAULTS.quickPost), floppySeek: flag(bi.floppySeek, BIOS_DEFAULTS.floppySeek), bootFromA: flag(bi.bootFromA, BIOS_DEFAULTS.bootFromA) },
   };
 }
@@ -134,8 +167,15 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     mail: fixMail(p.mail),
     patienceDeals: whole(p.patienceDeals),
     achieved: Array.isArray(p.achieved) ? [...new Set(p.achieved.filter((x): x is string => typeof x === 'string' && x.length <= 40))].slice(0, 200) : [],
+    streak: fixStreak(p.streak),
+    daily: fixDailyResult(p.daily),
+    ...fixWallet(p),
+    paidHints: fixPaidHints(p.paidHints),
   };
 }
+
+/** The layouts of a chapter the player has cleared (a chapter cleared before layouts existed was cleared as A). */
+export const layoutsCleared = (r: ChapterRecord | undefined): string[] => r?.layouts ?? (r?.done ? ['A'] : []);
 
 export const isUnlocked = (p: Profile, n: number) => n === 1 || !!p.chapters[n - 1]?.done;
 
@@ -151,6 +191,7 @@ export function recordWin(p: Profile, s: State) {
   const r = p.chapters[n] ?? { plays: 1, done: false, bestTimeMs: 0, bestMoves: 0, fewestHints: 0, bestRank: 'LUCKY' as Rank };
   const time = Math.max(0, s.finishedAt - s.startedAt);
   const rank = rankFor(s);
+  r.layouts = [...new Set([...layoutsCleared(r), layoutOf(s)])].sort();
   if (!r.done) {
     Object.assign(r, { done: true, bestTimeMs: time, bestMoves: s.moves, fewestHints: s.hints, bestRank: rank });
   } else {
@@ -182,4 +223,18 @@ export function importCode(code: string): { p: Profile; r: State | null } | null
     const r = data.r && data.r.v === 1 ? (data.r as State) : null;
     return { p: fixProfile(data.p), r };
   } catch { return null; }
+}
+
+/**
+ * A save code moves progress, never purchases: anyone can edit the code, so the imported profile keeps
+ * this device's own purchases, membership and bought hint tokens. Purchases come back through the store's
+ * Restore, or a LOCKNET account.
+ */
+export function keepPurchases(imported: Profile, current: Profile): Profile {
+  return {
+    ...imported,
+    owned: [...current.owned],
+    member: current.member ? { ...current.member } : null,
+    tokens: { ...imported.tokens, paid: current.tokens.paid },
+  };
 }

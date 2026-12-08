@@ -33,6 +33,16 @@ export interface State {
   chapter?: number;
   /** Patrol position (index into the patrol cycle). */
   beam?: number;
+  /**
+   * Which layout of the chapter this run plays, and how its puzzles are scrambled. Older saves
+   * (and classic runs started without one) have none: that is layout A, exactly as before.
+   */
+  seed?: number;
+  /**
+   * Visual puzzles part-done (sliding tile order, wire turns), by puzzle id, so stepping away,
+   * a reload or resuming a daily keeps the board. Cleared when the puzzle is solved.
+   */
+  boards?: Record<string, number[]>;
 }
 
 /** Collects the lines a command prints. */
@@ -123,6 +133,8 @@ export interface Chapter {
   puzzles: Record<string, Puzzle>;
   win: { title?: string; lines: string[]; area?: string };
   solution: (string | { solve: string })[];
+  /** Which layout of the chapter file this is (a chapter without `variants:` is one layout, "A"). */
+  variant: { index: number; name: string; count: number };
 }
 
 /** What puzzle kinds and the interpreter hand to each other while a command runs. */

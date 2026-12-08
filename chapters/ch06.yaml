@@ -1,0 +1,737 @@
+# CHAPTER 6: THE INFIRMARY
+#
+# Foot of the back stairs -> infirmary corridor -> the medical officer's office (the memo
+# says which charts matter; the diary says what is "below") -> two wards (six patient
+# charts: three carry a red RETURNED stamp) -> dispensary (the drugs cabinet: the stamped
+# bed numbers are the code; inside, the key to the morgue passage and the transfer ledger)
+#   -> the morgue passage (a guard dozes in a canvas chair with the swipe pass; sneak past
+#      his sleeping eyes) -> swipe the morgue door -> the old chapel.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 6
+title: THE INFIRMARY
+blurb: The doctor's notes mention a place called Below.
+par: 85
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+# cell_no and file_no are chapter 5's values for the same layout (they come up again in the ledger).
+#   A: stamped beds 2, 4, 5 (cabinet 245); the pass hangs round the guard's neck; eyes: mid, chair, far
+#   B: stamped beds 1, 3, 6 (cabinet 136); the pass lies under the guard's hand; eyes sweep in from the far door
+#   C: stamped beds 3, 5, 6 (cabinet 356); the pass sticks out of his top pocket; eyes wander about
+variants:
+  A:
+    values:
+      cell_no: "9"
+      file_no: "3147"
+      cab_code: "245"
+      cab_beds: 2, 4 and 5
+      bed1: Broken wrist, three weeks in. Mending well. Cheerful about it, which is somehow worse.
+      bed2: Stamped across the top in red, RETURNED. Sent BELOW in the spring. Eats, sleeps, walks. Cannot say where they have been.
+      bed3: Burns to the left hand, from an accident in the workshop. Dressing changed daily.
+      bed4: Stamped in red, RETURNED. Back from BELOW with no recall of it. Asks the nurse what year it is. Asks again an hour later.
+      bed5: RETURNED, in red. Went BELOW talkative, came back quiet. Does not know their own name.
+      bed6: Toothache. Waiting for the visiting dentist, who is always next week.
+      cycle: [snore, mid, chair, far, snore, snore]
+      beam_start: 5
+      guard_pattern:
+        - "   SNORING - EYES ON THE MIDDLE - EYES ON THE CHAIR -"
+        - "   EYES ON THE FAR DOOR - SNORING - SNORING -"
+      guard_hint_2: He looks at the middle, then the chair, then the far door, then sleeps for two turns. Step in right behind his eyes.
+      guard_hint_3: WAIT twice at the glass door end, until his eyes have gone to the middle. Then N, N, TAKE PASS, N and SWIPE DOOR.
+      guard_cmds: WAIT, WAIT, N, N, TAKE PASS, N, SWIPE DOOR
+      guard_steps: [wait, wait, n, n, take pass, n, swipe door]
+  B:
+    flags: [passOnArm]
+    values:
+      cell_no: "14"
+      file_no: "5208"
+      cab_code: "136"
+      cab_beds: 1, 3 and 6
+      bed1: Stamped across the top in red, RETURNED. Sent BELOW in the spring. Eats, sleeps, walks. Cannot say where they have been.
+      bed2: Chest infection. Improving. Asks for a window, every day.
+      bed3: Stamped in red, RETURNED. Back from BELOW with no recall of it. Asks the nurse what year it is. Asks again an hour later.
+      bed4: Sleeps badly. Nothing wrong that anyone can find.
+      bed5: Concussion after a fall from a top bunk. Cleared to return on Friday.
+      bed6: RETURNED, in red. Went BELOW talkative, came back quiet. Does not know their own name.
+      cycle: [far, chair, mid, snore, snore, mid, snore]
+      beam_start: 6
+      guard_pattern:
+        - "   EYES ON THE FAR DOOR - EYES ON THE CHAIR - EYES ON THE MIDDLE -"
+        - "   SNORING - SNORING - EYES ON THE MIDDLE - SNORING -"
+      guard_hint_2: His eyes sweep in from the far door, to the chair, to the middle, and then he sleeps. Step in right behind them.
+      guard_hint_3: WAIT once at the glass door end, until his eyes have gone to the far door. Then N, N, TAKE PASS, N and SWIPE DOOR.
+      guard_cmds: WAIT, N, N, TAKE PASS, N, SWIPE DOOR
+      guard_steps: [wait, n, n, take pass, n, swipe door]
+  C:
+    flags: [passInPocket]
+    values:
+      cell_no: "23"
+      file_no: "2761"
+      cab_code: "356"
+      cab_beds: 3, 5 and 6
+      bed1: Broken wrist, three weeks in. Mending well. Cheerful about it, which is somehow worse.
+      bed2: Chest infection. Improving. Asks for a window, every day.
+      bed3: Stamped across the top in red, RETURNED. Sent BELOW in the spring. Eats, sleeps, walks. Cannot say where they have been.
+      bed4: Sleeps badly. Nothing wrong that anyone can find.
+      bed5: Stamped in red, RETURNED. Back from BELOW with no recall of it. Asks the nurse what year it is. Asks again an hour later.
+      bed6: RETURNED, in red. Went BELOW talkative, came back quiet. Does not know their own name.
+      cycle: [mid, snore, far, chair, snore, mid, snore, snore]
+      beam_start: 7
+      guard_pattern:
+        - "   EYES ON THE MIDDLE - SNORING - EYES ON THE FAR DOOR -"
+        - "   EYES ON THE CHAIR - SNORING - EYES ON THE MIDDLE -"
+        - "   SNORING - SNORING -"
+      guard_hint_2: His eyes wander about the passage and keep coming back to the middle. Move only when you know where they are going next.
+      guard_hint_3: WAIT three times at the glass door end, until his eyes have gone to the chair. Then N, N, TAKE PASS, N and SWIPE DOOR.
+      guard_cmds: WAIT, WAIT, WAIT, N, N, TAKE PASS, N, SWIPE DOOR
+      guard_steps: [wait, wait, wait, n, n, take pass, n, swipe door]
+
+# Chapter 6 starts at the foot of the back stairs, the plan from chapter 5 under your arm.
+start:
+  room: back_stairs
+  inv: [blueprint]
+
+intro:
+  - You take the back stairs two at a time, the plan under your arm, the bell hammering on every landing.
+  - Then the old stone swallows it. By the bottom it is a thin tin noise, far above, like a spoon in a cup.
+  - A green door, with INFIRMARY painted on it years ago.
+
+extra_verbs: [swipe]
+
+# ── Things you can carry ────────────────────────────────────────────────
+items:
+  blueprint:
+    name: a rolled plan
+    aliases: [plan, blueprint, sheet, map, roll, paper, drawing]
+    desc:
+      - "A sheet of heavy, yellowed paper, rolled tight. Unrolled, it is a plan in faded copperplate:"
+      - "PLAN OF THE DRAINS AND OLD WORKS UNDER THE GAOL, 1861."
+      - From a chapel, a stair down to a crypt. From the crypt, a long passage under the kitchens. At its end a pump house, and below that a shaft, and under the shaft a spread of brick tunnels, going everywhere.
+      - 'Someone has written in pencil in the margin, much later, in a different hand: "STILL IN USE."'
+  passage_key:
+    name: a small brass key
+    aliases: [key, brass key, passage key, tag]
+    desc: A small brass key on a cardboard tag. The tag says PASSAGE. Kept in the drugs cabinet, so that no-one wanders down there by mistake.
+  ledger:
+    name: a thin black ledger
+    aliases: [ledger, book, black book, transfers, record]
+    desc: |-
+      A thin book in black cloth. On the cover, in white paint:
+
+        TRANSFERS - LOWER LEVEL
+
+      Page after page of columns: DATE, NUMBER, ESCORT, RETURNED.
+      The RETURNED column is nearly all dashes.
+
+      In the margin, added up in pencil:
+
+        SENT 19.   RETURNED 6.   MEMORY ON RETURN: NIL.
+
+      The last line is in fresh ink:
+
+        No. {file_no}   CELL {cell_no}   PENDING.   ESCORT 04:00.
+  swipe:
+    name: a swipe pass
+    aliases: [pass, swipe, card, swipe card, lanyard, badge]
+    desc: A white plastic swipe card on a lanyard, with a brown stain on one corner. It says STAFF - ALL AREAS - NIGHT.
+
+# ── Word lists ──────────────────────────────────────────────────────────
+words:
+  chart: [chart, charts, clipboard, clipboards, notes]
+  sleepers: [bed, beds, sleepers, sleeper, patient, patients, rail, rails]
+  glass: [door, glass, panel, window, wired, passage]
+  guard: [guard, man, snorer, head, chin, hand, arm]
+  chair: [chair, canvas chair, seat]
+  memo: [note, memo, paper, blotter, pinned]
+  diary: [diary, notebook, leather]
+  pinboard: [pinboard, board, rota, rotas, notices, pins, pin]
+  cabinet: [cabinet, keypad, pad, lamps, lamp, lights, buttons, steel, lock]
+  shelves: [shelves, shelf, bottles, bottle, jars, labels]
+  lanyard: [pass, card, lanyard, badge, swipe, pocket]
+  reader: [reader, slot, door, cream door, morgue, lock]
+  stairs: [stairs, steps, landing]
+
+# ── Reusable bits of story ──────────────────────────────────────────────
+snippets:
+  watch_guard:
+    - say: Through the wired glass you see a narrow tiled passage. At the far end a guard sleeps in a canvas chair beside a cream door, chin on his chest.
+    - say: "You watch him a while. It is not quite a snore and nothing like a pattern. Then it is a pattern. Round and round:"
+    - gap: true
+    - title: "{guard_pattern}"
+    - gap: true
+    - say: Where his eyes open, the passage is not safe to stand in.
+  unlock_passage:
+    - set: passageOpen
+    - say: The little brass key turns in the glass door with a clack that sounds enormous. You freeze.
+    - say: Beyond the glass the snoring goes on. You breathe again.
+    - run: enter_passage
+  enter_passage:
+    - say: You ease the door open and slip through, and ease it shut.
+    - reset: guard
+    - go: pass_door
+  note_read:
+    - set: noteSeen
+    - say: "A typed memo, pinned to the blotter, in the doctor's small hand:"
+    - gap: true
+    - title:
+        - "   NIGHT CABINET: THREE DIGITS."
+        - "   THE BEDS I CANNOT DISCHARGE - THE ONES WITH THE"
+        - "   RED RETURNED STAMP ON THE CHART - LOWEST BED FIRST."
+        - "   I AM NOT WRITING THE NUMBER DOWN.            - M.O."
+  take_pass_neck:
+    - give: swipe
+    - say: You lean in. The lanyard is a little loose. You lift it over his head, one hair at a time, and he sighs and does not wake. (Taken.)
+  take_pass_arm:
+    - give: swipe
+    - say: You slide two fingers under his hand and ease the pass out, slow as a held breath. His fingers curl on nothing. (Taken.)
+  take_pass_pocket:
+    - give: swipe
+    - say: You pinch the corner of the pass between two fingers and draw it out of his pocket an inch at a time. (Taken.)
+  open_cabinet:
+    - set: cabOpen
+    - give: passage_key
+    - give: ledger
+    - say: All three lamps glow solid. Something clunks inside the cabinet, and the door swings open.
+    - say: Rows of small brown bottles, and two things that are not bottles. A brass key on a tag, PASSAGE, and a thin black ledger. (Taken, both.)
+  describe_cabinet:
+    - if: cabOpen
+      say: The cabinet stands open, a few bottles on its shelves and no more.
+    - if: "!cabOpen"
+      say: A tall steel drugs cabinet bolted to the wall, with a keypad, and three little lamps above it.
+    - if: "!cabOpen"
+      say: "A label on the door:"
+    - if: "!cabOpen"
+      title:
+        - "   ■ = RIGHT NUMBER, RIGHT PLACE"
+        - "   ○ = RIGHT NUMBER, WRONG PLACE"
+        - "   · = WRONG NUMBER"
+    - if: "!cabOpen"
+      dim: (Type ENTER and three digits, like ENTER 123.)
+  escape:
+    - say: The reader gives a small, polite beep, and its light goes green. It goes on beeping for rather a long time.
+    - say: Behind you the snoring catches... holds... and goes on.
+    - say: The cream door opens on a morgue. White tile, a floor that slopes to a drain, a long row of steel drawers. Cold, and very clean.
+    - say: You cross it without looking at the drawers. At the far end is a low arched door of black oak, older than anything else in the building, standing ajar.
+    - say: Beyond it, dark, and a smell of candle wax and old stone. The old chapel.
+    - mode: won
+
+# ── Rules shared by several rooms ───────────────────────────────────────
+rulesets:
+  # In the passage you can always stand still and watch the guard's eyes.
+  guard_wait:
+    rules:
+      # The pass is only to be had beside the guard's chair.
+      - nouns: [$lanyard]
+        verbs: [take, search]
+        if: "!room:pass_chair & has:swipe"
+        say: You already have the pass.
+      - nouns: [$lanyard]
+        verbs: [take, search]
+        if: "!room:pass_chair"
+        say: The pass is on the guard, and the guard is further along the passage. You will have to get close.
+      - verbs: [wait]
+        say: You hold still, hardly breathing, and watch.
+      - nouns: [$guard]
+        verbs: [examine]
+        say: A big man in a canvas chair, mouth open, a flask at his feet. He has slept through the alarm, which says something about his night.
+
+# ── Puzzles ─────────────────────────────────────────────────────────────
+puzzles:
+  # The drugs cabinet. The MO's memo says the code is the bed numbers of the three
+  # RETURNED patients, lowest first. Each try lights a lamp under every digit.
+  cab:
+    type: lamps
+    code: "{cab_code}"
+    bad_length: The cabinet takes three digits.
+    right:
+      - run: open_cabinet
+    wrong:
+      - say: The handle will not turn.
+
+  # The guard in the morgue passage. Every command you give in the passage moves his
+  # eyes one step along this loop. You are caught if they land on the spot you stand in.
+  guard:
+    type: patrol
+    cycle: "{cycle}"
+    start: "{beam_start}"
+    says:
+      snore: The guard snores, a long wet rattle. His eyes stay shut.
+      mid: The guard's head lolls. One eye slits open and rests on the middle of the passage.
+      chair: His hand twitches on the arm of the chair. His eyes open a crack and find the space beside it.
+      far: His head rolls toward the cream door. His eyes open a crack and settle there.
+    area: [pass_door, pass_mid, pass_chair, pass_morgue]
+    watch:
+      pass_mid: mid
+      pass_chair: chair
+      pass_morgue: far
+    spotted:
+      - alert: " HEY! "
+      - say: "The guard jerks upright. \"Who's that? Who's there?\" You freeze, then back away along the wall to the glass door."
+      - say: He peers about, scratches his neck, and his chin goes back down.
+      - move: pass_door
+
+# ── Rooms ───────────────────────────────────────────────────────────────
+rooms:
+  # ── The foot of the back stairs ──
+  back_stairs:
+    area: BACK STAIRS
+    look:
+      - title: Foot of the back stairs
+      - say: Bare concrete, a drain in the floor, and the smell of disinfectant coming under a green door to the north.
+      - say: Far above, the bell is still going. It sounds like it is happening to someone else.
+    rules:
+      - nouns: [$stairs]
+        say: The stairs go back up, to the bell and the boots. No.
+      - verbs: [go]
+        dir: [up]
+        say: Back up, into the bell and the boots? No.
+      - nouns: [drain, grate, grating]
+        say: A cast-iron drain, brown with rust, fed by a thin trickle from the stairs. Whatever goes down it does not come back up.
+      - nouns: [door, green door, sign]
+        verbs: [open, use, go]
+        go: inf_hall
+      - nouns: [door, green door, sign]
+        say: Green paint, flaking. INFIRMARY, in white, in a hand that was proud of its lettering.
+    exits:
+      north: inf_hall
+    blocked: Concrete.
+
+  # ── The infirmary corridor (hub) ──
+  inf_hall:
+    area: INFIRMARY
+    look:
+      - title: Infirmary corridor
+      - say: Green linoleum, polished by a hundred years of slow feet. A trolley stands against one wall with a blanket folded on it.
+      - say: A door with a brass plate to the west. Double doors to the east. In the north wall, a door with a pane of wired glass.
+    rules:
+      - nouns: [trolley, blanket]
+        say: A trolley with a blanket folded on it, corners squared. Someone here still takes pride in the work.
+      - nouns: [$chart]
+        say: Charts hang on the rails of the beds. The wards are through the double doors to the east.
+      # The glass door north: locked until you have the key from the drugs cabinet.
+      - nouns: [$glass, guard, man]
+        verbs: [examine, search, look]
+        run: watch_guard
+      - nouns: [$glass]
+        verbs: [open, use, go, take]
+        if: passageOpen
+        run: enter_passage
+      - nouns: [$glass]
+        verbs: [open, use, go, take]
+        if: has:passage_key
+        run: unlock_passage
+      - nouns: [$glass]
+        verbs: [open, use, go, take]
+        say: A keyhole, and a lock that does not care how hard you push. The glass is wired, so you do not try anything clever.
+      - verbs: [go]
+        dir: [north]
+        if: passageOpen
+        run: enter_passage
+      - verbs: [go]
+        dir: [north]
+        if: has:passage_key
+        run: unlock_passage
+      - verbs: [go]
+        dir: [north]
+        say: The glass door is locked. Through the wired glass, a narrow passage, and a man asleep at the end of it.
+      - nouns: [plate, brass plate, sign, west door]
+        say: "A brass plate: MEDICAL OFFICER."
+      - nouns: [double doors, ward, wards]
+        say: Double doors with round windows. Beyond them, a blue glow, and the sound of many people breathing slowly.
+      - verbs: [search]
+        say: Linoleum, a trolley, a smell of iodine. Nothing here.
+    exits:
+      south: back_stairs
+      west: doctor_office
+      east: ward_a
+    blocked: Painted walls.
+
+  # ── The medical officer's office ──
+  doctor_office:
+    area: INFIRMARY
+    look:
+      - title: Medical officer's office
+      - say: A small room that smells of pipe smoke and iron tonic. A desk with a green blotter and an anglepoise lamp, and a pinboard on the wall beside it.
+      - say: A narrow door in the west wall is marked DISPENSARY.
+    rules:
+      - nouns: [$memo]
+        verbs: [examine, search, open, take, use]
+        run: note_read
+      - nouns: [$diary]
+        verbs: [examine, search, open, take, use]
+        do:
+          - say: "A leather diary, open on the desk. The last entries, in the same small hand:"
+          - gap: true
+          - title:
+              - "   12 MARCH.  Another one sent below. I was not asked. I was told."
+              - "   30 MARCH.  One came back today. Eats, sleeps, does not know"
+              - "               his own name. I asked where he had been. He asked me"
+              - "               what year it was."
+              - "   APRIL.     Orders come on plain paper with no signature."
+              - "               Nobody will tell me what is down there."
+              - "   TONIGHT.   A man is posted at the morgue door. No-one is to go"
+              - "               near the passage. I think that is the way they take them."
+      - nouns: [desk, lamp, anglepoise]
+        say: A green blotter with a typed memo pinned to it, and a leather diary left open beside the lamp.
+      - nouns: [$pinboard]
+        do:
+          - say: "A rota, a list of ward times, and one card in the doctor's hand, underlined twice:"
+          - gap: true
+          - title:
+              - "   ALL KEYS FOR THE MORGUE PASSAGE ARE TO BE KEPT"
+              - "   IN THE DRUGS CABINET. NO EXCEPTIONS.   - M.O."
+      - nouns: [door, dispensary]
+        verbs: [open, use, go]
+        go: dispensary
+      - verbs: [search]
+        say: Pipe cleaners, a stethoscope in a drawer, a bottle of tonic that has seen better days. The desk itself is more interesting.
+    exits:
+      east: inf_hall
+      west: dispensary
+    blocked: Bookshelves, and a framed certificate that has faded to white.
+
+  # ── The dispensary: the drugs cabinet ──
+  dispensary:
+    area: INFIRMARY
+    look:
+      - title: Dispensary
+      - say: A narrow room lined with shelves of brown bottles, every label turned the same way.
+      - if: cabOpen
+        say: The steel cabinet on the end wall stands open.
+      - if: "!cabOpen"
+        say: At the end of the room, a steel cabinet is bolted to the wall, with a keypad and three small lamps.
+    rules:
+      - nouns: [$shelves]
+        say: Brown bottles, labelled in a careful hand. Sedatives, tonics, things for the chest. None of it is what you came for.
+      - nouns: [$cabinet]
+        verbs: [open, use, take, search]
+        if: cabOpen
+        say: The cabinet is open. You have what was in it that mattered.
+      - nouns: [$cabinet]
+        run: describe_cabinet
+      # ENTER and three digits (see the `cab` puzzle).
+      - verbs: [enter]
+        if: cabOpen
+        say: The cabinet is already open.
+      - verbs: [enter]
+        puzzle: cab
+      - verbs: [search]
+        say: Bottles. A great many bottles.
+    exits:
+      east: doctor_office
+    blocked: Shelves of brown bottles.
+
+  # ── The wards: six beds, six charts ──
+  ward_a:
+    area: INFIRMARY
+    look:
+      - title: Ward, west side
+      - say: A long, low ward lit by one blue night-light. Iron beds stand in a row, three on this side, each with a chart on a clipboard hooked over the rail.
+      - say: Sleepers lie in them, still as furniture. The ward goes on to the east.
+    rules:
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        code: "1"
+        say: "Bed 1. {bed1}"
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        code: "2"
+        say: "Bed 2. {bed2}"
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        code: "3"
+        say: "Bed 3. {bed3}"
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        digits: 1
+        say: There is no bed {digits} on this side of the ward.
+      - nouns: [$chart]
+        say: Three charts on this side, for beds 1, 2 and 3. EXAMINE CHART with a number, like EXAMINE CHART 2, to read one.
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "1"
+        say: "Bed 1. {bed1}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "2"
+        say: "Bed 2. {bed2}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "3"
+        say: "Bed 3. {bed3}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        digits: 1
+        say: There is no bed {digits} on this side of the ward.
+      - nouns: [$sleepers]
+        say: "Sleepers in iron beds, breathing slowly. You are not here to wake anyone. Their charts hang on the rails: EXAMINE CHART 1, 2 or 3."
+      - verbs: [search]
+        say: Blankets, bedpans, a smell of camphor. The charts are the only thing worth reading.
+    exits:
+      west: inf_hall
+      east: ward_b
+    blocked: Iron beds and a wall.
+
+  ward_b:
+    area: INFIRMARY
+    look:
+      - title: Ward, east side
+      - say: The ward carries on, three more iron beds and three more charts on their rails. At the far end a night-light buzzes.
+      - say: From somewhere in the dark, someone asks a question in a small voice, over and over, what day is it. A pause. What day is it.
+    rules:
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        code: "4"
+        say: "Bed 4. {bed4}"
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        code: "5"
+        say: "Bed 5. {bed5}"
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        code: "6"
+        say: "Bed 6. {bed6}"
+      - nouns: [$chart]
+        verbs: [examine, search, open, take, use]
+        digits: 1
+        say: There is no bed {digits} on this side of the ward.
+      - nouns: [$chart]
+        say: Three charts on this side, for beds 4, 5 and 6. EXAMINE CHART with a number, like EXAMINE CHART 5, to read one.
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "4"
+        say: "Bed 4. {bed4}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "5"
+        say: "Bed 5. {bed5}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        code: "6"
+        say: "Bed 6. {bed6}"
+      - nouns: [$sleepers]
+        verbs: [examine, search, open, take, use]
+        digits: 1
+        say: There is no bed {digits} on this side of the ward.
+      - nouns: [$sleepers]
+        say: "Sleepers in iron beds. One of them is whispering without waking. You do not look to see which. Their charts hang on the rails: EXAMINE CHART 4, 5 or 6."
+      - verbs: [search]
+        say: Blankets, bedpans, a smell of camphor. The charts are the only thing worth reading.
+    exits:
+      west: ward_a
+    blocked: Iron beds and a wall.
+
+  # ── The morgue passage: the guard's eyes move on every time you do anything ──
+  pass_door:
+    area: MORGUE PASSAGE
+    include: [guard_wait]
+    look:
+      - title: Morgue passage, glass door
+      - say: A narrow tiled passage, running away from you under a single caged bulb. You are standing just inside the door, in its shadow.
+      - say: At the far end, beside a cream door, a guard sleeps in a canvas chair.
+    rules:
+      - nouns: [$glass, passage]
+        verbs: [examine]
+        say: Tiled walls, a caged bulb, a guard asleep at the end of it. The glass door is behind you.
+    exits:
+      north: pass_mid
+      south: inf_hall
+    blocked: Cold tile.
+
+  pass_mid:
+    area: MORGUE PASSAGE
+    include: [guard_wait]
+    look:
+      - title: Morgue passage, middle
+      - say: Halfway along. A linen trolley stands against one wall, doing no good as cover. The guard sleeps ahead of you.
+    rules:
+      - nouns: [trolley, linen]
+        say: A linen trolley, piled with folded sheets. It would hide nothing larger than a cat.
+    exits:
+      north: pass_chair
+      south: pass_door
+    blocked: Cold tile.
+
+  pass_chair:
+    area: MORGUE PASSAGE
+    include: [guard_wait]
+    look:
+      - title: Morgue passage, by the guard's chair
+      - say: You are an arm's length from a big man asleep in a canvas chair. A flask stands at his feet. Beyond him, the cream door.
+      - if: "passOnArm & !has:swipe"
+        say: A swipe pass lies on the arm of the chair, under his open hand.
+      - if: "passInPocket & !has:swipe"
+        say: A swipe pass sticks out of his top pocket by an inch, rising and falling with his breath.
+      - if: "!passOnArm & !passInPocket & !has:swipe"
+        say: A swipe pass hangs round his neck on a lanyard, rising and falling with his breath.
+      - if: has:swipe
+        say: He has no pass now. He sleeps on without it.
+    rules:
+      - nouns: [$lanyard, $guard]
+        verbs: [take, search, open, use]
+        if: has:swipe
+        say: You already have the pass. That is as much as you want from him.
+      - nouns: [$lanyard, $guard]
+        verbs: [take, search, open, use]
+        if: passOnArm
+        run: take_pass_arm
+      - nouns: [$lanyard, $guard]
+        verbs: [take, search, open, use]
+        if: passInPocket
+        run: take_pass_pocket
+      - nouns: [$lanyard, $guard]
+        verbs: [take, search, open, use]
+        run: take_pass_neck
+      - nouns: [$lanyard]
+        verbs: [examine]
+        if: "!has:swipe"
+        say: A white plastic swipe card. STAFF - ALL AREAS - NIGHT. It is the kind of card that opens a cream door.
+      - nouns: [$chair]
+        say: A green canvas chair, sagging under a man who has given up on the night.
+      - nouns: [flask, feet]
+        say: A dented steel flask, the cap off. It smells of cheap whisky, which explains the snoring and not much else.
+      - include: guard_wait
+    exits:
+      north: pass_morgue
+      south: pass_mid
+    blocked: Cold tile.
+
+  pass_morgue:
+    area: MORGUE PASSAGE
+    include: [guard_wait]
+    look:
+      - title: Morgue passage, the cream door
+      - say: The passage ends at a cream-painted door with a card reader beside it. A red light, a slot. Cold air seeps under it.
+      - say: The guard's chair is just behind you.
+    rules:
+      - nouns: [$lanyard]
+        verbs: [swipe, use, open, go]
+        if: has:swipe
+        run: escape
+      - either: [$reader]
+        verbs: [swipe, use, open, go]
+        if: has:swipe
+        run: escape
+      - either: [$reader]
+        verbs: [swipe, use, open, go]
+        say: The reader blinks red at you. It wants a pass, and you have not got one.
+      - verbs: [swipe]
+        if: has:swipe
+        run: escape
+      - verbs: [go]
+        dir: [north]
+        if: has:swipe
+        run: escape
+      - verbs: [go]
+        dir: [north]
+        say: The cream door will not budge. The reader beside it wants a pass.
+      - nouns: [$reader]
+        say: A plain cream door, MORGUE stencilled on it, and a card reader with a red light.
+    exits:
+      south: pass_chair
+    blocked: Cold tile.
+
+# ── Hints ───────────────────────────────────────────────────────────────
+# The first stage whose "if" holds is the one the player is in. Never rename an id
+# once the chapter is released.
+hints:
+  # Spotted with the pass, the player is sent back to the glass door: the route depends on where they stand.
+  - id: exit-from-door
+    if: "has:swipe & room:pass_door"
+    lines:
+      - You have the pass, but you are back at the glass door. The cream door is at the far end, beyond the guard's chair.
+      - Watch his eyes through the glass (or wait here) until they are about to close, then go.
+      - "Type: N, N, N, then SWIPE DOOR, stepping only while his eyes are shut"
+  - id: exit-from-mid
+    if: "has:swipe & room:pass_mid"
+    lines:
+      - You have the pass. The cream door is beyond the guard's chair.
+      - Step only when his eyes are not going to land on you.
+      - "Type: N, N, then SWIPE DOOR, stepping only while his eyes are shut"
+  - id: exit-at-door
+    if: "has:swipe & room:pass_morgue"
+    lines:
+      - You are at the cream door with the pass in your hand.
+      - "Type: SWIPE DOOR"
+  - id: exit
+    if: has:swipe
+    lines:
+      - You have the pass. The cream door is at the far end of the passage, beyond the guard's chair. Watch his eyes before you step.
+      - Take the pass back along to the door and swipe it. Step only when his eyes are not going to land on you.
+      - "Type: N, then SWIPE DOOR"
+  - id: guard-morgue
+    if: "room:pass_morgue"
+    lines:
+      - You are at the cream door, but the pass is still on the guard. Go back to his chair.
+      - "{guard_hint_2}"
+      - "Type: S, then TAKE PASS (the guard's chair is just behind you)"
+  - id: guard-chair
+    if: "room:pass_chair"
+    lines:
+      - You are at the guard's chair, and the pass is within reach. Every move you make shifts his eyes, so pick your turn.
+      - "{guard_hint_2}"
+      - "Type: TAKE PASS (if he catches you, you are only sent back to the glass door)"
+  - id: guard-mid
+    if: "room:pass_mid"
+    lines:
+      - You are halfway along the passage. The guard's chair is next, and the pass is on him.
+      - "{guard_hint_2}"
+      - "Type: N, TAKE PASS, N, SWIPE DOOR  (if he catches you, go back to the glass door and watch again)"
+  - id: guard
+    if: "room:pass*"
+    lines:
+      - The guard's eyes move every time you do anything in the passage. Where they land is not safe to stand in. WAIT here, by the glass door, and watch.
+      - "{guard_hint_2}"
+      - "{guard_hint_3}"
+      - "Type: {guard_cmds}"
+  - id: passage
+    if: has:passage_key
+    lines:
+      - The brass key opens the glass door in the north wall of the corridor. You can watch the guard through the glass first.
+      - EXAMINE the glass door to see how the guard's eyes go round, then OPEN it.
+      - "Type: OPEN DOOR (in the corridor)"
+  - id: cabinet
+    if: noteSeen
+    lines:
+      - The memo says the code is the bed numbers on the charts with a red RETURNED stamp, lowest first.
+      - The charts are in the wards, EAST of the corridor. EXAMINE CHART 1, then 2, up to 6, and see which are stamped.
+      - "The stamped beds are {cab_beds}."
+      - "Type: ENTER {cab_code}  (at the cabinet in the dispensary, west of the doctor's office)"
+  - id: explore
+    lines:
+      - A drugs cabinet needs a code, and the code is somewhere in this infirmary. Start with the medical officer's office.
+      - It is WEST of the corridor. Look at what is on the desk.
+      - "Type: WEST (to the doctor's office), then EXAMINE NOTE"
+
+# ── Proof the chapter can be finished ───────────────────────────────────
+solution:
+  - look
+  - n
+  - w
+  - examine note
+  - examine diary
+  - examine pinboard
+  - e
+  - e
+  - examine chart 1
+  - examine chart 2
+  - examine chart 3
+  - e
+  - examine chart 4
+  - examine chart 5
+  - examine chart 6
+  - w
+  - w
+  - w
+  - w
+  - examine cabinet
+  - enter {cab_code}
+  - examine ledger
+  - e
+  - e
+  - examine glass
+  - open door
+  - "{guard_steps}"

@@ -1,7 +1,9 @@
 // Glue between a run and the player's profile.
 
 import { recordWin, type Profile } from './profile';
-import { rankFor, type State } from './engine/game';
+import { rankFor, type Line, type State } from './engine/game';
+import { DAILY_CHAPTER } from './engine/chapters';
+import { dailyLines, recordDaily } from './daily';
 import { checkChallenges } from './engine/mailstate';
 import { BOOK } from './engine/mailbook';
 
@@ -16,6 +18,7 @@ import { BOOK } from './engine/mailbook';
  */
 export function noteWin(profile: Profile, run: State, modeBefore: string, now = Date.now(), met?: string[]): boolean {
   if (modeBefore === 'won' || (run.mode as string) !== 'won') return false;
+  if (run.chapter === DAILY_CHAPTER) return false; // the daily disk is scored by finishTurn
   recordWin(profile, run);
   const at = run.finishedAt || now;
   const days = checkChallenges(profile.mail, BOOK, {
@@ -23,4 +26,17 @@ export function noteWin(profile: Profile, run: State, modeBefore: string, now = 
   });
   met?.push(...days);
   return true;
+}
+
+/**
+ * noteWin, and for the daily disk its score and streak too, plus the result card, which it adds to the
+ * lines the turn printed. `met` collects the mail challenges a story win met (see noteWin).
+ * Returns true when the profile changed, so the caller saves it.
+ */
+export function finishTurn(profile: Profile, run: State, modeBefore: string, lines: Line[], met?: string[]): boolean {
+  if (modeBefore === 'won' || (run.mode as string) !== 'won') return false;
+  if (run.chapter !== DAILY_CHAPTER) return noteWin(profile, run, modeBefore, Date.now(), met);
+  const change = recordDaily(profile, run);
+  lines.push(...dailyLines(profile, run, change));
+  return change !== null;
 }

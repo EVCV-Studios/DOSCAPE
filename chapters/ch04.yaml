@@ -1,0 +1,549 @@
+# CHAPTER 4: THE LAUNDRY
+#
+# The delivery chute drops you into the receiving bay. The night wash is still running,
+# and nobody is minding it. A guard's uniform sits locked in a tumble dryer, held by the
+# lockdown, and the only door out leads into the admin block.
+#
+#   Bay / chute room / drying room: where the cage key is (it changes with the layout)
+#   Wash hall: the programme board (a sliding panel puzzle) and the supervisor's cage
+#   Cage: the whiteboard says which programme the held load is on
+#   Dryers: dryer 3's keypad (a code lock with lamps) gives up the uniform
+#   Connecting door: only a guard may walk through.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 4
+title: THE LAUNDRY
+blurb: Warm. Wet. Somebody's uniform.
+par: 70
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+#   A: the cage key is in the linen bin; held load is STAFF, WARM, SLOW; dryer code 514
+#   B: the cage key is in a hamper;      held load is STAFF, HOT, FAST;  dryer code 361
+#   C: the cage key is in an apron;      held load is STAFF, COOL, SLOW; dryer code 738
+# Each layout also has its own chart numbers (the sliding board) and scramble.
+variants:
+  A:
+    values:
+      p_sheets: "4"
+      p_towels: "1"
+      p_staff: "5"
+      h_hot: "3"
+      h_warm: "1"
+      h_cool: "2"
+      s_fast: "2"
+      s_slow: "4"
+      need_heat: WARM
+      need_spin: SLOW
+      d_heat: "1"
+      d_spin: "4"
+      release_code: "514"
+      key_hint: A bag is still dropping down the chute every minute. Go NORTH of the bay and type SEARCH BIN
+      fetch_key: [n, search bin, s, e]
+  B:
+    flags: [keyInHamper]
+    values:
+      p_sheets: "2"
+      p_towels: "5"
+      p_staff: "3"
+      h_hot: "6"
+      h_warm: "2"
+      h_cool: "4"
+      s_fast: "1"
+      s_slow: "5"
+      need_heat: HOT
+      need_spin: FAST
+      d_heat: "6"
+      d_spin: "1"
+      release_code: "361"
+      key_hint: The hampers standing in the receiving bay. Type SEARCH HAMPER
+      fetch_key: [search hamper, e]
+  C:
+    flags: [keyInApron]
+    values:
+      p_sheets: "2"
+      p_towels: "4"
+      p_staff: "7"
+      h_hot: "1"
+      h_warm: "6"
+      h_cool: "3"
+      s_fast: "2"
+      s_slow: "8"
+      need_heat: COOL
+      need_spin: SLOW
+      d_heat: "3"
+      d_spin: "8"
+      release_code: "738"
+      key_hint: Aprons hang on hooks in the drying room, south of the wash hall. Type SEARCH APRON there
+      fetch_key: [e, s, search apron, n]
+
+start:
+  room: bay
+
+intro:
+  - You slide down the canvas chute and land in a heap of damp sacking.
+  - Steam. The roar of machines. Nobody in sight.
+
+extra_verbs: [wear, put, dress, change, listen]
+
+items:
+  cage_key:
+    name: a brass key on a tag
+    aliases: [key, tag, cage key, brass key]
+    desc: A small brass key on a cardboard tag. The tag says CAGE.
+  uniform:
+    name: a guard's uniform
+    aliases: [uniform, clothes, tunic, kit, trousers]
+    desc: A dark officer's tunic and trousers, a belt and a cap, still warm from the dryer. A staff badge is pinned to the breast pocket. It has no name on it.
+
+words:
+  garb: [uniform, clothes, clothing, kit, tunic, trousers, cap, badge, officer]
+  hampers: [hampers, hamper, trolley, trolleys, basket, baskets, sacks, canvas]
+  chute: [chute, shaft, hatch, flap, tube]
+  bin: [bin, bags, bag, linen, laundry, pillowcase]
+  washers: [washers, washer, machine, machines, drums, drum, door, doors]
+  frame: [frame, board, panels, panel, chart, rails, puzzle]
+  cage: [cage, booth, padlock, lock, mesh, supervisor]
+  whiteboard: [whiteboard, board, writing, marker, notice]
+  desk: [desk, drawer, drawers, chair, thermos, sandwich, telephone, phone, log, logbook]
+  racks: [racks, rack, sheets, sheet, ghosts, steam]
+  apron: [apron, aprons, hook, hooks, coat, coats, overall, overalls, pocket, pockets]
+  dryer: [dryer, dryers, drum, porthole, glass, hold, lamp, lamps, keypad, pad, buttons, display]
+  camera: [camera, dome, lamp, lens]
+  door: [door, bar, crash bar, window, sign]
+
+rulesets:
+  # Putting the uniform on works anywhere you can stand.
+  wardrobe:
+    rules:
+      - verbs: [wear, put, dress, change, use]
+        nouns: [$garb]
+        if: "has:uniform & dressed"
+        say: You are already in the uniform. It fits better than it should.
+      - verbs: [wear, put, dress, change, use]
+        noObj: true
+        if: "has:uniform & dressed"
+        say: You are already in the uniform. It fits better than it should.
+      - verbs: [wear, put, dress, change, use]
+        nouns: [$garb]
+        if: has:uniform
+        run: put_on_uniform
+      - verbs: [wear, put, dress, change, use]
+        noObj: true
+        if: has:uniform
+        run: put_on_uniform
+      - verbs: [wear, put, dress, change, use]
+        nouns: [$garb]
+        say: You have nothing to change into. Yet.
+
+snippets:
+  # The cage key, wherever this layout hides it
+  take_key_bin:
+    - set: keyTaken
+    - give: cage_key
+    - say: You wade into the bagged linen up to your waist. Under a knotted pillowcase marked LOST PROPERTY, your fingers close on something small and hard.
+    - say: A brass key on a cardboard tag, CAGE. (Taken.)
+  take_key_hamper:
+    - set: keyTaken
+    - give: cage_key
+    - say: You dig through the damp sheets. At the bottom, in a knotted pillowcase marked LOST PROPERTY, among odd socks, something small and hard.
+    - say: A brass key on a cardboard tag, CAGE. (Taken.)
+  take_key_apron:
+    - set: keyTaken
+    - give: cage_key
+    - say: You go through the pockets of the nearest apron. A comb, a toffee wrapper, and a small brass key on a cardboard tag, CAGE. (Taken.)
+
+  # The cage and the whiteboard
+  open_cage:
+    - set: cageOpen
+    - say: The key turns, the padlock drops open, and you slide the mesh door aside.
+  read_whiteboard:
+    - say: "In block capitals on the whiteboard, someone has written, and underlined twice:"
+    - gap: true
+    - title:
+        - "   NIGHT LOAD - DRYER 3"
+        - "   OFFICERS' UNIFORMS"
+        - "   HELD UNTIL LOCKDOWN LIFTS"
+        - "   CODE = PROGRAMME, HEAT, SPIN (FROM THE CHART)"
+        - "   STAFF / {need_heat} / {need_spin}"
+    - set: seenNote
+
+  # The programme board in the wash hall
+  chart_text:
+    - say: "The panels are back in order. Painted on the board:"
+    - gap: true
+    - title:
+        - "   DRYER PROGRAMME CHART"
+        - "   PROGRAMME:  SHEETS {p_sheets}   TOWELS {p_towels}   STAFF {p_staff}"
+        - "   HEAT:       HOT {h_hot}   WARM {h_warm}   COOL {h_cool}"
+        - "   SPIN:       FAST {s_fast}   SLOW {s_slow}"
+
+  # The dryer
+  take_uniform:
+    - give: uniform
+    - say: Inside, a bundle of dark cloth. You pull it out. A guard's uniform, folded, warm.
+    - say: A staff badge is pinned to the breast pocket. It has no name on it. (Taken.)
+  put_on_uniform:
+    - set: dressed
+    - say: You strip off the prison grey, ball it behind a rack, and pull on the uniform.
+    - say: Damp, a little tight at the shoulder, and warm. With the cap down it will do, from a distance.
+
+  # The connecting door
+  through_door:
+    - say: You settle the cap and walk up to the door as if you had every right.
+    - say: The camera's red lamp follows you for a step, loses interest and turns away. You push the crash bar.
+    - say: Beyond it is a corridor with carpet, and a smell of floor polish and old tea. A row of closed doors under soft light.
+    - say: A sign on the wall points the way. RECORDS ROOM.
+    - mode: won
+
+puzzles:
+  # The programme board on the wall of the wash hall: a 3 x 3 sliding picture, tiles 10 x 3.
+  # It shows the dryer programme chart (the digits come from the layout).
+  board:
+    type: slide
+    title: " PROGRAMME BOARD "
+    tile_w: 10
+    tile_h: 3
+    art:
+      - "╔════════════════════════════╗"
+      - "║    DRYER PROGRAMME CHART   ║"
+      - "║ PROGRAMME                  ║"
+      - "║ SHEETS {p_sheets}  TOWELS {p_towels}  STAFF {p_staff}║"
+      - "║ HEAT                       ║"
+      - "║ HOT {h_hot}   WARM {h_warm}   COOL {h_cool}    ║"
+      - "║ SPIN                       ║"
+      - "║ FAST {s_fast}   SLOW {s_slow}            ║"
+      - "╚════════════════════════════╝"
+    done_text: CLICK.
+    step_back: board
+    if: "room:wash_hall & !chartSolved"
+    onSolved:
+      - set: chartSolved
+      - gap: true
+      - say: The last panel clicks into its rail. The board is whole.
+      - gap: true
+      - run: chart_text
+
+  # Dryer 3 is held by the lockdown. Its keypad takes three digits and answers with lamps.
+  dryer:
+    type: lamps
+    code: "{release_code}"
+    bad_length: The keypad takes three digits.
+    right:
+      - set: dryerOpen
+      - say: All three lamps glow solid green. The lock gives a heavy clunk and the porthole door swings open on a gust of warm lint.
+      - run: take_uniform
+    wrong:
+      - say: The red HOLD lamp stays on.
+
+rooms:
+  # ── The receiving bay ──
+  bay:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    look:
+      - title: Receiving bay
+      - say: A long, low bay under a dripping ceiling, hot enough to make your clothes cling. Wheeled canvas hampers stand in a crooked row.
+      - say: The chute you slid down is a canvas tube hanging from a hatch high in the wall. The flap above it has snapped shut.
+      - say: East, the bay opens into a bigger, louder space. To the north is a narrow doorway, and now and then a thump comes out of it.
+    rules:
+      # Layout B: the key is in a hamper.
+      - nouns: [$hampers]
+        verbs: [search, examine, take, open, use]
+        if: "keyInHamper & !keyTaken"
+        run: take_key_hamper
+      - nouns: [sacking, heap]
+        say: Damp, bleach-smelling sacking. It broke your fall and has nothing else to give you.
+      - nouns: [$hampers]
+        say: Damp sheets, a single boot, a smell of bleach and wet dog. Nothing you can use.
+      - nouns: [$chute]
+        say: The hatch only opens from outside. Whoever designed it thought about deliveries, not escapes.
+      - verbs: [listen]
+        say: Machines, a long way off and all round. Water running. Somewhere, very faintly, a bell that nobody answers.
+      - verbs: [search]
+        say: Sacking, sheets, steam. Try something in particular.
+    exits:
+      east: wash_hall
+      north: chute_room
+    blocked: Hot brick, dripping.
+
+  chute_room:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    look:
+      - title: The linen chute
+      - say: A square steel shaft rises through the ceiling to somewhere far above, and a wheeled bin the size of a car stands under its mouth. Stencilled on the shaft in white paint, WARDS 1-4.
+      - say: Every minute or so, a bag of linen thumps down into the bin. Nobody should be sending laundry down tonight.
+    rules:
+      # Layout A: the key is in the bin.
+      - nouns: [$bin]
+        verbs: [search, examine, take, open, use]
+        if: "!keyInHamper & !keyInApron & !keyTaken"
+        run: take_key_bin
+      - nouns: [$bin]
+        say: Bagged linen, knotted at the neck, heaped to the brim. Some of it is still warm.
+      - nouns: [$chute]
+        say: Steel, slick with condensation, and far too narrow to climb. From high above it carries a smell of disinfectant, and once, very faintly, a cough.
+      - verbs: [wait, listen]
+        say: Thump. Another bag drops into the bin. Somewhere above, someone is still working the night shift.
+      - verbs: [search]
+        say: The bin. The shaft. Nothing else.
+    exits:
+      south: bay
+    blocked: Steel plate and brick.
+
+  # ── The wash hall ──
+  wash_hall:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    look:
+      - title: The wash hall
+      - say: A long tiled hall lit by caged bulbs, full of steam and the drumming of machines. Six huge steel washers run along one wall, their drums turning slowly in grey water.
+      - if: "!cageOpen"
+        say: A booth of wire mesh and glass stands against the north wall, its door held shut by a big padlock with a tag on it. Beside it, on the wall, hangs a tall metal frame. South, a doorway hung with rubber strips breathes out heat.
+      - if: cageOpen
+        say: A booth of wire mesh and glass stands against the north wall, its door slid aside, and beside it, on the wall, hangs a tall metal frame. South, a doorway hung with rubber strips breathes out heat.
+      - say: West is the receiving bay. East, the hall narrows to a short passage.
+    rules:
+      # The programme board: a sliding puzzle until you have solved it.
+      - nouns: [$frame]
+        if: chartSolved
+        run: chart_text
+      - nouns: [$frame]
+        do:
+          - say: The frame holds nine painted panels in rails, like a giant puzzle. It looks as if something shook the whole wall and they slid out of order. One slot is empty.
+          - puzzle: board
+      # The padlocked cage: with the key, named in the command, or just "open".
+      - either: [[$cage], [key, tag]]
+        verbs: [use, open]
+        if: "has:cage_key & !cageOpen"
+        run: open_cage
+      - nouns: [$cage]
+        verbs: [open, use, take]
+        if: "has:cage_key & !cageOpen"
+        run: open_cage
+      - nouns: [$cage]
+        verbs: [open, use, take, go]
+        if: "!cageOpen"
+        say: A big steel padlock holds the mesh door shut. Its tag says CAGE, and it will not give to anything but its own key.
+      - nouns: [$cage]
+        if: cageOpen
+        say: The mesh door is open. The supervisor's booth is north.
+      - nouns: [$cage]
+        say: A booth of wire mesh and glass, big enough for a desk and a chair, with a padlocked door. The padlock's tag says CAGE. Whoever works in there likes to see everything.
+      - nouns: [$washers]
+        say: Six steel washers, numbered one to six. The doors are locked while they run. Behind the glass, grey water and sheets, going round and round with nobody to stop them.
+      - verbs: [listen]
+        say: The drumming of drums. Water. A hiss of steam. Under it, a hollow thump from the bay, a long way back.
+      - verbs: [search]
+        say: Tile, steam and iron. Try something in particular.
+    exits:
+      west: bay
+      north:
+        to: cage
+        if: cageOpen
+        else: The mesh door of the booth is padlocked.
+      south: drying_room
+      east: connect
+    blocked: Tile and steam.
+
+  cage:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    look:
+      - title: The supervisor's cage
+      - say: A wire-and-glass booth hot enough to bake in, and neat as a pin. A desk and a swivel chair. On the wall, a whiteboard.
+      - say: Someone left in a hurry. A thermos stands on the desk with its cup still full, a skin on it.
+    rules:
+      - nouns: [$whiteboard]
+        run: read_whiteboard
+      - nouns: [thermos, cup, tea]
+        say: Tea, long cold under its skin. Whoever poured it never came back for it.
+      - nouns: [telephone, phone]
+        say: Dead. No tone, no hum. The line has been cut, or switched off for the lockdown.
+      - nouns: [log, logbook, book]
+        say: Every line ruled, every entry neat. The last one stops mid-word, "Dryer 3 loaded, held pen", and nothing after it.
+      - nouns: [sandwich]
+        say: Cheese and pickle, curling at the edges. One bite out of it. Somebody left in a hurry.
+      - nouns: [chair]
+        say: A swivel chair, still turned a little toward the wash hall, as if its owner got up to look.
+      - nouns: [drawer, drawers]
+        say: Pens, a stapler, rubber bands. Nothing you can use.
+      - nouns: [$desk]
+        say: A telephone, dead. A log book with every line ruled and neat, the last entry stopped mid-word. A sandwich with one bite out of it.
+      - verbs: [search]
+        say: Paperwork, a thermos, a sandwich. The whiteboard is the only thing that says anything.
+    exits:
+      south: wash_hall
+    blocked: Wire mesh and glass.
+
+  # ── The drying room and the dryers ──
+  drying_room:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    look:
+      - title: The drying room
+      - say: Heat like a wall. Rows of wooden racks hung with sheets that never quite dry, so that you pass through them like a house full of ghosts.
+      - say: Near the doorway, a row of hooks along the wall. A row of tumble dryers stands to the east.
+    rules:
+      # Layout C: the key is in an apron pocket.
+      - nouns: [$apron]
+        verbs: [search, examine, take, open, use]
+        if: "keyInApron & !keyTaken"
+        run: take_key_apron
+      - nouns: [$apron]
+        say: Canvas aprons, coats, a pair of rubber gloves. The pockets hold lint and a comb.
+      - nouns: [$racks]
+        say: Heavy, damp sheets on wooden rails. You push through. The sheets sway when you have gone, though there is no draught.
+      - verbs: [listen]
+        say: The slow tick of hot metal. The sheets whispering against each other.
+      - verbs: [search]
+        say: Sheets, racks, hooks. Try something in particular.
+    exits:
+      north: wash_hall
+      east: dryers
+    blocked: Hot racks and wet sheets.
+
+  dryers:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    onEnter:
+      - set: seenDryer
+    look:
+      - title: The dryers
+      - say: A bank of big tumble dryers stands in a steel frame, their round glass doors like portholes. They are dark, all but one, which shows a red lamp and a small keypad.
+      - if: dryerOpen
+        say: Dryer 3 hangs open, empty, breathing out heat.
+    rules:
+      - verbs: [enter]
+        if: dryerOpen
+        say: The dryer is already open, and empty.
+      - verbs: [enter]
+        puzzle: dryer
+      - nouns: [$dryer]
+        verbs: [examine, search, open, use, take]
+        if: dryerOpen
+        say: An empty drum, warm and smelling of lint. The door hangs open.
+      - nouns: [$dryer]
+        verbs: [examine, search, open, use, take]
+        do:
+          - say: The dryers are numbered. Most are empty and cold. Dryer 3 has a red lamp marked HOLD, and through the porthole you can see a bundle of dark cloth and the glint of a button.
+          - say: Under the red lamp is a keypad with ten buttons, and a display with three small lamps.
+          - dim: (Type ENTER and three digits, like ENTER 123. The lamps will tell you how close you are.)
+      - verbs: [listen]
+        say: The ticking of hot metal.
+      - verbs: [search]
+        say: Lint, heat, a smell of hot dust. The dryers themselves are what matter.
+    exits:
+      west: drying_room
+    blocked: Steel and hot brick.
+
+  # ── The connecting door ──
+  connect:
+    area: THE LAUNDRY
+    include: [wardrobe]
+    look:
+      - title: The connecting door
+      - say: A short passage ends at a steel door with a wired-glass window and a crash bar. A sign is bolted to it. Above it, a grey dome camera, with a red lamp.
+      - if: "!dressed"
+        say: The lamp is pointed straight at you.
+    rules:
+      - nouns: [$camera]
+        say: A grey dome. The red lamp is steady. It is looking at the door, and so, in a moment, it will be looking at whoever opens it.
+      - nouns: [sign]
+        say: ADMINISTRATION BLOCK. STAFF ONLY. NO PRISONERS BEYOND THIS POINT.
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        if: "!dressed"
+        say: The camera's lamp tracks you. A prisoner, in prison grey, walking into the admin block? You step back out of its sight. Not like this.
+      - nouns: [$door]
+        verbs: [open, use, go, take]
+        run: through_door
+      - nouns: [$door]
+        say: Steel, wired glass, a crash bar. The glass shows a corridor, carpet and a wall clock. Beyond that door is the rest of the prison.
+      - verbs: [go]
+        dir: [east]
+        if: "!dressed"
+        say: The camera's lamp tracks you. A prisoner, in prison grey, walking into the admin block? You step back out of its sight. Not like this.
+      - verbs: [go]
+        dir: [east]
+        run: through_door
+    exits:
+      west: wash_hall
+    blocked: Steel and tile.
+
+hints:
+  - id: door
+    if: dressed
+    lines:
+      - You are in uniform. Time to leave. The connecting door is at the east end of the wash hall.
+      - From the dryers, go WEST, then NORTH (the wash hall), then EAST.
+      - "From the dryers type: W, N, E. Then: OPEN DOOR"
+  - id: wear
+    if: has:uniform
+    lines:
+      - You have a guard's uniform in your hands, which is not the same as wearing it.
+      - "Type: WEAR UNIFORM"
+  - id: dryer-code
+    if: seenDryer
+    lines:
+      - Dryer 3 wants three digits. They come from the chart on the board, picked out by what the whiteboard in the cage says.
+      - "The whiteboard names three things in order: programme STAFF, then a heat, then a spin. Look each up on the chart."
+      - "The code is {release_code}. Type: ENTER {release_code}"
+  - id: dryer-find
+    if: "seenNote & chartSolved"
+    lines:
+      - You know what is held, and you know the chart. Somewhere the uniform is locked in a machine.
+      - It is a dryer. The drying room is SOUTH of the wash hall, and the dryers are EAST of that.
+      - "From the cage type: S, S, E. Then: EXAMINE DRYER"
+  - id: chart-again
+    if: "seenNote & !chartSolved"
+    lines:
+      - The whiteboard says STAFF / {need_heat} / {need_spin} but the numbers are on the chart. The board in the wash hall is the chart.
+      - "Go back to the wash hall (SOUTH from the cage) and EXAMINE FRAME. Slide the panels into place."
+      - The chart gives STAFF as {p_staff}, {need_heat} as {d_heat} and {need_spin} as {d_spin}, so the code is {release_code}.
+  - id: cage-note
+    if: cageOpen
+    lines:
+      - The cage is open. Somebody has left something written in it.
+      - "Look at the whiteboard on the wall. Type: EXAMINE WHITEBOARD"
+  - id: cage-open
+    if: "has:cage_key & chartSolved"
+    lines:
+      - "The brass key says CAGE, and there is only one cage: the booth at the north end of the wash hall."
+      - "Type: OPEN CAGE"
+  - id: chart
+    if: has:cage_key
+    lines:
+      - The tall frame on the wall of the wash hall is a puzzle. EXAMINE it.
+      - Slide the panels around the empty slot until the painting is whole. Do the top row first, then the middle. (Your key will open the cage meanwhile.)
+      - "In the wash hall, type: EXAMINE FRAME"
+  - id: key
+    lines:
+      - You are in a laundry. Locked doors in a laundry usually have a key, and keys in a laundry end up in the linen.
+      - Something is padlocked in the wash hall, a booth with a tag that says CAGE. Find its key.
+      - "{key_hint}"
+
+win:
+  area: THE ADMIN BLOCK
+
+solution:
+  - look
+  - "{fetch_key}"          # where the cage key is depends on the layout (ends in the wash hall)
+  - examine frame
+  - solve: board
+  - open cage
+  - n
+  - examine whiteboard
+  - s
+  - s
+  - e
+  - examine dryer
+  - enter {release_code}
+  - wear uniform
+  - w
+  - n
+  - e
+  - open door

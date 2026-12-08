@@ -2,7 +2,15 @@
 let ctx: AudioContext | null = null;
 
 type Kind = 'key' | 'enter' | 'error' | 'title' | 'post';
-const SOUNDS: Record<Kind, { f: number; ms: number; type: OscillatorType; vol: number }> = {
+type Tone = { f: number; ms: number; type: OscillatorType; vol: number };
+
+/** Keyboard click sets (shop cosmetics). They replace the key and ENTER sounds only. */
+const CLICK_SETS: Record<string, Partial<Record<Kind, Tone>>> = {
+  modelm: { key: { f: 2600, ms: 22, type: 'square', vol: 0.03 }, enter: { f: 1500, ms: 70, type: 'square', vol: 0.045 } },
+  typewriter: { key: { f: 3400, ms: 9, type: 'sawtooth', vol: 0.02 }, enter: { f: 2400, ms: 200, type: 'triangle', vol: 0.05 } },
+};
+
+const SOUNDS: Record<Kind, Tone> = {
   key: { f: 1800, ms: 12, type: 'square', vol: 0.015 },
   enter: { f: 880, ms: 40, type: 'square', vol: 0.03 },
   error: { f: 140, ms: 220, type: 'square', vol: 0.05 },
@@ -96,10 +104,10 @@ export function modem(kind: ModemSound, digits = '5550193') {
   } catch { /* no audio available */ }
 }
 
-export function beep(kind: Kind) {
+export function beep(kind: Kind, clicks = 'default') {
   try {
     const ctx = audio();
-    const s = SOUNDS[kind];
+    const s = CLICK_SETS[clicks]?.[kind] ?? SOUNDS[kind];
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = s.type;

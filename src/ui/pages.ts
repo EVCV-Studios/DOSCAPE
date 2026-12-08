@@ -5,10 +5,22 @@ import type { Menu, Page, Item } from './menu';
 import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
 import { statusFor, fmtTime, type State } from '../engine/game';
 import {
-  isUnlocked, chaptersDone, exportCode, importCode, SPEEDS, PHOSPHORS, SECRETS,
-  type Profile,
+  isUnlocked, chaptersDone, exportCode, importCode, keepPurchases, SPEEDS, PHOSPHORS, SECRETS,
+  type Membership, type Profile,
 } from '../profile';
-import { storePage } from './storePages';
+
+import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
+import { streakLine } from '../daily';
+import { storePage, badgeLines, insertDiskPage } from './storePages';
+import { gateOf } from '../diskgate';
+import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
+import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
+import type { Billing } from '../billing';
+import type { Challenge, Entitlements } from '../locknet/api';
+import type { Collected } from '../locknet/collect';
+import { locknetEnabled } from '../locknet';
+import { loggedIn, session } from '../locknet/session';
+import { locknetPage, openWeekly } from './locknetPages';
 import { inboxPage, unreadOf, menuMailLine, newMailText, newLabel } from './mailPages';
 import { achievements, unlockedCount } from '../engine/achievements';
 import { peekDay, solvedCount, streakNow } from '../engine/mailstate';
@@ -19,17 +31,35 @@ import { BRAND as B } from '../brand';
 export interface App {
   menu: Menu;
   profile: Profile;
+  billing: Billing;
+  /**
+   * Collect the hint packs the logged-in LOCKNET account paid for and never received, and add their tokens to the profile
+   * (already saved when it resolves). Does nothing when nobody is logged in. Pass the entitlements if they were just fetched.
+   */
+  collectTokens(ent?: Entitlements): Promise<Collected>;
+  /**
+   * The membership this device's own store receipts vouch for (src/billing.ts, storeMembership), or null. "Sync purchases" may take a
+   * membership away only when this cannot vouch for it: the LOCKNET account is the authority on what it sold.
+   */
+  heldMembership(): Promise<Membership | null>;
   run(): State | null;
   device: boolean;
   /** The clock. A function so the date comes from one place. */
   now(): Date;
   continueGame(): void;
-  startChapter(n: number): void;
+  /** Start chapter n in a random layout, or in the classic layout A (`classic`). */
+  startChapter(n: number, classic?: boolean): void;
+  /** Start a daily disk, today's unless a day is given (the story run is put aside and comes back with the menu). */
+  startDaily(day?: number): void;
+  /** Start this week's LOCKNET challenge (its chapter and seed). The story run is put aside, as for the daily disk. */
+  startWeekly(c: Challenge): void;
+  /** The unfinished daily disk, for the cloud save. */
+  savedDaily(): State | null;
   toDos(): void;
   saveProfile(): void;
   applySettings(): void;
   eraseAll(): void;
-  importData(p: Profile, r: State | null): void;
+  importData(p: Profile, r: State | null, daily?: State | null): void;
   copy(text: string): Promise<boolean>;
   paste(): Promise<string | null>;
 }
@@ -77,6 +107,8 @@ export function mainPage(app: App): Page {
     back: () => {},
     body: () => [
       `Logged in as ${app.profile.name}.`,
+      streakLine(app.profile, Date.now()),
+      ...badgeLines(app.profile),
       // With the start-up skipped there is no boot screen to say it. (The Mail item is right below: no "Type MAIL".)
       ...(!app.profile.settings.startup && unreadOf(app) > 0 ? [menuMailLine(unreadOf(app))] : []),
     ],
@@ -91,14 +123,16 @@ export function mainPage(app: App): Page {
         act: () => {
           const s = app.run();
           if (s && s.mode !== 'won') {
-            app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => app.startChapter(1)));
-          } else app.startChapter(1);
+            app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => chooseRun(app, 1)));
+          } else chooseRun(app, 1);
         },
       },
       {
         label: 'Mail', value: () => (unreadOf(app) > 0 ? `${newLabel(unreadOf(app))} NEW` : ''),
         act: () => app.menu.open(inboxPage(app)), info: () => `${newMailText(unreadOf(app))} One message a day, from ${B.net}.`,
       },
+      { label: 'Daily disk', act: () => app.menu.open(dailyPage(app)), info: () => `A free puzzle every day. ${streakLine(app.profile, Date.now())}.` },
+      ...(locknetEnabled ? [{ label: 'Weekly challenge', act: () => openWeekly(app), info: () => `The same chapter and layout for everyone this week. Fewest moves tops the ${B.net} board.` } satisfies Item] : []),
       { label: 'Chapters', act: () => app.menu.open(chaptersPage(app)), info: () => `${chaptersDone(app.profile)} of ${LAST_CHAPTER} escaped. Replay any chapter you have finished.` },
       { label: 'Mail order', act: () => app.menu.open(storePage(app)), info: () => `More story disks and ${B.gui} games from ${B.company}.` },
       { label: 'Progress', act: () => app.menu.open(progressPage(app)), info: () => 'Best times, ranks and secrets found.' },
@@ -119,20 +153,28 @@ function chaptersPage(app: App): Page {
     items: () => [
       ...CHAPTER_META.map((c): Item => {
         const rec = app.profile.chapters[c.n];
-        const open = isUnlocked(app.profile, c.n);
+        const g = gateOf(app.profile, c.n);
+        const open = g.unlocked;
+        // Unlocked by progress but on a disk the player does not have: shown as that disk, and picking it asks for the disk.
+        const noDisk = open && !g.owned;
         return {
           label: open ? c.title : '????????',
-          value: () => (!open ? '[LOCKED]' : rec?.done ? rec.bestRank : 'NEW'),
+          value: () => (!open ? '[LOCKED]' : noDisk ? `[DISK ${g.disk}]` : rec?.done ? rec.bestRank : 'NEW'),
           disabled: () => !open,
-          info: () => (open ? c.blurb : `Finish Chapter ${c.n - 1} to unlock.`),
+          info: () => (!open ? `Finish Chapter ${c.n - 1} to unlock.` : noDisk ? `On DISK ${g.disk}. Insert the disk to play it, or order it.` : c.blurb),
           act: () => {
-            const s = app.run();
-            const busy = s && s.mode !== 'won';
-            if (busy) {
-              app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
-                `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
-              ], () => app.startChapter(c.n)));
-            } else app.startChapter(c.n);
+            const pick = () => {
+              const s = app.run();
+              const busy = s && s.mode !== 'won';
+              if (busy) {
+                app.menu.open(confirm(app, `CHAPTER ${c.n}`, [
+                  `Start Chapter ${c.n}: ${c.title}?`, '', 'Your game in progress will be replaced:', runSummary(s),
+                ], () => chooseRun(app, c.n)));
+              } else chooseRun(app, c.n);
+            };
+            // Retry on the insert-disk page picks the chapter again, asking before it replaces a run.
+            if (noDisk) { app.menu.open(insertDiskPage(app, g.disk, c.n, pick)); return; }
+            pick();
           },
         };
       }),
@@ -151,10 +193,13 @@ function progressPage(app: App): Page {
       const lines = ['CH  TIME     MOVES  HINTS  RANK', '──  ───────  ─────  ─────  ─────────'];
       for (const c of CHAPTER_META) {
         const r = p.chapters[c.n];
-        if (!isUnlocked(p, c.n)) lines.push(`${c.n}   locked`);
+        const g = gateOf(p, c.n);
+        if (!g.unlocked) lines.push(`${c.n}   locked`);
+        else if (!g.owned) lines.push(`${c.n}   DISK ${g.disk}`);
         else if (!r?.done) lines.push(`${c.n}   ${r?.plays ? 'not escaped yet' : 'not played'}`);
         else lines.push(`${c.n}   ${fmtTime(r.bestTimeMs).padEnd(7)}  ${String(r.bestMoves).padStart(5)}  ${String(r.fewestHints).padStart(5)}  ${r.bestRank}`);
       }
+      for (const c of CHAPTER_META) { const seen = layoutsSeen(app, c.n); if (seen && p.chapters[c.n]?.done) lines.push(`Chapter ${c.n}: ${seen}`); }
       const found = p.secrets.filter((s) => (SECRETS as readonly string[]).includes(s)).length;
       lines.push('', `Chapters escaped .. ${chaptersDone(p)} of ${LAST_CHAPTER}`);
       lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
@@ -186,9 +231,13 @@ function settingsPage(app: App): Page {
       cycle: (d) => { st().speed = cycleIn(SPEEDS, st().speed, d); changed(); },
     },
     {
-      label: 'Phosphor', value: () => st().phosphor.toUpperCase(),
-      info: () => 'The colour of your monitor: green, amber or white.',
-      cycle: (d) => { st().phosphor = cycleIn(PHOSPHORS, st().phosphor, d); changed(); },
+      label: 'Phosphor', value: () => themeName(effectivePhosphor(app.profile)),
+      info: () => 'The colour of your monitor. ←→ pick green, amber, white or any you own. ENTER shows them all, with the premium ones.',
+      act: () => app.menu.open(screenPage(app, changed)),
+      cycle: (d) => {
+        const mine = ALL_PHOSPHORS.filter((t) => hasTheme(app.profile, t));
+        st().phosphor = cycleIn(mine, effectivePhosphor(app.profile), d); changed();
+      },
     },
     {
       label: 'Start-up', value: () => (st().startup ? 'SHOW' : 'SKIP'),
@@ -218,6 +267,7 @@ function settingsPage(app: App): Page {
         info: () => 'A tiny vibration when you press a key.',
         cycle: () => { st().vibrate = !st().vibrate; changed(); },
       } satisfies Item] : []),
+      ...cosmeticItems(app, changed),
       back(app),
     ],
   };
@@ -231,10 +281,11 @@ function userPage(app: App): Page {
       `Name: ${app.profile.name}`,
       '',
       'Your progress is saved on this device. To move it to another device, export a save code here and import it there.',
-      'Online accounts are planned for later.',
+      ...(locknetEnabled ? [loggedIn() ? `${B.net}: logged in as ${session()!.handle}.` : `${B.net}: playing offline.`] : ['Online accounts are planned for later.']),
     ],
     items: () => [
       { label: 'Change name', act: () => app.menu.open(namePage(app)), info: () => 'Up to 12 letters or numbers.' },
+      ...(locknetEnabled ? [{ label: B.net, value: () => (loggedIn() ? session()!.handle : 'OFFLINE'), act: () => app.menu.open(locknetPage(app)), info: () => 'Your online account: cloud save and the weekly leaderboard.' } satisfies Item] : []),
       {
         label: 'Export save code',
         info: () => 'Copies a code holding your whole save to the clipboard.',
@@ -259,8 +310,9 @@ function userPage(app: App): Page {
           app.menu.open(confirm(app, 'IMPORT', [
             `Found a save for ${data.p.name}: ${chaptersDone(data.p)} of ${LAST_CHAPTER} chapters escaped.`,
             '', 'This replaces everything on this device. Load it?',
+            'Purchases stay with this device (use Restore purchases on the other one).',
           ], () => {
-            app.importData(data.p, data.r);
+            app.importData(keepPurchases(data.p, app.profile), data.r);
             app.menu.open(message(app, 'IMPORT', ['Save loaded.'], () => app.menu.back()), true);
           }));
         },
@@ -341,6 +393,7 @@ function aboutPage(app: App): Page {
       'Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0.',
       '',
       'This machine has more on its hard drive than you might think.',
+      ...(isSupporter(app.profile) ? ['', `SUPPORTERS: ${app.profile.name}. Thank you for backing ${B.game}.`] : []),
     ],
     items: () => [back(app)],
   };

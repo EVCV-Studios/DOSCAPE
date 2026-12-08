@@ -7,6 +7,7 @@ import { BRAND } from './src/brand.ts';
 import { validateChapter, formatIssues } from './src/engine/validate.ts';
 import { LIMITS } from './src/engine/limits.ts';
 import { validateMail, MAIL_FILE_LIMIT, type MailContext } from './src/engine/mailcheck.ts';
+import { stripSolutions } from './src/engine/variants.ts';
 
 /** Fills %BRAND_...% in index.html with the names from src/brand.ts. */
 function brandHtml(): Plugin {
@@ -25,7 +26,7 @@ function brandHtml(): Plugin {
  * checks it on the way: a broken chapter stops the build with a message that
  * says which file, where in it, and what is wrong.
  */
-function chapterYaml(): Plugin {
+export function chapterYaml(): Plugin {
   // Each chapter carries its own solution, for the play-through tests. The
   // released game leaves it out, so nobody can read the answers in the files.
   let release = false;
@@ -47,7 +48,7 @@ function chapterYaml(): Plugin {
       }
       const issues = validateChapter(data, name);
       if (issues.length) this.error(`Chapter file has ${issues.length} problem${issues.length === 1 ? '' : 's'}:\n${formatIssues(issues)}`);
-      if (release) delete (data as { solution?: unknown }).solution;
+      if (release) stripSolutions(data as Record<string, unknown>);
       return { code: `export default ${JSON.stringify(data)};`, map: null };
     },
   };
@@ -158,6 +159,7 @@ function dosName(file: string, ext: string) {
 
 export default defineConfig({
   plugins: [chapterYaml(), mailYaml(), brandHtml(), loaderManifest()],
+  // server/ is its own project (LOCKNET): its tests run in the Workers runtime, with cd server && npm test.
   // Stray copies of the project under .claude/worktrees/ must not be picked up as tests.
-  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
+  test: { exclude: [...configDefaults.exclude, 'server/**', '.claude/**'] },
 });

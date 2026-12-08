@@ -1,0 +1,583 @@
+# CHAPTER 16: THE TAPE ROOM
+#
+# The archive door from the Quiet Room's booth (chapter 15) opens on the tape room.
+#   Tape room by the door (the padlocked gate to the stacks, a trolley, the archive door)
+#     -> the listening desk (the reel-to-reel deck: your own voice on your own reel)
+#        -> the catalogue (a terminal that asks about the reel in your hand: the home shelf)
+#     -> the bench (a splicing block, a bulk eraser, a drawer)
+#     -> the gate -> the stacks (a maze: the shelf numbers on the posts, narrowing to the home shelf)
+#        -> the end of the stacks: a plain door marked NIGHT SUPERVISOR (chapter 17, THE OFFICE).
+# The tape mentions the old line to the river and cuts out right before a name.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md. This file holds data only: no code.
+# Once a chapter is released, never rename its room, flag, item or hint ids:
+# players' saved games remember them.
+
+chapter: 16
+title: THE TAPE ROOM
+blurb: Your voice is on a shelf. It has something to say.
+par: 75
+
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one.
+# subject_no and session_no are chapter 15's values for the same layout (they are on the reel's label).
+# The stacks hold shelves 1 to 256. At every fork the four aisles (N, E, S, W) split the range in four,
+# so four forks narrow it to one shelf. The catalogue gives the home shelf.
+#   A: subject 3147, session 14; key on the trolley;     home shelf 109: EAST, SOUTH, WEST, NORTH
+#   B: subject 5208, session 21; key in the bench drawer; home shelf 136: SOUTH, NORTH, EAST, WEST
+#   C: subject 2761, session 17; key in the desk drawer;  home shelf 250: WEST, WEST, SOUTH, EAST
+variants:
+  A:
+    values:
+      subject_no: "3147"
+      session_no: "14"
+      session_word: fourteen
+      shelf_code: "109"
+      route: [east, south, west, north]
+      route_key: "EAST, SOUTH, WEST, NORTH"
+      route_cmds: [e, s, w, n]
+      junctions:
+        - "The stacks. Iron shelving on rails climbs out of the torch beam into the dark, every shelf packed with flat grey boxes. A painted board hangs from the first post, SHELVES 1 TO 256, and four aisles lead off, each with its range on a plate: NORTH 1-64. EAST 65-128. SOUTH 129-192. WEST 193-256."
+        - "The aisle runs between tall shelves, dust underfoot, a rolling ladder parked on its rail. At the next post the plates read: NORTH 65-80. EAST 81-96. SOUTH 97-112. WEST 113-128."
+        - "The shelves are closer here, the boxes newer, the labels less faded. A loop of spoiled tape hangs from a shelf end like a streamer. The plates on the post: NORTH 97-100. EAST 101-104. SOUTH 105-108. WEST 109-112."
+        - "The last few shelves. Each plate carries a single number now: NORTH 109. EAST 110. SOUTH 111. WEST 112."
+      key_hint_a: "A key for a padlock would be kept near the gate. Look at what stands beside it."
+      key_hint_b: "By the gate, type: SEARCH TROLLEY"
+      key_trolley: [search trolley]
+      key_bench: [look]
+      key_desk: [look]
+  B:
+    flags: [keyInBench]
+    values:
+      subject_no: "5208"
+      session_no: "21"
+      session_word: twenty one
+      shelf_code: "136"
+      route: [south, north, east, west]
+      route_key: "SOUTH, NORTH, EAST, WEST"
+      route_cmds: [s, n, e, w]
+      junctions:
+        - "The stacks. Iron shelving on rails climbs out of the torch beam into the dark, every shelf packed with flat grey boxes. A painted board hangs from the first post, SHELVES 1 TO 256, and four aisles lead off, each with its range on a plate: NORTH 1-64. EAST 65-128. SOUTH 129-192. WEST 193-256."
+        - "The aisle runs between tall shelves, dust underfoot, a rolling ladder parked on its rail. At the next post the plates read: NORTH 129-144. EAST 145-160. SOUTH 161-176. WEST 177-192."
+        - "The shelves are closer here, the boxes newer, the labels less faded. A loop of spoiled tape hangs from a shelf end like a streamer. The plates on the post: NORTH 129-132. EAST 133-136. SOUTH 137-140. WEST 141-144."
+        - "The last few shelves. Each plate carries a single number now: NORTH 133. EAST 134. SOUTH 135. WEST 136."
+      key_hint_a: "A key for a padlock would be kept with the tools. There is a workbench through the doorway on the west side of the entrance."
+      key_hint_b: "At the bench, type: SEARCH DRAWER"
+      key_trolley: [look]
+      key_bench: [w, search drawer, e]
+      key_desk: [look]
+  C:
+    flags: [keyInDesk]
+    values:
+      subject_no: "2761"
+      session_no: "17"
+      session_word: seventeen
+      shelf_code: "250"
+      route: [west, west, south, east]
+      route_key: "WEST, WEST, SOUTH, EAST"
+      route_cmds: [w, w, s, e]
+      junctions:
+        - "The stacks. Iron shelving on rails climbs out of the torch beam into the dark, every shelf packed with flat grey boxes. A painted board hangs from the first post, SHELVES 1 TO 256, and four aisles lead off, each with its range on a plate: NORTH 1-64. EAST 65-128. SOUTH 129-192. WEST 193-256."
+        - "The aisle runs between tall shelves, dust underfoot, a rolling ladder parked on its rail. At the next post the plates read: NORTH 193-208. EAST 209-224. SOUTH 225-240. WEST 241-256."
+        - "The shelves are closer here, the boxes newer, the labels less faded. A loop of spoiled tape hangs from a shelf end like a streamer. The plates on the post: NORTH 241-244. EAST 245-248. SOUTH 249-252. WEST 253-256."
+        - "The last few shelves. Each plate carries a single number now: NORTH 249. EAST 250. SOUTH 251. WEST 252."
+      key_hint_a: "A key would be kept where a clerk works. The catalogue is the little room north of the listening desk, and the desk in it has a drawer."
+      key_hint_b: "At the catalogue desk, type: SEARCH DRAWER"
+      key_trolley: [look]
+      key_bench: [look]
+      key_desk: [search drawer]
+
+start:
+  room: tape_door
+  inv: [torch, reel]
+
+intro:
+  - The archive door closes behind you with a click, and the Quiet Room's hum is cut off as cleanly as a cord.
+  - You are carrying the reel. It weighs almost nothing. You cannot stop being aware of it.
+  - Dry, cool air. The smell of old plastic and warm dust. Somewhere far off, in the dark, a machine ticks as it cools.
+
+extra_verbs: [play, thread, load, put, insert, listen, slide]
+
+items:
+  torch:
+    name: a heavy torch
+    aliases: [torch, flashlight]
+    desc: A heavy rubber torch, the beam gone yellow with age. Out in the stacks you will be glad of it.
+  reel:
+    name: a reel of tape
+    aliases: [reel, tape, spool]
+    desc: "A flat reel of brown tape in a grey card box. A typed label is gummed to the lid: SUBJECT {subject_no}. SESSION {session_no}. NOT TO BE PLAYED TO SUBJECT."
+  tag_key:
+    name: a small steel key
+    aliases: [key, tag, steel key, small key]
+    desc: "A small steel key on a cardboard tag. The tag says: STACKS."
+
+words:
+  trolley: [trolley, cart, boxes, slips, slip, hook]
+  gate: [gate, padlock, lock, iron, hasp]
+  archive: [door, archive, steel, slab]
+  stacks: [stacks, shelving, shelves, shelf, aisle, dark, rails, rail]
+  bulbs: [bulb, bulbs, lights, light, cage]
+  deck: [deck, recorder, machine, spindles, spindle, heads, chrome, lamp, counter]
+  reelword: [reel, tape, spool, box]
+  speaker: [speaker, grille, cloth]
+  chair: [chair, seat]
+  desk: [desk, table]
+  hum: [hum, ticking, tick, sound, noise]
+  terminal: [terminal, computer, screen, monitor, cursor, keyboard, box]
+  notice: [notice, paper, typed, plan, sign, wall, page]
+  cabinets: [cabinets, cabinet, cards, index, drawers]
+  drawer: [drawer, drawers]
+  bench: [bench, workbench]
+  splicer: [splicing, block, razor, leader, strip, splice, splicer]
+  eraser: [eraser, plate, wiper, case, magnet, black]
+  clip: [clip, hangs, half, wiped, grey]
+  ladder: [ladder, rail]
+  streamer: [streamer, loop, tape, spoiled]
+  post: [post, plates, plate, board, painted, numbers]
+
+snippets:
+  # Listening to the reel
+  play_tape:
+    - set: heardTape
+    - say: Your hands know what to do before you do. You lift the reel from its box, thread the brown tape through the heads and onto the empty spindle, and press the key marked PLAY. The spindles begin to turn.
+    - say: Hiss. A long breath of it. Then a click, and a voice.
+    - gap: true
+    - say: It is your voice. You know it the way you know a stair in the dark, before you think.
+    - gap: true
+    - title:
+        - '   "If you''re hearing this, you got further than last time."'
+    - gap: true
+    - say: "A pause, as if for a breath. Then it goes on, low and quick, the way you talk when you do not expect to be left alone for long:"
+    - gap: true
+    - title:
+        - '   "That''s good. That''s something. I''ve stopped counting how many'
+        - '   times I have said that, and I think that is deliberate. I think'
+        - '   that is what they want."'
+        - " "
+        - '   "Listen. There is a way out. An old goods line under the works,'
+        - '   a railway nobody uses. Find the platform and follow the rails.'
+        - '   Follow them all the way down to the river. There is a gate'
+        - '   where the tide comes in."'
+        - " "
+        - '   "Don''t go back to the ward. Don''t sit in the chair. Don''t let'
+        - '   anyone be kind to you about it."'
+        - " "
+        - '   "The man in the office keeps the lists. Everything is in there.'
+        - '   I never got that far."'
+        - " "
+        - '   "Now the part that matters. When they have finished with you,'
+        - '   you will not know it, so I am going to say it, and you are going'
+        - '   to hold on to it. My name is"'
+    - gap: true
+    - say: The voice stops in the middle of the sentence, as cleanly as a door shutting. The tape runs on through a few more turns of hiss, and then its end flaps round the spindle, tick, tick, tick.
+    - say: Somebody cut it here. You can hear exactly where.
+    - gap: true
+    - say: You do not know your name. For one moment you were sure you were about to.
+    - dim: (You wind the reel back into its box. It weighs the same as before. It does not seem to.)
+  no_deck:
+    - say: You need a machine to play it. There is a deck on the listening desk, east of the door.
+
+  # The catalogue
+  show_record:
+    - sys: "RECORD MATCHED: SUBJECT {subject_no}. SESSION {session_no}."
+    - sys: "HOME SHELF: {shelf_code}   (STACKS, SHELVES 1 TO 256)."
+    - sys: "NOTE: SHELF {shelf_code} STANDS BESIDE THE SUPERVISOR'S DOOR. KEEP CLEAR."
+
+  # Keys and the gate
+  take_key:
+    - set: keyTaken
+    - give: tag_key
+    - say: "A small steel key on a cardboard tag. The tag says: STACKS. (Taken.)"
+  open_gate:
+    - set: gateOpen
+    - say: The key turns. The padlock drops open and the gate folds back with a long iron complaint.
+    - go: stacks
+  retrace:
+    - say: You walk the route by heart. Left, right, the posts sliding past in the torch beam, and the numbers all agreeing.
+    - go: stacks_end
+
+rulesets:
+  # Away from the deck, you cannot play the reel.
+  reel_talk:
+    rules:
+      - nouns: [reel, tape, spool]
+        verbs: [play, listen, thread, load, put, insert]
+        run: no_deck
+
+puzzles:
+  # The catalogue only asks about the reel in your hand.
+  catalogue:
+    type: terminal-quiz
+    status: CATALOGUE.EXE
+    prompt: "CATALOGUE>"
+    shuffle: true
+    start:
+      - sys: 'C:\> CATALOGUE.EXE'
+      - sys: TAPE ARCHIVE. HOME SHELF LOOKUP.
+      - sys: DESCRIBE THE REEL IN YOUR HAND. 3 QUESTIONS.
+      - dim: (Type QUIT to log off.)
+      - gap: true
+    questions:
+      - q: Q1/3  WHICH SUBJECT NUMBER IS TYPED ON THE LABEL?
+        a: ["{subject_no}"]
+      - q: Q2/3  WHICH SESSION IS TYPED ON THE LABEL?
+        a: ["{session_no}", "{session_word}"]
+      - q: Q3/3  WHAT PLACE DOES THE VOICE ON THE REEL SAY THE OLD LINE RUNS TO?
+        a: [river, the river]
+    quit: [quit, exit, logoff, log off, bye, leave]
+    logoff: LOGGED OFF.
+    correct: "> CORRECT."
+    denied: "> NO MATCH. TRY AGAIN.  (Type QUIT to log off.)"
+    done:
+      - set: catalogued
+      - gap: true
+      - run: show_record
+      - sys: LOGGED OFF.
+
+  # The stacks: shelves 1 to 256, split in four at every fork.
+  stacks:
+    type: maze
+    route: "{route}"
+    junctions: "{junctions}"
+    step: You go {dir}, past shelf after shelf of grey boxes, and your torch beam slides ahead of you along the labels.
+    lost:
+      - You go {dir}, and the numbers on the next post do not agree with the ones you were following.
+      - You turn back, and find your own footprints in the dust, and follow them out to the gate.
+    done:
+      - say: The plates agree at last. The shelving ends in a wall of bare brick.
+      - say: Shelf {shelf_code} stands against it, a row of flat grey boxes, and beside it, where the shelves stop, there is a plain painted door with a line of light under it.
+      - go: stacks_end
+
+rooms:
+  # ── By the archive door ──
+  tape_door:
+    area: THE TAPE ROOM
+    include: [reel_talk]
+    look:
+      - title: Tape room, by the door
+      - say: A long, vaulted room, dry and cool, lit by caged bulbs hung far apart. The archive door you came through is behind you, a plain steel slab with no handle on this side.
+      - say: Ahead, a folding iron gate stands across the mouth of some tall shelving that climbs into the dark. A steel trolley piled with grey boxes is parked beside it. A doorway to the west leads to a workbench, and there is a pool of light to the east.
+    rules:
+      # Layout A: the key hangs on the trolley.
+      - nouns: [$trolley]
+        verbs: [search, take, open, use]
+        if: "!keyInBench & !keyInDesk & !keyTaken"
+        run: take_key
+      - nouns: [$trolley]
+        verbs: [examine]
+        if: "!keyInBench & !keyInDesk & !keyTaken"
+        say: A steel trolley piled with returned reels. Every box has a slip tucked under its lid. A hook on the handle holds a cardboard tag, and the tag is not on a box.
+      - nouns: [$trolley]
+        verbs: [search, take, open, use]
+        say: Returned reels, each in its box with a slip tucked under the lid. The slips have numbers on them and nothing else.
+      - nouns: [$trolley]
+        say: A steel trolley piled with returned reels. Every box has a slip tucked under its lid.
+      - nouns: [$gate]
+        verbs: [open, use, go, take]
+        if: gateOpen
+        go: stacks
+      - nouns: [$gate]
+        verbs: [open, use, go, take]
+        if: has:tag_key
+        run: open_gate
+      - nouns: [$gate]
+        verbs: [open, use, go, take]
+        say: Padlocked. The padlock is steel and the gate is iron, and neither is interested in your opinion.
+      - nouns: [$gate]
+        say: A folding iron gate, shut with a padlock. A cardboard tag on the hasp says STACKS.
+      - nouns: [$archive]
+        say: A plain steel slab, no handle, no keyhole. It only opens from the other side, and you have no wish to go back through it.
+      - nouns: [$stacks]
+        say: Beyond the gate the shelving climbs out of the light. You can see the first few shelves, and then only dark.
+      - nouns: [$bulbs]
+        say: Caged bulbs on long cables, a long way apart. Between them the room is a patchwork of light and shadow.
+      - verbs: [go]
+        dir: [north]
+        if: "gateOpen & foundDoor"
+        run: retrace
+      - verbs: [go]
+        dir: [north]
+        if: gateOpen
+        go: stacks
+      - verbs: [go]
+        dir: [north]
+        if: has:tag_key
+        run: open_gate
+      - verbs: [go]
+        dir: [north]
+        say: The gate is padlocked.
+      - verbs: [go]
+        dir: [south]
+        say: The archive door only opens from the other side. You are not going back that way.
+    exits:
+      east: tape_desk
+      west: tape_bench
+    blocked: Stone wall, and a cold draught.
+
+  # ── The listening desk ──
+  tape_desk:
+    area: THE TAPE ROOM
+    look:
+      - title: Tape room, listening desk
+      - say: A steel desk under a single caged bulb. On it stands a tall grey reel-to-reel deck with two bare spindles, chrome heads and a green lamp, and beside it a small speaker with a cloth grille. A chair is pushed back from the desk, as if someone had just stood up.
+      - say: A lit alcove opens to the north. The entrance is west.
+    rules:
+      - nouns: [$deck, $reelword]
+        verbs: [use, play, thread, load, put, insert, listen]
+        if: has:reel
+        run: play_tape
+      - verbs: [listen, play]
+        if: has:reel
+        run: play_tape
+      - verbs: [enter]
+        nouns: [play]
+        if: has:reel
+        run: play_tape
+      - nouns: [$deck]
+        say: A tall reel-to-reel deck, two bare spindles and heavy chrome heads. The counter reads 0000. Three keys under the lamp are marked PLAY, STOP and REWIND. It looks well kept.
+      - nouns: [$speaker]
+        say: A small speaker behind a cloth grille. It is warm, as if it had only just stopped speaking.
+      - nouns: [$chair]
+        say: A plain wooden chair. The seat is still faintly warm, or you imagine it. You do not sit.
+      - nouns: [$desk]
+        say: A steel desk with a rubber mat. The mat is worn pale in two places, where someone's elbows rested while they listened.
+      - verbs: [search]
+        say: A desk, a chair, a deck. If anyone left anything here, they took it with them.
+    exits:
+      west: tape_door
+      north: tape_cat
+    blocked: Stone wall, and a cold draught.
+
+  # ── The catalogue alcove ──
+  tape_cat:
+    area: THE TAPE ROOM
+    include: [reel_talk]
+    look:
+      - title: Tape room, catalogue
+      - say: A small lit alcove, walled in grey filing cabinets. A steel desk with a drawer, and on it an old terminal, a grey box with a green screen and a cursor blinking. A typed notice is pinned to the cabinets above it.
+    rules:
+      - nouns: [$notice]
+        say:
+          - "A typed notice on plain paper, initialled in the corner:"
+          - "   CATALOGUE.  REELS ARE FILED BY SUBJECT NUMBER ONLY."
+          - "   NAMES ARE NOT RECORDED.  THE STACKS HOLD SHELVES 1 TO 256."
+          - "   AT EVERY POST THE AISLES SPLIT THE RANGE IN FOUR, TAKEN IN"
+          - "   THE ORDER NORTH, EAST, SOUTH, WEST.   -R.H."
+      - nouns: [$terminal]
+        verbs: [use, open, go, enter]
+        if: catalogued
+        do:
+          - say: The screen has the last record on it.
+          - run: show_record
+      - nouns: [$terminal]
+        verbs: [use, open, go, enter]
+        puzzle: catalogue
+      - nouns: [$terminal]
+        if: catalogued
+        say: The screen shows the record you looked up. The cursor blinks beside it.
+      - nouns: [$terminal]
+        say: 'An old grey box with a green screen. It reads:  C:\> CATALOGUE.EXE   READY'
+      # Layout C: the key is in the desk drawer.
+      - nouns: [$drawer, $desk]
+        verbs: [search, take, open, use]
+        if: "keyInDesk & !keyTaken"
+        run: take_key
+      - nouns: [$drawer, $desk]
+        verbs: [search, take, open, use]
+        say: Pencil stubs, a rubber stamp with no ink, a card with a single number on it that is not yours.
+      - nouns: [$cabinets]
+        say: Grey steel cabinets, floor to ceiling, full of index cards. The cards are all numbers. You do not look for your own.
+      - nouns: [$desk]
+        say: A steel desk with a drawer and a terminal.
+      - verbs: [search]
+        say: Cabinets, a desk, a terminal. The cards are all numbers.
+    exits:
+      south: tape_desk
+    blocked: Grey steel cabinets, wall to wall.
+
+  # ── The bench ──
+  tape_bench:
+    area: THE TAPE ROOM
+    include: [reel_talk]
+    look:
+      - title: Tape room, the bench
+      - say: A workbench against the west wall, with a drawer underneath. On it lie a splicing block, a razor, and a strip of white leader. Next to them is a squat steel case with a flat black plate set into its lid.
+      - say: Half a reel of tape hangs from a clip above the bench. It has been wiped to a dull grey.
+    rules:
+      # Layout B: the key is in the bench drawer.
+      - nouns: [$drawer, $bench]
+        verbs: [search, take, open, use]
+        if: "keyInBench & !keyTaken"
+        run: take_key
+      - nouns: [$drawer, $bench]
+        verbs: [search, take, open, use]
+        say: Razor blades, a tin of splicing tape, a pair of cotton gloves. Nothing else.
+      - nouns: [$splicer]
+        say: A splicing block with a razor groove, and a strip of white leader waiting to be joined to something. Somebody started a splice and did not finish it.
+      - nouns: [$eraser]
+        say:
+          - A flat black plate in a steel case, with a mains lead trailing off the bench. A small enamel plate says, WIPES TO BLANK. MASTERS EXEMPT.
+          - The case is warm.
+      - nouns: [$clip]
+        say: Half a reel, wiped clean. It has a slanting cut across one end, as if a sentence had been taken out of the middle of it.
+      - nouns: [$bench]
+        say: A plain workbench, scarred by years of razors. There is a drawer under it.
+      - verbs: [search]
+        say: A splicing block, a razor, an eraser, and a drawer.
+    exits:
+      east: tape_door
+    blocked: Stone wall.
+
+  # ── The stacks (the maze) ──
+  stacks:
+    area: THE STACKS
+    include: [reel_talk]
+    onEnter:
+      - reset: stacks
+    look:
+      - title: The stacks
+      - show: stacks
+      - if: "maze:0"
+        say: The gate is just behind you. You could go BACK.
+    rules:
+      - verbs: [go]
+        dir: [north, south, east, west]
+        puzzle: stacks
+      - verbs: [go]
+        dir: [back]
+        if: "!maze:0"
+        say: The gate is a long way behind you. Keep to the numbers.
+      - verbs: [go]
+        dir: [back]
+        go: tape_door
+      - nouns: [$post]
+        say: A painted plate on every post, with an aisle and the range of shelf numbers it holds. Follow the numbers.
+      - nouns: [$ladder]
+        say: A rolling ladder on an iron rail. It runs along the whole row of shelves and goes nowhere in particular.
+      - nouns: [$streamer]
+        say: A loop of spoiled tape, hanging from a shelf end. Somebody pulled it out and never put it back.
+      - nouns: [$stacks]
+        say: Flat grey boxes, tens of thousands of them, each with a typed label. In the torch beam the labels are all numbers.
+      - verbs: [search]
+        say: Boxes, dust, a rail. The numbers on the posts are what matters.
+      - verbs: [go]
+        say: Which way? North, south, east or west.
+    blocked: Shelving.
+
+  # ── The end of the stacks ──
+  stacks_end:
+    area: THE STACKS
+    onEnter:
+      - set: foundDoor
+    look:
+      - title: The end of the stacks
+      - say: The shelving ends against a wall of bare brick. Shelf {shelf_code} stands here, a row of flat grey boxes with one gap in it, exactly the width of a reel box.
+      - say: Beside the shelf is a plain painted door with a typed plate on it, NIGHT SUPERVISOR, and a thin line of light under it. There is no sound at all.
+    rules:
+      - verbs: [put, insert, use, slide]
+        either: [[reel, tape, spool], [shelf, gap, boxes]]
+        if: has:reel
+        say: You hold the reel over the gap, and it would fit exactly. You take your hand away. It is the one thing down here that sounds like you, and it is not going back on a shelf.
+      - verbs: [play, listen, thread, load]
+        nouns: [reel, tape, spool]
+        say: The deck is back at the listening desk, a long way behind you. The reel will keep.
+      - nouns: [shelf, boxes, gap, labels, label]
+        say: The labels run in number order, either side of a gap the right size for a reel box. Yours, you think. The gap has been kept clean.
+      - nouns: [plate, sign, typed]
+        say: A typed card in a brass frame, NIGHT SUPERVISOR. Under it, in pencil, in the margin, someone has written KNOCK. Someone else has crossed it out.
+      - nouns: [door, painted]
+        verbs: [open, use, go]
+        do:
+          - say: You do not knock. The handle turns.
+          - say: The door opens inward, and you are looking at a room with a green-shaded lamp burning on a desk, and nobody in it.
+          - mode: won
+      - nouns: [door, painted]
+        say: A plain painted door, the colour of old tea. A line of lamplight shows under it. Whoever is inside is quiet, or not there.
+      - verbs: [go]
+        dir: [north]
+        say: Brick. The door is beside the shelf.
+      - verbs: [search]
+        say: Shelf {shelf_code}, bare brick, and the door.
+    exits:
+      back: tape_door
+    blocked: Bare brick.
+
+hints:
+  - id: quiz
+    if: "mode:quiz"
+    lines:
+      - The catalogue only asks about the reel in your hand. You can QUIT and EXAMINE REEL first.
+      - It wants the subject number and the session number from the label, and the place the voice on the reel says the old line runs to.
+      - "Answers: {subject_no}, {session_no}, river."
+  - id: door
+    if: "room:stacks_end"
+    lines:
+      - You have reached the end of the stacks. The plain door beside the shelf is the supervisor's.
+      - "Type: OPEN DOOR"
+  - id: maze-nocat
+    if: "room:stacks & !catalogued"
+    lines:
+      - You do not know which shelf you want. The catalogue terminal, in the alcove north of the listening desk, will tell you. It asks about the reel in your hand.
+      - Or leave the stacks (BACK) and ask it first. The shelf it names is the one beside the supervisor's door.
+      - "From the gate, in order: {route_key}. Type them one at a time."
+  - id: maze
+    if: "room:stacks"
+    lines:
+      - Every post shows the range of shelf numbers that each aisle holds. Your home shelf is {shelf_code}.
+      - At each post go the way whose range holds {shelf_code}. Four forks narrow it down to one shelf.
+      - "From the gate, in order: {route_key}. Type them one at a time."
+  - id: gate-in
+    if: "catalogued & gateOpen"
+    lines:
+      - The stacks are NORTH of the door, past the gate. Your home shelf is {shelf_code}.
+      - Each post shows the range of shelf numbers down each aisle. Go the way whose range holds your shelf.
+      - "From the gate, in order: {route_key}."
+  - id: gate-open
+    if: "catalogued & has:tag_key"
+    lines:
+      - You have the key for the gate. The gate is NORTH of the entrance, beside the trolley.
+      - "Type: OPEN GATE"
+  - id: key
+    if: "catalogued & !has:tag_key"
+    lines:
+      - The gate to the stacks is padlocked. Somewhere in the tape room there is a key on a tag.
+      - "{key_hint_a}"
+      - "{key_hint_b}"
+  - id: terminal
+    if: "heardTape & !catalogued"
+    lines:
+      - Now you have heard it. The reel has a label, and the room has a catalogue. The terminal is in the alcove NORTH of the listening desk.
+      - It asks three questions about the reel in your hand, the subject number and the session on the label, and a place the voice mentions. EXAMINE REEL to see the label.
+      - "Type: USE TERMINAL. Answers: {subject_no}, {session_no}, river."
+  - id: deck
+    if: "!heardTape"
+    lines:
+      - The reel in your hand has a voice on it. Somewhere in the tape room there should be a machine to play it.
+      - The listening desk is EAST of the entrance.
+      - "At the listening desk, type: PLAY REEL"
+  - id: anything-else
+    lines:
+      - Walk around the tape room. The listening desk is east, the bench is west, and the catalogue is north of the desk.
+      - The way on is through the gate, into the stacks.
+
+win:
+  lines:
+    - You are standing in the doorway of the night supervisor's office, and the tape room is dark behind you.
+    - On the desk, a lamp, a typed sheet and a cold cup. No one at the desk.
+  area: THE OFFICE DOOR
+
+solution:
+  - "{key_trolley}"
+  - e
+  - examine reel
+  - play reel
+  - n
+  - "{key_desk}"
+  - use terminal
+  - solve: catalogue
+  - s
+  - w
+  - "{key_bench}"
+  - open gate
+  - "{route_cmds}"
+  - open door

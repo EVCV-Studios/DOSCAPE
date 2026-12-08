@@ -13,6 +13,72 @@ title: THE YARD
 blurb: Get the power on. Get past the light.
 par: 70
 
+# Three layouts (see "Variants" in docs/CHAPTER-FORMAT.md). A is the classic one and is
+# exactly the chapter as it was first written. A run plays one of them.
+# The facts carried over from chapter 1 (screws, clock_hour, code) are chapter 1's values for the
+# same layout: a player who continues from chapter 1 plays the same letter here (tests/variants.test.ts checks it).
+#   A: the rag hangs by the furnace; safe 915; the light goes crates, truck, gate, tower, tower
+#   B: the rag is behind the pipes;  safe 357; the light rests on the tower for three turns
+#   C: the rag is by the fuse box;   safe 791; the light wanders: crates, tower, truck, tower, tower, gate
+# Each layout also has its own wiring grid. The clues use {placeholders} so they always match.
+variants:
+  A:
+    values:
+      screws: "4"
+      clock_hour: "3"
+      code: "4369"
+      safe_code: "915"
+      tiles: [LLIL, LLII, LILL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. It goes down, right, up, then all the way along the top and down the right side.
+      cycle: [crates, truck, gate, tower, tower]
+      beam_start: 4
+      beam_pattern: "CRATES - TRUCK - GATE - TOWER - TOWER -"
+      beam_rest: It always rests on the tower for a moment before it starts again.
+      beam_hint_2: The beam goes crates, truck, gate, then rests on the tower for two turns. Step in right behind it.
+      beam_hint_3: WAIT until the beam is on the crates. Then go N, N, N and UNLOCK GATE.
+      beam_waits: [wait]
+      rag_hint_a: Go NORTH in the boiler room, to the furnace. Look at what hangs nearby.
+      rag_hint_b: TAKE RAG at the furnace, then OPEN FUSE BOX.
+      fetch_rag: [e, open fuse box, n, take rag, e]
+  B:
+    flags: [ragMoved, ragAtPipes]
+    values:
+      screws: "5"
+      clock_hour: "7"
+      code: "5769"
+      safe_code: "357"
+      tiles: [IIIL, LLLI, LLLL]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Run it all the way along the top row, then down the right side.
+      cycle: [tower, tower, crates, truck, gate, tower]
+      beam_start: 5
+      beam_pattern: "TOWER - TOWER - CRATES - TRUCK - GATE - TOWER -"
+      beam_rest: It rests on the tower for a good while before it starts again.
+      beam_hint_2: The beam rests on the tower for three turns, then goes crates, truck, gate. Step in right behind it.
+      beam_hint_3: WAIT until the beam is on the crates (three turns). Then go N, N, N and UNLOCK GATE.
+      beam_waits: [wait, wait, wait]
+      rag_hint_a: Search the main boiler room, down by the hot pipes.
+      rag_hint_b: TAKE RAG from behind the pipes, then go EAST and OPEN FUSE BOX.
+      fetch_rag: [take rag, e]
+  C:
+    flags: [ragMoved, ragAtFuse]
+    values:
+      screws: "3"
+      clock_hour: "9"
+      code: "3969"
+      safe_code: "791"
+      tiles: [LILI, ILLL, LIII]
+      wires_hint: Power comes in top left and has to reach the lock bottom right. Take it straight down the left side first, then along the bottom row.
+      cycle: [crates, tower, truck, tower, tower, gate]
+      beam_start: 5
+      beam_pattern: "CRATES - TOWER - TRUCK - TOWER - TOWER - GATE -"
+      beam_rest: It keeps coming back to the tower between its sweeps.
+      beam_hint_2: The beam keeps returning to the tower. Step out when it is safe at the crates, the truck and then the gate in turn.
+      beam_hint_3: WAIT twice, watching the beam go onto the crates and then the tower. Then go N, N, N and UNLOCK GATE.
+      beam_waits: [wait, wait]
+      rag_hint_a: Look closely at the east wall of the boiler room, around the fuse box itself.
+      rag_hint_b: TAKE RAG beside the fuse box, then OPEN FUSE BOX.
+      fetch_rag: [e, take rag]
+
 # Chapter 2 begins on the stairwell landing, with everything chapter 1 opened
 # still open (so walking back west makes sense).
 start:
@@ -54,11 +120,13 @@ words:
   computer: [computer, terminal, screen, pc, machine, monitor, keyboard]
   keypad: [keypad, pad, buttons, panel]
   plate: [plate, picture, tiles, tile, puzzle, door, brass]
+  # Where the rag lies in layouts B and C.
+  ragbehind: [rag, cloth, something]
 
 snippets:
   # Chapter 1 rooms, still reachable
   override_digits:
-    - title: "OVERRIDE DIGITS:  4 - 3 - 6"
+    - title: "OVERRIDE DIGITS:  {screws} - {clock_hour} - 6"
   plate_riddle:
     - say: "Words are engraved around the finished picture:"
     - gap: true
@@ -88,11 +156,17 @@ snippets:
     - say: The wires are twisted out of place. Turn each piece until the power gets through.
     - puzzle: wires
 
+  take_rag_here:
+    - set: ragTaken
+    - give: rag
+    - say: You pull the thick, oily rag free. (Taken.)
+
   # The office
   step_outside:
     - say: You lean on the push bar. Cold night air. You step out.
     - reset: light
     - go: yard_door
+    - show: light
   take_key:
     - if: has:key
       say: You already have the key.
@@ -121,10 +195,10 @@ snippets:
     - say: "A searchlight on a tower sweeps the yard. You watch it go round:"
     - gap: true
     - title:
-        - "   CRATES - TRUCK - GATE - TOWER - TOWER -"
-        - "   CRATES - TRUCK - GATE - TOWER - TOWER -"
+        - "   {beam_pattern}"
+        - "   {beam_pattern}"
     - gap: true
-    - say: It always rests on the tower for a moment before it starts again.
+    - say: "{beam_rest}"
 
   # The yard
   slip_inside:
@@ -149,10 +223,7 @@ puzzles:
   wires:
     type: wires
     title: " FUSE BOX - LOCK SUPPLY "
-    tiles:
-      - LLIL
-      - LLII
-      - LILL
+    tiles: "{tiles}"
     done_text: POWER RESTORED.
     step_back: fuse box
     if: "room:boiler_fuse & !powerOn"
@@ -166,7 +237,7 @@ puzzles:
   # odd numbers only. Each try lights a lamp under every digit.
   safe:
     type: lamps
-    code: "915"
+    code: "{safe_code}"
     bad_length: The safe has three digits.
     right:
       - set: safeOpen
@@ -180,8 +251,8 @@ puzzles:
   # in. (You can learn the pattern from the office window first.)
   light:
     type: patrol
-    cycle: [crates, truck, gate, tower, tower]
-    start: 4
+    cycle: "{cycle}"
+    start: "{beam_start}"
     says:
       crates: The searchlight beam lands on the crates.
       truck: The searchlight beam slides onto the truck.
@@ -263,7 +334,21 @@ rooms:
       - title: Boiler room
       - say: The air is thick and hot. Pipes knock and groan overhead.
       - say: A red glow comes from the north. Somewhere to the east, something ticks.
+      - if: "ragAtPipes & !ragTaken"
+        say: Something dark and oily is wedged behind a pipe, near the floor.
     rules:
+      # Layout B: the rag is here.
+      - nouns: [$ragbehind]
+        verbs: [take, search, use]
+        if: "ragAtPipes & !ragTaken"
+        run: take_rag_here
+      - nouns: [$pipes]
+        verbs: [search, take]
+        if: "ragAtPipes & !ragTaken"
+        run: take_rag_here
+      - nouns: [$ragbehind]
+        if: "ragAtPipes & !ragTaken"
+        say: An oily rag, wedged behind a hot pipe.
       - nouns: [$pipes]
         say: Old iron pipes, painted red once. Too hot to touch.
     exits:
@@ -278,13 +363,13 @@ rooms:
     look:
       - title: Boiler room, furnace
       - say: A huge iron furnace roars behind a little window of red light.
-      - if: ragTaken
+      - if: "ragTaken | ragMoved"
         say: An empty hook sticks out of the wall beside it.
-      - if: "!ragTaken"
+      - if: "!ragTaken & !ragMoved"
         say: Something dark hangs from a hook on the wall beside it.
     rules:
       - nouns: [$rag]
-        if: ragTaken
+        if: "ragTaken | ragMoved"
         say: Just an empty hook.
       - nouns: [$rag]
         verbs: [take, search, use]
@@ -300,7 +385,7 @@ rooms:
       - nouns: [$furnace]
         say: Through the little window, coal glows orange-white. It is keeping this whole place alive.
       - verbs: [search]
-        if: ragTaken
+        if: "ragTaken | ragMoved"
         say: Coal dust and heat. Nothing else.
       - verbs: [search]
         say: Coal dust and heat. There is a rag on the hook.
@@ -321,7 +406,14 @@ rooms:
         say: The fuse box hangs open. Inside, the wiring is a mess.
       - if: "!powerOn & !fuseOpen"
         say: A grey metal box ticks on the wall, right beside a roaring pipe. A cable runs up toward the stairs.
+      - if: "ragAtFuse & !ragTaken"
+        say: A thick, oily rag hangs over a pipe beside the box.
     rules:
+      # Layout C: the rag is here.
+      - nouns: [rag, cloth]
+        verbs: [take, search, use]
+        if: "ragAtFuse & !ragTaken"
+        run: take_rag_here
       - nouns: [cable]
         say: A thick cable runs from the box, up the wall, toward the stairwell.
       - either: [$fuse]
@@ -392,6 +484,7 @@ rooms:
       - nouns: [$desk]
         verbs: [examine, search, open, take, use]
         do:
+          - set: noteSeen
           - say: "In the drawer, a yellow sticky note in angry capitals:"
           - gap: true
           - title:
@@ -451,6 +544,7 @@ rooms:
     look:
       - title: The yard, by the fire exit
       - say: "You crouch in the shadow of the doorway. North across the yard: crates, a truck, the gate."
+      - say: The doorway is in shadow, so the beam cannot see you here. Watch the beam. WAIT lets it move on.
     rules:
       - verbs: [go]
         dir: [south]
@@ -592,7 +686,7 @@ rooms:
       - say: On the wall above it hangs a round clock.
     rules:
       - nouns: [clock]
-        say: The clock has stopped. Its hands are frozen at 3:15.
+        say: The clock has stopped. Its hands are frozen at {clock_hour}:15.
       - nouns: [desk, drawer, drawers]
         say: The drawers are empty except for dust and a dead spider.
       - nouns: [$computer]
@@ -617,20 +711,20 @@ hints:
     lines:
       - The machine gave you three digits. The note in your pocket explains the fourth.
       - "Count the letters in the riddle answer that freed the note: F-O-O-T-S-T-E-P-S."
-      - "The keypad is EAST of the landing. Type: ENTER 4369"
+      - "The keypad is EAST of the landing. Type: ENTER {code}"
   # No power yet.
   - id: wires
     if: "!powerOn & fuseOpen"
     lines:
       - The fuse box wiring is scrambled. EXAMINE WIRES to work on it.
       - Tap a piece of wire to turn it. Lit wire shows the power getting through.
-      - Power comes in top left and has to reach the lock bottom right. It goes down, right, up, then all the way along the top and down the right side.
+      - "{wires_hint}"
   - id: fuse-hot
     if: "!powerOn & seenFuse"
     lines:
       - The fuse box is too hot to touch with bare hands. Something to wrap your hand in?
-      - Go NORTH in the boiler room, to the furnace. Look at what hangs nearby.
-      - TAKE RAG at the furnace, then OPEN FUSE BOX.
+      - "{rag_hint_a}"
+      - "{rag_hint_b}"
   - id: stairs
     if: "!powerOn"
     lines:
@@ -642,20 +736,38 @@ hints:
     lines:
       - The gate is padlocked. The key is somewhere in the office.
       - Go back in (SOUTH from the door) and look behind the painting in the office.
+  # Once EXAMINE PAINTING or SEARCH DESK has been done, the hint moves on to what is left.
+  - id: safe-code
+    if: "!has:key & room:office* & safeSeen & noteSeen"
+    lines:
+      - Try any three odd numbers, like ENTER 135. The lamps tell you which ones are right.
+      - The code is {safe_code}.
+  - id: safe-note
+    if: "!has:key & room:office* & safeSeen"
+    lines:
+      - The sticky note in the desk drawer narrows the safe code down. SEARCH DESK.
+      - Try any three odd numbers, like ENTER 135. The lamps tell you which ones are right.
+      - The code is {safe_code}.
+  - id: safe-painting
+    if: "!has:key & room:office* & noteSeen"
+    lines:
+      - The painting behind the desk hides something. EXAMINE PAINTING.
+      - Try any three odd numbers, like ENTER 135 once you find the safe. The lamps tell you which ones are right.
+      - The code is {safe_code}.
   - id: safe
     if: "!has:key & room:office*"
     lines:
       - The painting behind the desk hides something. EXAMINE PAINTING.
       - The sticky note in the desk drawer narrows the safe code down. SEARCH DESK.
       - Try any three odd numbers, like ENTER 135. The lamps tell you which ones are right.
-      - The code is 915.
+      - The code is {safe_code}.
   # You have the key.
   - id: yard
     if: "room:yard*"
     lines:
-      - Watch the searchlight. WAIT by the door and see where the beam goes each time.
-      - The beam goes crates, truck, gate, then rests on the tower for two turns. Step in right behind it.
-      - WAIT until the beam is on the crates. Then go N, N, N and UNLOCK GATE.
+      - Every command you type out here, even LOOK, lets the beam move one stop. WAIT in the doorway and watch where it goes. The office window shows its whole order.
+      - "{beam_hint_2}"
+      - "{beam_hint_3}"
   - id: fire-exit
     if: "room:office*"
     lines:
@@ -670,11 +782,7 @@ hints:
 # ── Proof the chapter can be finished ───────────────────────────────────
 solution:
   - down
-  - e
-  - open fuse box
-  - n
-  - take rag
-  - e
+  - "{fetch_rag}"          # where the rag is depends on the layout
   - open fuse box
   - examine wires
   - solve: wires
@@ -689,10 +797,10 @@ solution:
   - search desk
   - examine painting
   - enter 135
-  - enter 915
+  - enter {safe_code}
   - e
   - n
-  - wait
+  - "{beam_waits}"         # how long to wait for the searchlight depends on the layout
   - n
   - n
   - n

@@ -101,7 +101,7 @@ describe('a save from the old engine, in the yard with the searchlight on its th
     const s = load(IN_THE_YARD);
     step(s, 'look');
     step(s, 'north');
-    expect(text(step(s, 'unlock gate'))).toContain('CHAPTER 2 COMPLETE'.replace('CHAPTER 2 COMPLETE', 'YOU ESCAPED'));
+    expect(text(step(s, 'unlock gate'))).toContain('CHAPTER 2 COMPLETE');
     expect(s.mode).toBe('won');
   });
 });
