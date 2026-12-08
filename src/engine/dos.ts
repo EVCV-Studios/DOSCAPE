@@ -5,8 +5,25 @@
 import type { Line } from './game';
 import { BRAND as B } from '../brand';
 
-type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: number; text?: string; run?: Launch };
-export type Launch = 'menu' | 'panes';
+type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: number; text?: string; run?: Launch; fall?: string; date?: string; time?: string };
+/** What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves). */
+export type Launch = 'menu' | 'panes' | 'mail' | 'fall';
+
+/** A file that is not part of the fixed drive: a hunt's file, or ACHIEVE.LOG. It is added for one command. */
+export interface ExtraFile {
+  /** Folders from the root; made if they are not there. */
+  dir: string[];
+  name: string;
+  /** What TYPE shows. Leave it out for a program: TYPE then shows junk, like any EXE. */
+  text?: string[];
+  /** The file is a program that does this when run. */
+  run?: 'fall';
+  /** The message the 'fall' program leaves on the cleared screen. */
+  fall?: string[];
+  /** MM-DD-YY and a time like 2:17a, for the listing. */
+  date?: string;
+  time?: string;
+}
 
 const f = (text: string, run?: Launch): Node => ({ dir: false, size: text.length * 9 + 1024, text, run });
 const exe = (size: number, run?: Launch, text?: string): Node => ({ dir: false, size, run, text });
@@ -18,7 +35,7 @@ const DRIVE = d({
   'AUTOEXEC.BAT': f([
     '@ECHO OFF',
     'PROMPT $P$G',
-    `PATH C:\\DOS;C:\\${B.gui}`,
+    `PATH C:\\DOS;C:\\${B.gui};C:\\MAIL`,
     `REM C:\\${B.gui}\\${B.gui}      <- too slow on this old thing`,
     B.exe,
   ].join('\n')),
@@ -36,9 +53,21 @@ const DRIVE = d({
     'EDIT.COM': exe(413),
     'MEM.EXE': exe(32150),
     'FORMAT.COM': exe(22916),
+    'MODEM.TXT': f([
+      `${B.maker.toUpperCase()}-MODEM 2400`,
+      '',
+      'AT        Attention',
+      'ATDT      Dial by tone:  ATDT <number>',
+      'ATH       Hang up',
+      'ATZ       Reset the modem',
+    ].join('\n')),
   }),
   GAMES: d({
     'README.TXT': f('Nothing installed yet.\n\nPlease insert Disk 2.'),
+  }),
+  MAIL: d({
+    'MAIL.EXE': exe(61440, 'mail'),
+    'README.TXT': f(`${B.net} MAIL\nOne message a day.\n\nType MAIL to read it.`),
   }),
   [B.gui]: d({
     [`${B.gui}.COM`]: exe(44170, 'panes'),
@@ -47,11 +76,35 @@ const DRIVE = d({
   }),
 });
 
+/** Commands the prompt answers itself, or hands to the modem or the game: a program can never be run under one of these names. */
+export const RESERVED_COMMANDS: readonly string[] = [
+  'CLS', 'VER', 'HELP', 'DIR', 'MEM', 'DATE', 'TIME', 'ECHO', 'CD', 'CHDIR', 'TYPE', 'DEL', 'ERASE', 'RD', 'RMDIR', 'MD', 'MKDIR',
+  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', B.exe,
+];
+/** The modem takes AT, ATZ, ATH, ATI, ATE and ATD... (see atStep in src/eggs/bbs.ts), whatever follows. */
+export const MODEM_NAME = /^AT(?:[DZHIE]|$)/;
+
+/**
+ * Why a hunt cannot put a file at C:\<dir>\<name>, or null if it can: the name would be taken by a
+ * command (or the modem), or the place already holds a file of the fixed drive (an extra can never
+ * replace one) or ACHIEVE.LOG.
+ */
+export function reservedFile(dir: string[], name: string): string | null {
+  const up = name.toUpperCase();
+  const base = up.split('.')[0];
+  if (RESERVED_COMMANDS.includes(base)) return `${base} is a DOS command, so the prompt would run that instead`;
+  if (MODEM_NAME.test(base)) return `names starting AT are taken by the modem (${base})`;
+  if (dir.length === 0 && up === 'ACHIEVE.LOG') return 'ACHIEVE.LOG is the achievements file';
+  if (nodeAt(DRIVE, [...dir.map((x) => x.toUpperCase()), up])) return `C:\\${[...dir, up].join('\\')} is already on the drive`;
+  return null;
+}
+
 export const HELP = [
   'CD        Change folder        DIR       List files',
   'TYPE      Show a text file     CLS       Clear the screen',
   'VER       DOS version          MEM       Memory',
   'DATE      Today\'s date         TIME      The time',
+  'MAIL      Read your mail',
   `${B.exe.padEnd(10)}Back to the game`,
 ];
 
@@ -69,8 +122,34 @@ function resolve(cwd: string[], path: string): string[] | null {
   return start;
 }
 
-function nodeAt(path: string[]): Node | null {
-  let n: Node = DRIVE;
+/** The fixed drive, plus any extra files. With none it is the drive itself. */
+function driveWith(extras: ExtraFile[]): Node {
+  if (!extras.length) return DRIVE;
+  const copy = (n: Node): Node => (n.dir
+    ? { dir: true, kids: Object.fromEntries(Object.entries(n.kids).map(([k, v]) => [k, copy(v)])) }
+    : { ...n });
+  const root = copy(DRIVE) as Extract<Node, { dir: true }>;
+  for (const x of extras) {
+    let at = root;
+    let ok = true;
+    for (const seg of x.dir) {
+      const next: Node = at.kids[seg] ?? (at.kids[seg] = d({}));
+      if (!next.dir) { ok = false; break; }
+      at = next;
+    }
+    // The fixed files win: an extra can never replace COMMAND.COM.
+    if (!ok || at.kids[x.name]) continue;
+    const text = x.text?.join('\n');
+    at.kids[x.name] = {
+      dir: false, size: x.run ? 21_504 : (text?.length ?? 0) * 9 + 1024, text, run: x.run, fall: x.fall?.join('\n'),
+      date: x.date, time: x.time,
+    };
+  }
+  return root;
+}
+
+function nodeAt(root: Node, path: string[]): Node | null {
+  let n: Node = root;
   for (const seg of path) {
     if (!n.dir || !n.kids[seg]) return null;
     n = n.kids[seg];
@@ -82,9 +161,9 @@ export const promptOf = (cwd: string[]) => `C:\\${cwd.join('\\')}>`;
 
 function fmtSize(n: number) { return n.toLocaleString('en-US').padStart(10); }
 
-function dir(cwd: string[], arg: string): Line[] {
+function dir(root: Node, cwd: string[], arg: string): Line[] {
   const path = arg ? resolve(cwd, arg) : cwd;
-  const n = path && nodeAt(path);
+  const n = path && nodeAt(root, path);
   if (!n || !n.dir) return [out('File not found')];
   const lines: Line[] = [
     out(` Volume in drive C is ${B.pc}`),
@@ -97,17 +176,23 @@ function dir(cwd: string[], arg: string): Line[] {
   for (const [name, k] of Object.entries(n.kids)) {
     const [base, ext = ''] = name.split('.');
     const shown = `${base.padEnd(8)} ${ext.padEnd(3)}`;
-    if (k.dir) lines.push(out(`${shown}    <DIR>        03-15-89  11:04p`));
-    else { files++; bytes += k.size; lines.push(out(`${shown} ${fmtSize(k.size)} 03-15-89  11:04p`)); }
+    const stamp = k.dir ? '03-15-89  11:04p' : `${k.date ?? '03-15-89'}  ${(k.time ?? '11:04p').padStart(6)}`;
+    if (k.dir) lines.push(out(`${shown}    <DIR>        ${stamp}`));
+    else { files++; bytes += k.size; lines.push(out(`${shown} ${fmtSize(k.size)} ${stamp}`)); }
   }
   lines.push(out(`${String(files).padStart(9)} file(s) ${fmtSize(bytes)} bytes`));
   lines.push(out(`${' '.repeat(18)}${fmtSize(1_441_792)} bytes free`));
   return lines;
 }
 
-export interface DosResult { lines: Line[]; cwd: string[]; launch?: Launch; cls?: boolean }
+export interface DosResult { lines: Line[]; cwd: string[]; launch?: Launch; cls?: boolean; fallMessage?: string }
 
-export function dosStep(cwd: string[], input: string, now = new Date()): DosResult {
+/**
+ * Run one command. `extras` are files that exist only for this player right now
+ * (found through the mail, or ACHIEVE.LOG); the rest of the drive never changes.
+ */
+export function dosStep(cwd: string[], input: string, now = new Date(), extras: ExtraFile[] = []): DosResult {
+  const root = driveWith(extras);
   const raw = input.trim();
   if (!raw) return { lines: [], cwd };
   // "CD.." and "CD\" are written without a space in real DOS too.
@@ -121,7 +206,7 @@ export function dosStep(cwd: string[], input: string, now = new Date()): DosResu
     case 'CLS': return res([], { cls: true });
     case 'VER': return res([out(''), out(`${B.dos} Version 5.0`), out('')]);
     case 'HELP': return res(HELP.map((l) => out(l)));
-    case 'DIR': return res(dir(cwd, arg.replace(/\/\w/g, '').trim()));
+    case 'DIR': return res(dir(root, cwd, arg.replace(/\/\w/g, '').trim()));
     case 'MEM': return res([
       out('    655360 bytes total conventional memory'),
       out(`    655360 bytes available to ${B.dos}`),
@@ -133,13 +218,13 @@ export function dosStep(cwd: string[], input: string, now = new Date()): DosResu
     case 'CD': case 'CHDIR': {
       if (!arg) return res([out(`C:\\${cwd.join('\\')}`)]);
       const p = resolve(cwd, arg);
-      const n = p && nodeAt(p);
+      const n = p && nodeAt(root, p);
       if (!n || !n.dir) return res([out('Invalid directory')]);
       return { lines: [], cwd: p };
     }
     case 'TYPE': {
       const p = resolve(cwd, arg);
-      const n = p && nodeAt(p);
+      const n = p && nodeAt(root, p);
       if (!arg) return res([out('Required parameter missing')]);
       if (!n) return res([out('File not found')]);
       if (n.dir) return res([out('Access denied')]);
@@ -162,9 +247,10 @@ export function dosStep(cwd: string[], input: string, now = new Date()): DosResu
     ...['COM', 'EXE'].map((e) => resolve([], `${B.gui}\\${name.split('\\').pop()}.${e}`)),
   ];
   if (name === B.exe || name === 'MENU') return res([], { launch: 'menu' });
+  if (name === 'MAIL') return res([], { launch: 'mail' });
   for (const p of tryPaths) {
-    const n = p && nodeAt(p);
-    if (n && !n.dir && n.run) return res([], { launch: n.run });
+    const n = p && nodeAt(root, p);
+    if (n && !n.dir && n.run) return res([], n.run === 'fall' ? { launch: 'fall', fallMessage: n.fall ?? '' } : { launch: n.run });
     if (n && !n.dir && p![p!.length - 1].endsWith('.BAT') && n.text) {
       return res([out(`Batch file runs ${B.exe}...`)], { launch: 'menu' });
     }

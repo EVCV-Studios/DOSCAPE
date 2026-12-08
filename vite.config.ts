@@ -1,8 +1,12 @@
-import { defineConfig, type Plugin } from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Plugin } from 'vite';
+import { defineConfig, configDefaults } from 'vitest/config';
 import { parse as parseYaml } from 'yaml';
 import { BRAND } from './src/brand.ts';
 import { validateChapter, formatIssues } from './src/engine/validate.ts';
 import { LIMITS } from './src/engine/limits.ts';
+import { validateMail, MAIL_FILE_LIMIT, type MailContext } from './src/engine/mailcheck.ts';
 
 /** Fills %BRAND_...% in index.html with the names from src/brand.ts. */
 function brandHtml(): Plugin {
@@ -44,6 +48,56 @@ function chapterYaml(): Plugin {
       const issues = validateChapter(data, name);
       if (issues.length) this.error(`Chapter file has ${issues.length} problem${issues.length === 1 ? '' : 's'}:\n${formatIssues(issues)}`);
       if (release) delete (data as { solution?: unknown }).solution;
+      return { code: `export default ${JSON.stringify(data)};`, map: null };
+    },
+  };
+}
+
+/**
+ * The daily mail is written as YAML (mail/*.yaml) and shipped as JSON, checked
+ * on the way like a chapter: a broken mail file stops the build and says which
+ * file, where in it, and what is wrong. A challenge is checked against the real
+ * chapters (it must name one that exists, with a goal that can be met).
+ *
+ * TODO: the answers to riddles and hunts are in the shipped JSON, so a determined
+ * player can read them. Fine for now. Later, check replies on the LOCKNET server,
+ * or ship only a hash of each answer.
+ */
+function mailYaml(): Plugin {
+  let root = process.cwd();
+  /** Which chapters exist, and the shortest known win of each (its own solution). */
+  const chapterFacts = (): MailContext => {
+    const chapters: MailContext['chapters'] = {};
+    const dir = path.join(root, 'chapters');
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      if (!/\.ya?ml$/.test(f)) continue;
+      const d = parseYaml(fs.readFileSync(path.join(dir, f), 'utf8')) as { chapter?: unknown; par?: unknown; solution?: unknown };
+      if (typeof d?.chapter !== 'number') continue;
+      chapters[d.chapter] = {
+        par: typeof d.par === 'number' ? d.par : undefined,
+        minMoves: Array.isArray(d.solution) ? d.solution.filter((c) => typeof c === 'string').length : undefined,
+      };
+    }
+    return { chapters };
+  };
+  return {
+    name: 'mail-yaml',
+    enforce: 'pre',
+    configResolved(c) { root = c.root; },
+    transform(code, id) {
+      if (id.includes('?')) return null;
+      const file = id.replaceAll('\\', '/');
+      if (!/\/mail\/[^/]+\.ya?ml$/.test(file)) return null;
+      const name = 'mail/' + file.split('/').pop();
+      if (code.length > MAIL_FILE_LIMIT) this.error(`${name} is ${code.length} characters long; the limit for a mail file is ${MAIL_FILE_LIMIT}`);
+      let data: unknown;
+      try {
+        data = parseYaml(code);
+      } catch (e) {
+        this.error(`${name} is not valid YAML: ${(e as Error).message}`);
+      }
+      const issues = validateMail(data, name, chapterFacts());
+      if (issues.length) this.error(`Mail file has ${issues.length} problem${issues.length === 1 ? '' : 's'}:\n${formatIssues(issues)}`);
       return { code: `export default ${JSON.stringify(data)};`, map: null };
     },
   };
@@ -103,5 +157,7 @@ function dosName(file: string, ext: string) {
 }
 
 export default defineConfig({
-  plugins: [chapterYaml(), brandHtml(), loaderManifest()],
+  plugins: [chapterYaml(), mailYaml(), brandHtml(), loaderManifest()],
+  // Stray copies of the project under .claude/worktrees/ must not be picked up as tests.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
 });

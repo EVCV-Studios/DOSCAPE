@@ -2,6 +2,7 @@
 // Top row = one-tap commands; the rest is a normal QWERTY layout.
 
 import { BRAND } from '../brand';
+import type { Screen } from '../eggs/bbs';
 
 interface Handlers {
   type(ch: string): void;
@@ -21,8 +22,18 @@ export const QUICK_MENU: QuickSet = [
   ['▲', '@up'], ['▼', '@down'], ['◄', '@left'], ['►', '@right'], ['ESC', '@esc'],
 ];
 export const QUICK_DOS: QuickSet = [
-  ['DIR', 'dir'], ['CD..', 'cd..'], ['CLS', 'cls'], ['HELP', 'help'], [BRAND.exe, BRAND.exe.toLowerCase()],
+  ['DIR', 'dir'], ['CD..', 'cd..'], ['CLS', 'cls'], ['HELP', 'help'], ['MAIL', 'mail'], [BRAND.exe, BRAND.exe.toLowerCase()],
 ];
+/** While the bulletin board has the prompt, the top row holds the board's own commands (see bbsStep): ENTER is an empty line. */
+export function quickBbs(screen: Screen): QuickSet {
+  const G: [string, string] = ['G', 'g'];
+  switch (screen) {
+    case 'main': return [['M', 'm'], ['B', 'b'], ['W', 'w'], ['?', '?'], G];
+    case 'post': return [['N', 'n'], ['P', 'p'], ['Q', 'q'], G];
+    case 'bulletin': case 'who': return [['ENTER', ''], G];
+    default: return [['Q', 'q'], G]; // boards, one board, bulletins: pick a number on the keys, or Q
+  }
+}
 const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 export function buildKeyboard(root: HTMLElement, h: Handlers) {
@@ -57,7 +68,7 @@ export function buildKeyboard(root: HTMLElement, h: Handlers) {
   const q = row('quick');
   const setQuick = (set: QuickSet) => {
     q.replaceChildren();
-    for (const [label, cmd] of set) key(q, label, () => h.command(cmd), '', cmd.startsWith('@') ? cmd.slice(1) : `Command: ${cmd}`);
+    for (const [label, cmd] of set) key(q, label, () => h.command(cmd), '', cmd.startsWith('@') ? cmd.slice(1) : cmd ? `Command: ${cmd}` : label);
   };
   setQuick(QUICK_GAME);
 

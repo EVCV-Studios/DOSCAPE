@@ -9,6 +9,11 @@ import {
   type Profile,
 } from '../profile';
 import { storePage } from './storePages';
+import { inboxPage, unreadOf, menuMailLine, newMailText, newLabel } from './mailPages';
+import { achievements, unlockedCount } from '../engine/achievements';
+import { peekDay, solvedCount, streakNow } from '../engine/mailstate';
+import { BOOK } from '../engine/mailbook';
+import { dayNumber } from '../engine/mail';
 import { BRAND as B } from '../brand';
 
 export interface App {
@@ -16,6 +21,8 @@ export interface App {
   profile: Profile;
   run(): State | null;
   device: boolean;
+  /** The clock. A function so the date comes from one place. */
+  now(): Date;
   continueGame(): void;
   startChapter(n: number): void;
   toDos(): void;
@@ -68,7 +75,11 @@ export function mainPage(app: App): Page {
   return {
     title: 'MAIN MENU',
     back: () => {},
-    body: () => [`Logged in as ${app.profile.name}.`],
+    body: () => [
+      `Logged in as ${app.profile.name}.`,
+      // With the start-up skipped there is no boot screen to say it. (The Mail item is right below: no "Type MAIL".)
+      ...(!app.profile.settings.startup && unreadOf(app) > 0 ? [menuMailLine(unreadOf(app))] : []),
+    ],
     items: () => [
       {
         label: 'Continue', disabled: () => !canContinue(app), act: () => app.continueGame(),
@@ -83,6 +94,10 @@ export function mainPage(app: App): Page {
             app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => app.startChapter(1)));
           } else app.startChapter(1);
         },
+      },
+      {
+        label: 'Mail', value: () => (unreadOf(app) > 0 ? `${newLabel(unreadOf(app))} NEW` : ''),
+        act: () => app.menu.open(inboxPage(app)), info: () => `${newMailText(unreadOf(app))} One message a day, from ${B.net}.`,
       },
       { label: 'Chapters', act: () => app.menu.open(chaptersPage(app)), info: () => `${chaptersDone(app.profile)} of ${LAST_CHAPTER} escaped. Replay any chapter you have finished.` },
       { label: 'Mail order', act: () => app.menu.open(storePage(app)), info: () => `More story disks and ${B.gui} games from ${B.company}.` },
@@ -143,6 +158,11 @@ function progressPage(app: App): Page {
       const found = p.secrets.filter((s) => (SECRETS as readonly string[]).includes(s)).length;
       lines.push('', `Chapters escaped .. ${chaptersDone(p)} of ${LAST_CHAPTER}`);
       lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
+      const ach = achievements(p);
+      lines.push(`Achievements ...... ${unlockedCount(ach)} of ${ach.length}`);
+      // Only puzzles count (a riddle answered, a hunt found, a challenge met); reading lore does not.
+      lines.push(`Mail solved ....... ${solvedCount(p.mail, BOOK)}`);
+      lines.push(`Days running ...... ${streakNow(p.mail.streak, peekDay(p.mail, dayNumber(app.now())))} (best ${p.mail.streak.best})`);
       lines.push('', 'Ranks, best first: GHOST (no hints, few moves), LOCKSMITH, SURVIVOR, LUCKY.');
       return lines;
     },
@@ -181,6 +201,11 @@ function settingsPage(app: App): Page {
       label: 'Scanlines', value: () => onOff(st().scanlines),
       info: () => 'The fine dark lines of an old CRT screen.',
       cycle: () => { st().scanlines = !st().scanlines; changed(); },
+    },
+    {
+      label: 'Screensaver', value: () => onOff(st().screensaver),
+      info: () => 'Drifting characters after two idle minutes. Any key or tap wakes it.',
+      cycle: () => { st().screensaver = !st().screensaver; changed(); },
     },
   ];
   return {

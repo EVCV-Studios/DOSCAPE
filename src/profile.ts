@@ -4,6 +4,7 @@
 
 import { RANKS, rankFor, type Rank, type State } from './engine/game';
 import { LAST_CHAPTER } from './engine/chapters';
+import { fixMail, newMail, type MailState } from './engine/mailstate';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
 export type Phosphor = 'green' | 'amber' | 'white';
@@ -18,6 +19,8 @@ export interface Settings {
   startup: boolean;
   /** BIOS SETUP (the DEL key at power on). */
   bios: Bios;
+  /** The screensaver after two idle minutes. On unless switched off; saves from before it was added get it on. */
+  screensaver: boolean;
 }
 
 export interface Bios {
@@ -50,32 +53,87 @@ export interface Profile {
   notes: string;
   /** Store products bought (disk02, pack01...). */
   owned: string[];
+  /** The daily mail: what was opened and solved, and the log-on streak. Added later; old saves get an empty one. */
+  mail: MailState;
+  /** Deals started in Patience of the Ghost, so its shareware nag keeps its count between sessions. */
+  patienceDeals: number;
+  /** Achievement ids earned so far. Once an id is here it stays, whatever the records say later (see syncAchievements). */
+  achieved: string[];
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
 export const PHOSPHORS: Phosphor[] = ['green', 'amber', 'white'];
 export const SPEED_MS: Record<Speed, number> = { slow: 14, normal: 4, fast: 1, instant: 0 };
-export const SECRETS = ['panes', 'setup'] as const;
+export const SECRETS = ['panes', 'setup', 'bbs', 'patience', 'leaves'] as const;
 
 export function newProfile(now = Date.now()): Profile {
   return {
     v: 1, name: 'PLAYER', created: now,
-    settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS } },
-    chapters: {}, secrets: [], notes: '', owned: [],
+    settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS }, screensaver: true },
+    chapters: {}, secrets: [], notes: '', owned: [], mail: newMail(), patienceDeals: 0, achieved: [],
   };
 }
 
-/** Fill in anything an older or hand-edited profile is missing. */
+const isRec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+/** A whole number, 0 or more. Anything else is 0. */
+const whole = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
+const flag = (x: unknown, def: boolean) => (typeof x === 'boolean' ? x : def);
+
+export const NAME_MAX = 12;
+/** A name from a save that may be hand-edited: text with no control characters, single spaces, at most 12 characters, never empty. */
+export function fixName(x: unknown): string {
+  const t = typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() : '';
+  return t || 'PLAYER';
+}
+
+/** Chapter records rebuilt field by field: null, non-objects and junk numbers cannot get through. */
+function fixChapters(x: unknown): Record<number, ChapterRecord> {
+  const out: Record<number, ChapterRecord> = {};
+  if (!isRec(x)) return out;
+  for (const [k, v] of Object.entries(x)) {
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 1 || n > 9999 || !isRec(v)) continue;
+    out[n] = {
+      plays: whole(v.plays), done: v.done === true, bestTimeMs: whole(v.bestTimeMs), bestMoves: whole(v.bestMoves),
+      fewestHints: whole(v.fewestHints), bestRank: (RANKS as readonly string[]).includes(v.bestRank as string) ? (v.bestRank as Rank) : 'LUCKY',
+    };
+  }
+  return out;
+}
+
+function fixSettings(x: unknown): Settings {
+  const b = newProfile().settings;
+  const s = isRec(x) ? x : {};
+  const bi = isRec(s.bios) ? s.bios : {};
+  return {
+    sound: flag(s.sound, b.sound),
+    speed: (SPEEDS as readonly unknown[]).includes(s.speed) ? (s.speed as Speed) : b.speed,
+    phosphor: (PHOSPHORS as readonly unknown[]).includes(s.phosphor) ? (s.phosphor as Phosphor) : b.phosphor,
+    scanlines: flag(s.scanlines, b.scanlines),
+    vibrate: flag(s.vibrate, b.vibrate),
+    startup: flag(s.startup, b.startup),
+    screensaver: flag(s.screensaver, b.screensaver),
+    bios: { quickPost: flag(bi.quickPost, BIOS_DEFAULTS.quickPost), floppySeek: flag(bi.floppySeek, BIOS_DEFAULTS.floppySeek), bootFromA: flag(bi.bootFromA, BIOS_DEFAULTS.bootFromA) },
+  };
+}
+
+/** Fill in anything an older or hand-edited profile is missing, and repair what is damaged. */
 export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
   const base = newProfile();
-  if (!p || p.v !== 1) return base;
+  if (!isRec(p) || p.v !== 1) return base;
   return {
     ...base, ...p,
-    settings: { ...base.settings, ...(p.settings ?? {}), bios: { ...BIOS_DEFAULTS, ...(p.settings?.bios ?? {}) } },
-    chapters: { ...(p.chapters ?? {}) },
-    secrets: Array.isArray(p.secrets) ? p.secrets : [],
+    v: 1,
+    name: fixName(p.name),
+    created: typeof p.created === 'number' && Number.isFinite(p.created) && p.created >= 0 ? p.created : base.created,
+    settings: fixSettings(p.settings),
+    chapters: fixChapters(p.chapters),
+    secrets: Array.isArray(p.secrets) ? p.secrets.filter((x) => typeof x === 'string') : [],
     notes: typeof p.notes === 'string' ? p.notes : '',
     owned: Array.isArray(p.owned) ? p.owned.filter((x) => typeof x === 'string') : [],
+    mail: fixMail(p.mail),
+    patienceDeals: whole(p.patienceDeals),
+    achieved: Array.isArray(p.achieved) ? [...new Set(p.achieved.filter((x): x is string => typeof x === 'string' && x.length <= 40))].slice(0, 200) : [],
   };
 }
 

@@ -1,0 +1,1251 @@
+# What the DAILY stream draws from: one message a day for everyone, picked by a
+# seed made from the global day number (days since MAIL_EPOCH), so every player
+# gets the same one on the same date. See docs/MAIL-FORMAT.md.
+#
+# Hunts: the generator names each file after its day (base + 4-digit day,
+# e.g. MEMO0042.TXT), so the message must say <FILE>. Every answer must be
+# in the file, every riddle must be solvable from what is in the game or
+# common knowledge. No trivia that needs a search.
+#
+# The 'saver' line is a one-line nudge for the idle-screen screensaver. Never
+# the answer.
+#
+# POOLS ARE APPEND-ONLY. Every entry has a stable 'id' (never reused, never
+# changed, unique across all pools). Add new entries, with new ids, at the END
+# of their list; never reorder, never delete, never edit an entry that has
+# shipped. A player's save remembers the id and sender it was given on a day
+# (so their old mail never changes), but a day nobody has seen yet is drawn
+# fresh, so adding entries changes those days. tests/fixtures/daily-ids.txt
+# records the day -> id table; regenerate it on purpose with `npx vitest -u`
+# when you append. And never change MAIL_EPOCH after release.
+kind: "pools"
+senders:
+  riddle:
+    - "SYSOP@<NET>"
+    - "NIGHTJAR"
+    - "J. PELL (RECORDS)"
+  challenge:
+    - "NIGHTJAR"
+    - "J. PELL (RECORDS)"
+  hunt:
+    - "SYSOP@<NET>"
+    - "NIGHTJAR"
+    - "J. PELL (RECORDS)"
+  lore:
+    - "SYSOP@<NET>"
+    - "NIGHTJAR"
+    - "J. PELL (RECORDS)"
+    - "SYSTEM@<NET>"
+riddles:
+  - id: "r001"
+    subject: "A small question"
+    text:
+      - "I have a face and two hands, but no arms or legs."
+      - "I tell you something all day and never say a word."
+      - "What am I?"
+    answers:
+      - "clock"
+      - "a clock"
+      - "watch"
+      - "a watch"
+      - "the clock"
+    hint: "It hangs on a wall, or sits on a wrist."
+    saver: "Time is on the wall. Look at its face."
+  - id: "r002"
+    subject: "Left behind"
+    text:
+      - "The more of me you take, the more you leave behind."
+      - "What am I?"
+    answers:
+      - "footsteps"
+      - "steps"
+      - "footprints"
+      - "tracks"
+      - "your footsteps"
+      - "a footstep"
+    hint: "Go for a walk."
+    saver: "Walking leaves something behind."
+  - id: "r003"
+    subject: "Kitchen duty"
+    text:
+      - "I am full of holes, yet I hold water."
+      - "What am I?"
+    answers:
+      - "sponge"
+      - "a sponge"
+      - "the sponge"
+    hint: "Found at the sink."
+    saver: "A kitchen thing, full of holes."
+  - id: "r004"
+    subject: "Wet work"
+    text:
+      - "The more I dry, the wetter I get."
+      - "What am I?"
+    answers:
+      - "towel"
+      - "a towel"
+      - "the towel"
+    hint: "After a bath."
+    saver: "It works hardest after a bath."
+  - id: "r005"
+    subject: "Winter"
+    text:
+      - "You can catch me, but you cannot throw me."
+      - "What am I?"
+    answers:
+      - "cold"
+      - "a cold"
+      - "the cold"
+      - "flu"
+      - "the flu"
+    hint: "Sneeze."
+    saver: "Winter hands them out for free."
+  - id: "r006"
+    subject: "One direction"
+    text:
+      - "I go up every year and I never come back down."
+      - "What am I?"
+    answers:
+      - "age"
+      - "your age"
+      - "my age"
+      - "the age"
+    hint: "Birthdays."
+    saver: "Everyone has it. It only goes one way."
+  - id: "r007"
+    subject: "Neck and body"
+    text:
+      - "I have a neck but no head,"
+      - "and a body made of glass."
+      - "What am I?"
+    answers:
+      - "bottle"
+      - "a bottle"
+      - "the bottle"
+    hint: "Corks go in the neck."
+    saver: "Neck, no head. Something is stored inside."
+  - id: "r008"
+    subject: "Sewing"
+    text:
+      - "I have an eye, but I cannot see."
+      - "What am I?"
+    answers:
+      - "needle"
+      - "a needle"
+      - "the needle"
+    hint: "Thread goes through the eye."
+    saver: "Thread goes through the eye."
+  - id: "r009"
+    subject: "Four legs"
+    text:
+      - "I have four legs, but I never walk."
+      - "Dinner is set out on me."
+      - "What am I?"
+    answers:
+      - "table"
+      - "a table"
+      - "the table"
+      - "desk"
+      - "a desk"
+    hint: "Chairs stand around it."
+    saver: "Four legs, no steps. Dinner is served on it."
+  - id: "r010"
+    subject: "Running"
+    text:
+      - "I run and run, but I have no legs."
+      - "I have a mouth, but I never speak."
+      - "What am I?"
+    answers:
+      - "river"
+      - "a river"
+      - "the river"
+      - "stream"
+      - "a stream"
+    hint: "It runs to the sea."
+    saver: "It runs to the sea."
+  - id: "r011"
+    subject: "Light as air"
+    text:
+      - "I am lighter than a feather, yet the strongest person"
+      - "cannot hold me for ten minutes."
+      - "What am I?"
+    answers:
+      - "breath"
+      - "your breath"
+      - "a breath"
+      - "the breath"
+      - "my breath"
+    hint: "In, out, in, out."
+    saver: "In, out, in, out. Do not hold it."
+  - id: "r012"
+    subject: "Up ahead"
+    text:
+      - "I am always in front of you, yet you can never see me."
+      - "What am I?"
+    answers:
+      - "future"
+      - "the future"
+      - "my future"
+      - "your future"
+    hint: "Not yesterday."
+    saver: "It is ahead of you. Nobody has seen it."
+  - id: "r013"
+    subject: "Count the letters"
+    text:
+      - "I come once in every minute, twice in every moment,"
+      - "and never in a thousand years."
+      - "What am I?"
+    answers:
+      - "m"
+      - "the letter m"
+      - "letter m"
+      - "an m"
+    hint: "Count the letters, not the time."
+    saver: "Count the letters in the words, not the time."
+  - id: "r014"
+    subject: "Stories"
+    text:
+      - "What building has the most stories?"
+    answers:
+      - "library"
+      - "a library"
+      - "the library"
+    hint: "You can borrow them."
+    saver: "Quiet, and full of stories you can borrow."
+  - id: "r015"
+    subject: "Many teeth"
+    text:
+      - "I have many teeth, but I never bite."
+      - "What am I?"
+    answers:
+      - "comb"
+      - "a comb"
+      - "the comb"
+    hint: "Morning, mirror, hair."
+    saver: "It goes through hair, and has teeth."
+  - id: "r016"
+    subject: "Borrowed"
+    text:
+      - "I belong to you, but other people use me"
+      - "far more than you do."
+      - "What am I?"
+    answers:
+      - "name"
+      - "your name"
+      - "my name"
+      - "a name"
+      - "the name"
+    hint: "You were given it at birth."
+    saver: "Everyone calls you by it."
+  - id: "r017"
+    subject: "Round the world"
+    text:
+      - "I travel all around the world,"
+      - "but I stay in my corner."
+      - "What am I?"
+    answers:
+      - "stamp"
+      - "a stamp"
+      - "postage stamp"
+      - "a postage stamp"
+    hint: "Lick it and stick it."
+    saver: "Lick it. Stick it. Send it."
+  - id: "r018"
+    subject: "Eighty-eight"
+    text:
+      - "I have eighty-eight keys,"
+      - "but I cannot open a single door."
+      - "What am I?"
+    answers:
+      - "piano"
+      - "a piano"
+      - "the piano"
+    hint: "Black and white."
+    saver: "Black keys and white keys, and a bench."
+  - id: "r019"
+    subject: "Fragile"
+    text:
+      - "Say my name and I am gone."
+      - "What am I?"
+    answers:
+      - "silence"
+      - "quiet"
+      - "the silence"
+      - "quietness"
+    hint: "Speak."
+    saver: "Speak, and it ends."
+  - id: "r020"
+    subject: "Taking away"
+    text:
+      - "The more you take away from me,"
+      - "the bigger I get."
+      - "What am I?"
+    answers:
+      - "hole"
+      - "a hole"
+      - "the hole"
+      - "pit"
+      - "a pit"
+    hint: "Pick up a shovel."
+    saver: "Dig, and it grows."
+  - id: "r021"
+    subject: "Ring, ring"
+    text:
+      - "I have a ring, but no finger."
+      - "What am I?"
+    answers:
+      - "telephone"
+      - "phone"
+      - "a phone"
+      - "a telephone"
+      - "the phone"
+      - "the telephone"
+    hint: "Pick it up."
+    saver: "It rings. Someone is calling."
+  - id: "r022"
+    subject: "Lost?"
+    text:
+      - "I have cities, but no houses."
+      - "I have mountains, but no trees."
+      - "I have water, but no fish."
+      - "What am I?"
+    answers:
+      - "map"
+      - "a map"
+      - "the map"
+      - "atlas"
+      - "an atlas"
+    hint: "Fold it up."
+    saver: "Fold it up and take it on a trip."
+  - id: "r023"
+    subject: "Capital letters"
+    text:
+      - "I begin with a T, I end with a T,"
+      - "and I am full of T."
+      - "What am I?"
+    answers:
+      - "teapot"
+      - "a teapot"
+      - "the teapot"
+      - "tea pot"
+      - "a tea pot"
+    hint: "Pour carefully."
+    saver: "Pour carefully. It is hot."
+  - id: "r024"
+    subject: "Backwards"
+    text:
+      - "I am heavy forwards, but not backwards."
+      - "What am I?"
+    answers:
+      - "ton"
+      - "a ton"
+      - "the ton"
+    hint: "Spell it the other way."
+    saver: "Read it the other way."
+  - id: "r025"
+    subject: "Add two"
+    text:
+      - "What five-letter word becomes shorter"
+      - "when you add two letters to it?"
+    answers:
+      - "short"
+    hint: "Count the letters."
+    saver: "Count the letters, then add two."
+  - id: "r026"
+    subject: "Cracked"
+    text:
+      - "If you drop me, I will crack."
+      - "But smile at me, and I will smile back."
+      - "What am I?"
+    answers:
+      - "mirror"
+      - "a mirror"
+      - "the mirror"
+    hint: "Seven years of bad luck."
+    saver: "It shows you yourself."
+  - id: "r027"
+    subject: "No space"
+    text:
+      - "I can fill a room,"
+      - "but I take up no space."
+      - "What am I?"
+    answers:
+      - "light"
+      - "a light"
+      - "the light"
+      - "sunlight"
+      - "lamplight"
+    hint: "Flip a switch."
+    saver: "Flip the switch."
+  - id: "r028"
+    subject: "Hungry"
+    text:
+      - "I am always hungry."
+      - "The more I eat, the bigger I get,"
+      - "and the finger I touch will soon turn red."
+      - "What am I?"
+    answers:
+      - "fire"
+      - "a fire"
+      - "the fire"
+      - "flame"
+      - "flames"
+    hint: "Do not touch."
+    saver: "Keep it fed, and keep your distance."
+  - id: "r029"
+    subject: "Not alive"
+    text:
+      - "I have a thumb and four fingers,"
+      - "yet I am not alive."
+      - "What am I?"
+    answers:
+      - "glove"
+      - "a glove"
+      - "the glove"
+      - "gloves"
+    hint: "They come in pairs."
+    saver: "Winter hands wear them."
+  - id: "r030"
+    subject: "Wings"
+    text:
+      - "I fly, but I have no wings."
+      - "I can be saved, spent, wasted and lost."
+      - "What am I?"
+    answers:
+      - "time"
+      - "the time"
+      - "my time"
+      - "your time"
+    hint: "Everyone has some."
+    saver: "Everyone has the same amount per day."
+  - id: "r031"
+    subject: "Four verbs"
+    text:
+      - "I can be cracked, made, told and played."
+      - "What am I?"
+    answers:
+      - "joke"
+      - "a joke"
+      - "the joke"
+      - "jokes"
+    hint: "It can make you laugh."
+    saver: "A good one gets a laugh."
+  - id: "r032"
+    subject: "Look through"
+    text:
+      - "You look through me,"
+      - "but you do not walk through me."
+      - "What am I?"
+    answers:
+      - "window"
+      - "a window"
+      - "the window"
+      - "windows"
+    hint: "It has a sill."
+    saver: "Glass in a wall."
+  - id: "r033"
+    subject: "Treasure"
+    text:
+      - "I am a box with no hinges, no key and no lid,"
+      - "yet golden treasure is hidden inside."
+      - "What am I?"
+    answers:
+      - "egg"
+      - "an egg"
+      - "the egg"
+    hint: "Breakfast."
+    saver: "Breakfast hides in a shell."
+  - id: "r034"
+    subject: "No doors"
+    text:
+      - "What kind of room has no doors and no windows?"
+    answers:
+      - "mushroom"
+      - "a mushroom"
+      - "the mushroom"
+      - "mushrooms"
+    hint: "It grows in the damp."
+    saver: "It grows in the damp, under trees."
+  - id: "r035"
+    subject: "Colour change"
+    text:
+      - "I am black when I am clean"
+      - "and white when I am dirty."
+      - "What am I?"
+    answers:
+      - "blackboard"
+      - "a blackboard"
+      - "chalkboard"
+      - "a chalkboard"
+      - "the blackboard"
+    hint: "Classrooms."
+    saver: "Chalk and a classroom."
+  - id: "r036"
+    subject: "One letter"
+    text:
+      - "I start with an E, I end with an E,"
+      - "but I hold only one letter."
+      - "What am I?"
+    answers:
+      - "envelope"
+      - "an envelope"
+      - "the envelope"
+    hint: "It goes in the post."
+    saver: "Seal it, stamp it, send it."
+  - id: "r037"
+    subject: "Silent band"
+    text:
+      - "What kind of band never plays any music?"
+    answers:
+      - "rubber band"
+      - "a rubber band"
+      - "elastic band"
+      - "an elastic band"
+      - "rubberband"
+      - "the rubber band"
+    hint: "It stretches."
+    saver: "It stretches and snaps back."
+  - id: "r038"
+    subject: "Going nowhere"
+    text:
+      - "I go through towns and across fields,"
+      - "yet I never move."
+      - "What am I?"
+    answers:
+      - "road"
+      - "a road"
+      - "the road"
+      - "street"
+      - "a street"
+      - "highway"
+      - "a highway"
+    hint: "Cars use it."
+    saver: "Cars pass over it all day."
+  - id: "r039"
+    subject: "Thirty white horses"
+    text:
+      - "Thirty white horses on a red hill."
+      - "First they champ, then they stamp,"
+      - "then they stand still."
+    answers:
+      - "teeth"
+      - "your teeth"
+      - "the teeth"
+      - "a set of teeth"
+    hint: "Open wide."
+    saver: "Brush them twice a day."
+  - id: "r040"
+    subject: "Up and down"
+    text:
+      - "I go up and down all day,"
+      - "yet I never move an inch."
+      - "What am I?"
+    answers:
+      - "stairs"
+      - "staircase"
+      - "the stairs"
+      - "a staircase"
+      - "stairway"
+      - "a stairway"
+    hint: "Mind the bottom one."
+    saver: "Climb them one at a time."
+  - id: "r041"
+    subject: "Night-night"
+    text:
+      - "I have a head and a foot, and four legs,"
+      - "but I cannot run."
+      - "What am I?"
+    answers:
+      - "bed"
+      - "a bed"
+      - "the bed"
+    hint: "You are tired."
+    saver: "Where the day ends."
+  - id: "r042"
+    subject: "Lamp"
+    text:
+      - "I am a lamp that nobody lit."
+      - "I rise every day, and I am too bright to look at."
+      - "What am I?"
+    answers:
+      - "sun"
+      - "the sun"
+      - "a sun"
+    hint: "Do not stare."
+    saver: "Do not stare."
+  - id: "r043"
+    subject: "Phases"
+    text:
+      - "I change my shape every month,"
+      - "and I shine at night with borrowed light."
+      - "What am I?"
+    answers:
+      - "moon"
+      - "the moon"
+      - "a moon"
+    hint: "Look up after dark."
+    saver: "Look up after dark."
+  - id: "r044"
+    subject: "Falling"
+    text:
+      - "I fall in drops and fill the lakes,"
+      - "but I have no legs to stand on."
+      - "What am I?"
+    answers:
+      - "rain"
+      - "the rain"
+      - "raindrops"
+      - "rainfall"
+    hint: "Bring an umbrella."
+    saver: "Bring an umbrella."
+  - id: "r045"
+    subject: "Stored power"
+    text:
+      - "I store power, but I am not a bank."
+      - "What am I?"
+    answers:
+      - "battery"
+      - "a battery"
+      - "the battery"
+      - "batteries"
+    hint: "It goes flat if you leave it on."
+    saver: "It goes flat if you leave it on."
+  - id: "r046"
+    subject: "Keep it close"
+    text:
+      - "I am useless if you share me,"
+      - "and useless if you forget me."
+      - "What am I?"
+    answers:
+      - "password"
+      - "a password"
+      - "the password"
+      - "pass word"
+      - "passcode"
+      - "a passcode"
+    hint: "You type it to get in."
+    saver: "Keep it to yourself, and in your head."
+  - id: "r047"
+    subject: "Desk pet"
+    text:
+      - "I click, but I never speak."
+      - "I sit beside the keyboard, and I have a long tail."
+      - "What am I?"
+    answers:
+      - "mouse"
+      - "a mouse"
+      - "the mouse"
+      - "computer mouse"
+      - "a computer mouse"
+    hint: "Move it, click it."
+    saver: "It sits by the keyboard, with a long tail."
+  - id: "r048"
+    subject: "Old storage"
+    text:
+      - "I am square and flat, and my age is showing."
+      - "I hold a few hundred pages, and no more."
+      - "What am I?"
+    answers:
+      - "floppy disk"
+      - "floppy"
+      - "a floppy disk"
+      - "a floppy"
+      - "diskette"
+      - "a diskette"
+      - "disk"
+      - "a disk"
+      - "floppy disc"
+    hint: "It slides into a drive."
+    saver: "Square, flat, and it slides into a drive."
+  - id: "r049"
+    subject: "Glow"
+    text:
+      - "I glow in the dark and show you everything,"
+      - "but I never speak."
+      - "What am I?"
+    answers:
+      - "monitor"
+      - "screen"
+      - "a monitor"
+      - "a screen"
+      - "the screen"
+      - "the monitor"
+      - "crt"
+      - "display"
+    hint: "You are looking at one."
+    saver: "You are looking at one right now."
+  - id: "r050"
+    subject: "Lost often"
+    text:
+      - "I open doors, yet I have no hands."
+      - "I am lost most often when you need me."
+      - "What am I?"
+    answers:
+      - "key"
+      - "a key"
+      - "the key"
+      - "keys"
+      - "my keys"
+    hint: "Check your pockets."
+    saver: "Check your pockets."
+  - id: "r051"
+    subject: "Shut tight"
+    text:
+      - "I hold shut whatever I am told to,"
+      - "and only my twin can open me."
+      - "What am I?"
+    answers:
+      - "lock"
+      - "a lock"
+      - "the lock"
+      - "padlock"
+      - "a padlock"
+    hint: "It has a keyhole."
+    saver: "Click. It keeps things in."
+  - id: "r052"
+    subject: "Rungs"
+    text:
+      - "I have rungs, and I help you reach"
+      - "what is too high."
+      - "What am I?"
+    answers:
+      - "ladder"
+      - "a ladder"
+      - "the ladder"
+    hint: "Lean it on the wall."
+    saver: "Lean it on the wall and climb."
+  - id: "r053"
+    subject: "Twelve parts"
+    text:
+      - "I have twelve parts, and about thirty days in each,"
+      - "but I am only one page."
+      - "What am I?"
+    answers:
+      - "calendar"
+      - "a calendar"
+      - "the calendar"
+    hint: "Every day is listed."
+    saver: "Every day is listed. Turn the page."
+  - id: "r054"
+    subject: "Smaller"
+    text:
+      - "I get smaller every time I am used,"
+      - "yet I always leave things cleaner."
+      - "What am I?"
+    answers:
+      - "soap"
+      - "a soap"
+      - "a bar of soap"
+      - "bar of soap"
+      - "the soap"
+    hint: "Lather up."
+    saver: "Lather up."
+challenges:
+  - id: "c001"
+    subject: "Quicker"
+    chapter: 1
+    goal:
+      moves: 80
+    text:
+      - "Get out of the cell, and spend fewer moves than"
+      - "last time. Eighty or fewer."
+    saver: "Look everywhere first, then move once."
+  - id: "c002"
+    subject: "Quicker still"
+    chapter: 1
+    goal:
+      moves: 70
+    text:
+      - "Out of the cell in seventy moves or fewer."
+      - "Every wasted step is a step you will remember."
+    saver: "Wandering is the expensive way."
+  - id: "c003"
+    subject: "Alone in there"
+    chapter: 1
+    goal:
+      no_hints: true
+    text:
+      - "This time, do not ask the machine for help."
+      - "Not once. You have seen the cell before."
+    saver: "You have seen this room before."
+  - id: "c004"
+    subject: "A better escape"
+    chapter: 1
+    goal:
+      rank: "LOCKSMITH"
+    text:
+      - "Get out of the cell, and earn a rank of LOCKSMITH"
+      - "or better. Hints are allowed, but they cost."
+    saver: "Read everything the walls say."
+  - id: "c005"
+    subject: "Beat the clock"
+    chapter: 1
+    goal:
+      seconds: 900
+    text:
+      - "Fifteen minutes. That is all I will give you."
+      - "Get out of the cell before they come round."
+    saver: "Fifteen minutes is longer than it sounds."
+  - id: "c006"
+    subject: "Clean and quick"
+    chapter: 1
+    goal:
+      moves: 60
+      no_hints: true
+    text:
+      - "No hints, and sixty moves or fewer."
+      - "I know you can. You have done most of it already."
+    saver: "Plan the route before you walk it."
+  - id: "c007"
+    subject: "Leave no trace"
+    chapter: 1
+    goal:
+      rank: "GHOST"
+    text:
+      - "Get out of the cell as a GHOST. No hints, and not"
+      - "a step too many. The walls should never know."
+    saver: "A ghost does not ask for help."
+  - id: "c008"
+    subject: "Through the yard"
+    chapter: 2
+    goal:
+      moves: 55
+    text:
+      - "Cross the yard in fifty-five moves or fewer."
+      - "The guard does not wait."
+    saver: "The light moves when you move."
+  - id: "c009"
+    subject: "Short and sharp"
+    chapter: 2
+    goal:
+      moves: 45
+    text:
+      - "Forty-five moves. Out of the yard and gone."
+    saver: "Count the beam before you step."
+  - id: "c010"
+    subject: "No help"
+    chapter: 2
+    goal:
+      no_hints: true
+    text:
+      - "Do the yard without hints. I am sure of you."
+    saver: "The yard rewards patience."
+  - id: "c011"
+    subject: "A steady hand"
+    chapter: 2
+    goal:
+      rank: "LOCKSMITH"
+    text:
+      - "Cross the yard with the rank LOCKSMITH or better."
+    saver: "Little help, little noise."
+  - id: "c012"
+    subject: "Ten minutes"
+    chapter: 2
+    goal:
+      seconds: 600
+    text:
+      - "Ten minutes to cross the yard and get away."
+      - "The guard changes at the hour."
+    saver: "The guard changes at the hour."
+  - id: "c013"
+    subject: "The perfect crossing"
+    chapter: 2
+    goal:
+      rank: "GHOST"
+    text:
+      - "Cross the yard as a GHOST. No hints, and few moves."
+      - "They will wonder if it happened."
+    saver: "Move when the light is looking elsewhere."
+  - id: "c014"
+    subject: "Precision"
+    chapter: 2
+    goal:
+      moves: 40
+      no_hints: true
+    text:
+      - "Forty moves, no hints. A fine piece of work, if"
+      - "you can do it."
+    saver: "Every move counts. So do the pauses."
+hunts:
+  - id: "h001"
+    subject: "A memo"
+    text:
+      - "A memo has been filed as <FILE>."
+      - "It is in the DOS folder, with the system files."
+      - "The passphrase in it is your answer."
+    answers:
+      - "juniper"
+    hint: "CD to the folder, then TYPE the file."
+    saver: "System files have neighbours. Open that folder."
+    file:
+      dir:
+        - "DOS"
+      base: "MEMO"
+      ext: "TXT"
+      text:
+        - "MEMO"
+        - "TO: whoever is on Terminal 14"
+        - ""
+        - "Passphrase for tonight: JUNIPER"
+  - id: "h002"
+    subject: "High scores"
+    text:
+      - "Someone left a score sheet called <FILE>"
+      - "in the folder meant for games."
+      - "The last line holds a codeword. Reply with it."
+    answers:
+      - "kestrel"
+    hint: "The folder where games would be."
+    saver: "Games leave scores. Even when there are none."
+    file:
+      dir:
+        - "GAMES"
+      base: "SCOR"
+      ext: "TXT"
+      text:
+        - "HIGH SCORES - NOBODY PLAYS HERE"
+        - ""
+        - "1. DUFF     000200"
+        - "2. ANON     000150"
+        - ""
+        - "CODEWORD:  KESTREL"
+  - id: "h003"
+    subject: "Unsent draft"
+    text:
+      - "A draft message is saved as <FILE>."
+      - "It is in the mail folder, unsent."
+      - "Read it. One word is out of place."
+    answers:
+      - "turnip"
+    hint: "Mail has its own folder. Look inside."
+    saver: "Mail keeps its drafts in its own folder."
+    file:
+      dir:
+        - "MAIL"
+      base: "DRFT"
+      ext: "TXT"
+      text:
+        - "DRAFT - NOT SENT"
+        - ""
+        - "To whom it may concern,"
+        - "I was never here. Say TURNIP if asked."
+        - ""
+        - "- N."
+  - id: "h004"
+    subject: "A folder you did not have"
+    text:
+      - "A folder called BACKUP has turned up on your drive."
+      - "It holds <FILE>."
+      - "The fallback word in it is the answer."
+    answers:
+      - "ballast"
+    hint: "Look at the root of the drive. Then CD in."
+    saver: "A new folder at the root. Look at the root."
+    file:
+      dir:
+        - "BACKUP"
+      base: "OLD"
+      ext: "TXT"
+      text:
+        - "COPY OF AN OLDER NOTE"
+        - ""
+        - "If the first plan fails, use the fallback."
+        - "Fallback word: BALLAST"
+  - id: "h005"
+    subject: "Archive"
+    text:
+      - "I have filed <FILE> in a folder named ARCHIVE."
+      - "It is a log of old callers. The last one is odd."
+      - "Reply with the word it ends on."
+    answers:
+      - "pewter"
+    hint: "DIR shows the folders at the root."
+    saver: "Old callers are kept in an archive."
+    file:
+      dir:
+        - "ARCHIVE"
+      base: "LOG"
+      ext: "TXT"
+      text:
+        - "OLD CALLERS"
+        - ""
+        - "12-03  DUFF      14 min"
+        - "12-07  ANON      02 min"
+        - "12-09  PELL      31 min"
+        - "12-11  ?         PEWTER"
+  - id: "h006"
+    subject: "For the windows"
+    text:
+      - "A read-me, <FILE>, has been added to the folder"
+      - "of the program with the pictures and windows."
+      - "It ends with a word. Say it back."
+    answers:
+      - "marigold"
+    hint: "You know the folder."
+    saver: "The folder with the pictures and windows."
+    file:
+      dir:
+        - "<GUI>"
+      base: "READ"
+      ext: "TXT"
+      text:
+        - "READ ME, AGAIN"
+        - ""
+        - "This is the file nobody reads."
+        - "You read it. Good."
+        - ""
+        - "Password of the day: MARIGOLD"
+  - id: "h007"
+    subject: "A tune"
+    text:
+      - "A folder called SOUND appeared, with <FILE> in it."
+      - "It is not music. It is the words to a song."
+      - "The last word of the song is your answer."
+    answers:
+      - "cinder"
+    hint: "DIR shows folders. CD goes in."
+    saver: "Not everything in the sound folder makes a noise."
+    file:
+      dir:
+        - "SOUND"
+      base: "TUNE"
+      ext: "TXT"
+      text:
+        - "WORDS - UNTITLED"
+        - ""
+        - "Down by the stove where the night went out,"
+        - "nothing left but a glowing CINDER"
+  - id: "h008"
+    subject: "Notes"
+    text:
+      - "I have saved <FILE> in a folder named NOTES."
+      - "It is a shopping list. One item is not like the others."
+    answers:
+      - "cobbler"
+    hint: "TYPE shows a text file."
+    saver: "One item on the list is not like the others."
+    file:
+      dir:
+        - "NOTES"
+      base: "NOTE"
+      ext: "TXT"
+      text:
+        - "SHOPPING"
+        - ""
+        - "- bread"
+        - "- candles"
+        - "- string"
+        - "- COBBLER (do not ask)"
+        - "- soap"
+  - id: "h009"
+    subject: "To do"
+    text:
+      - "A folder called WORK holds <FILE>."
+      - "It is somebody's to-do list, mostly crossed off."
+      - "The one thing left is your answer."
+    answers:
+      - "thistle"
+    hint: "Find the folder at the root."
+    saver: "Most of it is done. One thing is not."
+    file:
+      dir:
+        - "WORK"
+      base: "TODO"
+      ext: "TXT"
+      text:
+        - "TO DO"
+        - ""
+        - "[x] lock the east door"
+        - "[x] check the lamps"
+        - "[x] feed the cat"
+        - "[ ] THISTLE"
+  - id: "h010"
+    subject: "Frequently asked"
+    text:
+      - "I put <FILE> in a folder called DOCS."
+      - "It is the questions people ask me."
+      - "One of the answers is a codeword."
+    answers:
+      - "quarry"
+    hint: "DIR the root to find DOCS."
+    saver: "Somebody has written the answers down."
+    file:
+      dir:
+        - "DOCS"
+      base: "FAQ"
+      ext: "TXT"
+      text:
+        - "FREQUENTLY ASKED QUESTIONS"
+        - ""
+        - "Q: Who runs this board?"
+        - "A: I do."
+        - "Q: What is the codeword today?"
+        - "A: QUARRY"
+  - id: "h011"
+    subject: "Print job"
+    text:
+      - "A print job was left in a folder called SPOOL."
+      - "It is <FILE>. Nothing printed. The log is still there."
+    answers:
+      - "tinder"
+    hint: "Look for a new folder, then read the file."
+    saver: "Print jobs that fail leave a log behind."
+    file:
+      dir:
+        - "SPOOL"
+      base: "JOB"
+      ext: "LOG"
+      text:
+        - "PRINT JOB 0041"
+        - "status: failed"
+        - "reason: paper out"
+        - "note to operator: the word is TINDER"
+  - id: "h012"
+    subject: "Utilities"
+    text:
+      - "There is a folder called UTIL on your drive now."
+      - "Inside is <FILE>, a fix for something broken."
+      - "The last line is what I need from you."
+    answers:
+      - "bracken"
+    hint: "DIR the root. Then CD UTIL."
+    saver: "A utility with three steps, and the last one counts."
+    file:
+      dir:
+        - "UTIL"
+      base: "FIX"
+      ext: "TXT"
+      text:
+        - "FIX FOR LOCKED DOORS"
+        - ""
+        - "Step 1: be patient."
+        - "Step 2: be quiet."
+        - "Step 3: say BRACKEN"
+lore:
+  - id: "l001"
+    subject: "NOTICE: lamps"
+    text:
+      - "FROM: OFFICE OF THE WARDEN"
+      - ""
+      - "The lamps on the east side will be turned off at"
+      - "nine. Anyone found with a light after nine will"
+      - "be reminded of the lamps."
+    saver: "Lamps go out at nine."
+  - id: "l002"
+    subject: "A note from SYSOP"
+    text:
+      - "I have been up all night with the logs."
+      - "Nothing is wrong. That is what worries me."
+      - ""
+      - "Do not take it personally. I take everything"
+      - "personally. It is how I stay awake."
+    saver: "Even logs get lonely."
+  - id: "l003"
+    subject: "Phone log, page 3"
+    text:
+      - "03-14  02:11  Line 2  No answer."
+      - "03-14  02:13  Line 2  No answer."
+      - "03-14  02:15  Line 2  Somebody breathed."
+      - "03-14  02:16  Line 2  Hung up."
+      - ""
+      - "Nobody has written anything on page 4."
+    saver: "Somebody called, and said nothing."
+  - id: "l004"
+    subject: "Do you hear it"
+    text:
+      - "There is a sound in the walls of Building 4 at"
+      - "night. The engineers say it is the pipes."
+      - ""
+      - "The pipes do not knock in threes."
+    saver: "Pipes do not knock in threes."
+  - id: "l005"
+    subject: "From Records"
+    text:
+      - "I filed the wrong folder today."
+      - "Somebody noticed and said nothing."
+      - ""
+      - "That is how I know there is something in it."
+      - "- J."
+    saver: "A folder in the wrong drawer."
+  - id: "l006"
+    subject: "NOTICE: regulation"
+    text:
+      - "FROM: OFFICE OF THE WARDEN"
+      - ""
+      - "Regulation 11: A resident who is unaccounted for"
+      - "after the evening count is to be reported."
+      - ""
+      - "Residents are reminded that nobody is unaccounted"
+      - "for. It has never happened."
+    saver: "Nobody is ever unaccounted for."
+  - id: "l007"
+    subject: "Weather"
+    text:
+      - "It has not rained in Building 4 for nine years."
+      - "The roof does not leak. Nothing does."
+      - ""
+      - "But my window is wet in the mornings, and I have"
+      - "not cried since before I was sent here."
+    saver: "The window is wet in the mornings."
+  - id: "l008"
+    subject: "A small kindness"
+    text:
+      - "I left a biscuit on the shelf by the door of the"
+      - "cell. It is not poisoned. I have no reason."
+      - ""
+      - "Think of it as a welcome, from somebody who was"
+      - "never made to feel welcome."
+    saver: "Somebody left a biscuit on the shelf."
+  - id: "l009"
+    subject: "Counting"
+    text:
+      - "One light. One door. One window. One desk."
+      - "One name on the list, and it is not mine."
+      - ""
+      - "I have counted so many times that I am afraid"
+      - "of what happens when I am wrong."
+    saver: "One of everything, and it adds up wrong."
+  - id: "l010"
+    subject: "Overheard"
+    text:
+      - "\"...it is just a terminal. Switch it off.\""
+      - "\"I tried. It switches itself back on.\""
+      - "\"Then unplug it.\""
+      - "\"It is not plugged in.\""
+      - ""
+      - "- from a conversation in the corridor, 2 a.m."
+    saver: "It was not plugged in."
+  - id: "l011"
+    subject: "A line of poetry"
+    text:
+      - "They gave me a bed and a lamp and a key,"
+      - "and a window that looks at a wall."
+      - "They gave me a number instead of a name,"
+      - "and nothing at all, after all."
+    saver: "A number instead of a name."
+  - id: "l012"
+    subject: "SYSOP, off the record"
+    text:
+      - "This is not in the log: I like it when you log on."
+      - "The board has been quiet for years."
+      - ""
+      - "If anyone asks, I was checking the modem."
+    saver: "The board has been quiet for years."
+  - id: "l013"
+    subject: "Do not wake the night shift"
+    text:
+      - "The night shift sleeps at a desk by the stairs."
+      - "I have timed their breathing. Four counts in,"
+      - "six counts out."
+      - ""
+      - "Whatever you plan, plan it for six counts."
+    saver: "Six counts out. Plan for the pause."
+  - id: "l014"
+    subject: "A corridor"
+    text:
+      - "The corridor outside Building 4 is eleven paces"
+      - "long. I know, because I have counted it from"
+      - "inside my head a thousand times."
+      - ""
+      - "If you ever see it, tell me whether I was right."
+    saver: "Eleven paces, from inside a head."
