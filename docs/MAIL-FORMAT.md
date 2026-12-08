@@ -19,8 +19,11 @@ file, where in it, and what is wrong.
 
 The share line differs: a daily message shares as `DOSCAPE MAIL #<global day> ...`;
 a story message as `DOSCAPE STORY <k>/<total> ...`, with no global number and no
-spoilers. The log-on streak counts a day when ANY of that day's new messages
-(either stream) is opened; one missed day in any 7 is forgiven.
+spoilers. The game keeps one daily streak (`profile.streak`, in `src/streak.ts`),
+counted in UTC days. A day counts when ANY of that day's new messages (either
+stream) is opened, or when that day's daily disk is finished. Doing both counts
+the day once. Every 7 days in a row earns a streak freeze, which covers one missed
+day, and a player can hold at most 2. The mail itself stores no streak.
 
 ## A message
 

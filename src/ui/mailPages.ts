@@ -14,8 +14,9 @@ import {
 } from '../engine/mail';
 import { BOOK } from '../engine/mailbook';
 import {
-  arrivalDay, inboxRefs, msgOf, openMessage, sendReply, streakNow, syncMail, unreadCount, newLabel, newMailText,
+  arrivalDay, inboxRefs, logsOn, msgOf, openMessage, sendReply, syncMail, unreadCount, newLabel, newMailText,
 } from '../engine/mailstate';
+import { noteLogon, streakToday } from '../daily';
 
 /** Messages per inbox page. With Newer, Older and Back, the page stays within the ten number keys. */
 const PAGE = 7;
@@ -42,12 +43,15 @@ export function menuMailLine(n: number): string {
 
 export { newMailText, newLabel };
 
-/** LAST LOGON: 12-07-26 (3 DAYS RUNNING) */
+/**
+ * LAST LOGON: 12-07-26 (3 DAYS RUNNING). The days running are the player's one daily streak, which
+ * opening the day's mail or finishing the daily disk keeps going; the date is the last day it counted (UTC).
+ */
 export function logonLine(app: App): string {
-  const m = app.profile.mail;
-  const today = todayOf(app);
-  const run = streakNow(m.streak, today);
-  return `LAST LOGON: ${dosDate(m.streak.lastDay || today)} (${run} DAY${run === 1 ? '' : 'S'} RUNNING)`;
+  const last = app.profile.streak.last; // "YYYY-MM-DD", or "" before the first
+  const date = last ? `${last.slice(5, 7)}-${last.slice(8, 10)}-${last.slice(2, 4)}` : dosDate(todayOf(app));
+  const run = streakToday(app.profile, app.now().getTime());
+  return `LAST LOGON: ${date} (${run} DAY${run === 1 ? '' : 'S'} RUNNING)`;
 }
 
 const titleOf = (n: number) => CHAPTER_META.find((c) => c.n === n)?.title ?? `CHAPTER ${n}`;
@@ -96,9 +100,11 @@ export function inboxPage(app: App, pageNo = 0, opts: InboxOpts = {}): Page {
   };
 }
 
-/** Opening a message marks it read (and counts as logging on if it arrived today). */
+/** Opening a message marks it read, and if it arrived today it keeps the daily streak going. */
 function openDay(app: App, mail: Mail): Mail {
-  openMessage(app.profile.mail, mail, todayOf(app), Date.now());
+  const today = todayOf(app);
+  openMessage(app.profile.mail, mail, today, Date.now());
+  if (logsOn(app.profile.mail, mail, today)) noteLogon(app.profile, app.now().getTime());
   app.saveProfile();
   return mail;
 }
@@ -139,7 +145,7 @@ function messagePage(app: App, mail: Mail): Page {
         disabled: () => !rec()?.solved,
         info: () => (rec()?.solved ? 'Copy a result line, with no spoilers, to paste anywhere.' : 'Solve it first.'),
         act: async () => {
-          const line = shareLine(mail, rec(), streakNow(app.profile.mail.streak, todayOf(app)), storyLength(BOOK));
+          const line = shareLine(mail, rec(), streakToday(app.profile, app.now().getTime()), storyLength(BOOK));
           const ok = await app.copy(line);
           app.menu.open(message(app, 'SHARE', ok ? ['Copied to the clipboard:', '', line] : ['Could not reach the clipboard. Your line:', '', line]));
         },

@@ -10,7 +10,7 @@ import {
 } from '../profile';
 
 import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
-import { streakLine } from '../daily';
+import { streakLine, streakToday } from '../daily';
 import { storePage, badgeLines, insertDiskPage } from './storePages';
 import { gateOf } from '../diskgate';
 import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
@@ -23,9 +23,8 @@ import { loggedIn, session } from '../locknet/session';
 import { locknetPage, openWeekly } from './locknetPages';
 import { inboxPage, unreadOf, menuMailLine, newMailText, newLabel } from './mailPages';
 import { achievements, unlockedCount } from '../engine/achievements';
-import { peekDay, solvedCount, streakNow } from '../engine/mailstate';
+import { solvedCount } from '../engine/mailstate';
 import { BOOK } from '../engine/mailbook';
-import { dayNumber } from '../engine/mail';
 import { BRAND as B } from '../brand';
 
 export interface App {
@@ -207,7 +206,7 @@ function progressPage(app: App): Page {
       lines.push(`Achievements ...... ${unlockedCount(ach)} of ${ach.length}`);
       // Only puzzles count (a riddle answered, a hunt found, a challenge met); reading lore does not.
       lines.push(`Mail solved ....... ${solvedCount(p.mail, BOOK)}`);
-      lines.push(`Days running ...... ${streakNow(p.mail.streak, peekDay(p.mail, dayNumber(app.now())))} (best ${p.mail.streak.best})`);
+      lines.push(`Days running ...... ${streakToday(p, app.now().getTime())} (best ${p.streak.best})`);
       lines.push('', 'Ranks, best first: GHOST (no hints, few moves), LOCKSMITH, SURVIVOR, LUCKY.');
       return lines;
     },

@@ -32,16 +32,6 @@ export interface MailDay {
   from?: string;
 }
 
-export interface MailStreak {
-  /** Days running: days on which the player opened one of that day's new messages. */
-  current: number;
-  best: number;
-  /** The last global day the player logged on that way. 0 = never. */
-  lastDay: number;
-  /** The missed day that the free catch-up covered last. 0 = never used. */
-  lastBridge: number;
-}
-
 export interface MailState {
   /** The global day number of the player's first log-on. The story and the inbox start here. 0 until the mail is first looked at. */
   firstDay: number;
@@ -55,11 +45,10 @@ export interface MailState {
   pendingDay: number;
   /** Only the messages that have been opened, by key: s5, d42. */
   msgs: Record<string, MailDay>;
-  streak: MailStreak;
 }
 
 export const newMail = (): MailState => ({
-  firstDay: 0, seenDay: 0, pendingDay: 0, msgs: {}, streak: { current: 0, best: 0, lastDay: 0, lastBridge: 0 },
+  firstDay: 0, seenDay: 0, pendingDay: 0, msgs: {},
 });
 
 const num = (x: unknown, min = 0) => (typeof x === 'number' && Number.isFinite(x) && x >= min ? Math.floor(x) : min);
@@ -91,20 +80,12 @@ export function fixMail(x: unknown): MailState {
       msgs[k] = rec;
     }
   }
-  const s: Partial<MailStreak> = m.streak && typeof m.streak === 'object' && !Array.isArray(m.streak) ? m.streak : {};
-  const current = Math.min(MAX_DAY, num(s.current));
   let firstDay = dayNum(m.firstDay);
   const seenDay = dayNum(m.seenDay);
-  let lastDay = dayNum(s.lastDay);
-  // The clock has never been trusted past seenDay, so neither the first day nor the last log-on can be.
-  if (seenDay > 0) {
-    lastDay = Math.min(lastDay, seenDay);
-    firstDay = Math.min(firstDay, seenDay);
-  }
-  return {
-    firstDay, seenDay, pendingDay: dayNum(m.pendingDay), msgs,
-    streak: { current, best: Math.max(Math.min(MAX_DAY, num(s.best)), current), lastDay, lastBridge: Math.min(dayNum(s.lastBridge), lastDay) },
-  };
+  // The clock has never been trusted past seenDay, so the first day cannot be either.
+  if (seenDay > 0) firstDay = Math.min(firstDay, seenDay);
+  // (Saves from before the streaks were merged also carry a mail `streak`: it is dropped. See logsOn.)
+  return { firstDay, seenDay, pendingDay: dayNum(m.pendingDay), msgs };
 }
 
 /** The player's first day is the first day the mail is looked at. */
@@ -163,7 +144,6 @@ export function syncMail(m: MailState, book: Book, realToday: number): number {
   const day = noteDay(m, realToday);
   if (!dayTrusted(m)) return day;
   ensureFirstDay(m, day);
-  if (m.streak.lastDay > m.seenDay) m.streak.lastDay = m.seenDay;
   if (m.firstDay > m.seenDay) m.firstDay = m.seenDay;
   stampInbox(m, book, day);
   return day;
@@ -238,36 +218,13 @@ export function solvedCount(m: MailState, book: Book): number {
   return Object.entries(m.msgs).filter(([k, r]) => r.solved && isPuzzle(msgOf(m, book, k)?.type)).length;
 }
 
-// ── The log-on streak ────────────────────────────────────────────────────
+// ── Logging on ───────────────────────────────────────────────────────────
 /**
- * One missed day inside any 7 days is covered for free. `missed` is the day that
- * was skipped; it can be covered if no earlier skip was covered within the last 6 days.
+ * Opening a message that arrived today counts as logging on today, which keeps the player's one
+ * daily streak going (the same streak as the daily disk: see noteLogon in src/daily.ts). Opening an
+ * older message to catch up does not, and nor does a far-ahead clock reading nothing has confirmed.
  */
-const canBridge = (s: MailStreak, missed: number) => s.lastBridge === 0 || missed - s.lastBridge >= 7;
-
-/**
- * The player logged on today by opening one of today's new messages. Extends the run:
- * the next day carries on; one skipped day is covered (once per 7 days);
- * a second skip starts again at 1. Logging on again the same day changes nothing.
- */
-export function bumpStreak(s: MailStreak, today: number): void {
-  if (today <= s.lastDay) return; // same day, or the clock went back: leave it
-  const gap = s.lastDay === 0 ? 0 : today - s.lastDay;
-  if (gap === 1) s.current++;
-  else if (gap === 2 && canBridge(s, today - 1)) { s.current++; s.lastBridge = today - 1; }
-  else s.current = 1;
-  s.best = Math.max(s.best, s.current);
-  s.lastDay = today;
-}
-
-/** The run to show today: still alive if the last day was yesterday, or the day before with a free catch-up left. */
-export function streakNow(s: MailStreak, today: number): number {
-  if (s.lastDay === 0) return 0;
-  const gap = today - s.lastDay;
-  if (gap <= 1) return s.current;
-  if (gap === 2 && canBridge(s, today - 1)) return s.current;
-  return 0;
-}
+export const logsOn = (m: MailState, msg: MailRef, today: number) => arrivalDay(m, msg, today) === today && dayTrusted(m);
 
 // ── Opening, replying, challenges ────────────────────────────────────────
 export function dayOf(m: MailState, key: string): MailDay {
@@ -275,9 +232,8 @@ export function dayOf(m: MailState, key: string): MailDay {
 }
 
 /**
- * The player opens a message. Marks it read (a story message counts as solved by being
- * read) and, if it arrived today, counts as logging on today. Opening an older message to
- * catch up does not. Returns true the first time.
+ * The player opens a message. Marks it read (a lore message counts as solved by being
+ * read). Returns true the first time. (Whether it counts for the streak is logsOn.)
  */
 export function openMessage(m: MailState, msg: Mail, today: number, now: number): boolean {
   ensureFirstDay(m, today);
@@ -286,8 +242,6 @@ export function openMessage(m: MailState, msg: Mail, today: number, now: number)
   const first = d.opened === 0;
   if (first) d.opened = now;
   if (msg.type === 'lore' && !d.solved) { d.solved = true; d.solvedAt = now; }
-  // A far-ahead clock reading that nothing has confirmed yet never counts as logging on.
-  if (arrivalDay(m, msg, today) === today && dayTrusted(m)) bumpStreak(m.streak, today);
   return first;
 }
 

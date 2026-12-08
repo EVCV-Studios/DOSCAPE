@@ -64,7 +64,10 @@ That line is how Wordle spread, and it costs us nothing.
 ### Log-on streak, done kindly
 
 - Count the "days logged on" in the boot screen: `LAST LOGON: 07-DEC-93 (12 DAYS RUNNING)`.
-- **One free catch-up a week.** Missing a day uses it; you don't lose the run.
+- **One streak, not two.** Opening the day's mail or finishing the daily disk
+  keeps the same streak going (built: `src/streak.ts`).
+- **Streak freezes.** Every 7 days in a row earns one, held up to 2. Missing a
+  day uses one, so you don't lose the run.
   (Duolingo found that holding streak freezes helped people return, with no
   rise in skipped lessons.)
 - Streaks give cosmetics and bragging rights only. Never chapters, hints or

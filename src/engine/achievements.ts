@@ -67,8 +67,9 @@ export function achievements(p: Profile, env: AchieveEnv = defaultEnv(p)): Achie
     a('mail_first', 'OPENED YOUR FIRST MAIL', Object.values(p.mail.msgs).some((r) => r.opened > 0)),
     // Only puzzles (riddle, hunt, challenge) count; reading lore does not.
     a('mail_solved_10', 'SOLVED 10 MAIL', solvedCount(p.mail, env.book) >= 10),
-    a('streak_7', '7 DAYS RUNNING', p.mail.streak.best >= 7),
-    a('streak_30', '30 DAYS RUNNING', p.mail.streak.best >= 30),
+    // The one daily streak: opening the day's mail or finishing the daily disk keeps it going.
+    a('streak_7', '7 DAYS RUNNING', p.streak.best >= 7),
+    a('streak_30', '30 DAYS RUNNING', p.streak.best >= 30),
     a('challenge_first', 'FIRST MAIL CHALLENGE MET', solvedType(p, env, 'challenge')),
     a('hunt_first', 'FIRST HUNT SOLVED', solvedType(p, env, 'hunt')),
     // The optional programs. 'patience-win' is a flag in p.secrets that is not in SECRETS, so it does not count as a secret found.

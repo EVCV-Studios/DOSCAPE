@@ -11,9 +11,10 @@ import {
 import { BOOK } from '../src/engine/mailbook';
 import { validateMail, MINIMUMS, MAX_LINE, MAX_PROSE, SAVER_MAX, type MailContext } from '../src/engine/mailcheck';
 import {
-  newMail, fixMail, bumpStreak, streakNow, openMessage, sendReply, unreadCount, newLabel, newMailText,
+  newMail, fixMail, logsOn, openMessage, sendReply, unreadCount, newLabel, newMailText,
   checkChallenges, inboxRefs, ensureFirstDay, solvedCount, huntFiles, arrivalDay, type MailState,
 } from '../src/engine/mailstate';
+import { noteLogon, streakToday } from '../src/daily';
 import { achievements, achieveLogText, unlockedCount } from '../src/engine/achievements';
 import { dosExtras } from '../src/engine/extras';
 import { saverLine } from '../src/engine/saver';
@@ -291,7 +292,7 @@ describe('delivery: what is in the inbox on a given day', () => {
     // Opening them late works, and never counts as a log-on for that old day.
     openMessage(p.mail, S(5), 24, 99);
     expect(rec(p.mail, 's5').opened).toBe(99);
-    expect(p.mail.streak.lastDay).toBe(10);
+    expect(logsOn(p.mail, S(5), 24)).toBe(false);
     expect(unreadCount(p.mail, BOOK, 24)).toBe(keys.length - 2);
   });
   it('stops after the last story day; the daily carries on', () => {
@@ -467,63 +468,42 @@ describe('replies', () => {
   });
 });
 
-describe('the log-on streak', () => {
-  const run = (days: number[]) => {
-    const m = newMail();
-    for (const d of days) bumpStreak(m.streak, d);
-    return m.streak;
-  };
-  it('counts consecutive days, and the same day twice counts once', () => {
-    expect(run([1, 2, 3]).current).toBe(3);
-    expect(run([1, 1, 1]).current).toBe(1);
-    expect(run([5, 6, 6, 7]).current).toBe(3);
-  });
-  it('bridges one missed day for free', () => {
-    const s = run([1, 2, 4]);
-    expect(s.current).toBe(3);
-    expect(s.lastBridge).toBe(3);
-  });
-  it('a second miss resets the run to 1 (and the best is kept)', () => {
-    expect(run([1, 2, 3, 6])).toMatchObject({ current: 1, best: 3 });
-    expect(run([1, 2, 4, 6])).toMatchObject({ current: 1, best: 3 });
-    expect(run([1, 2, 4, 5, 7])).toMatchObject({ current: 1 });
-  });
-  it('gives a new free catch-up once 7 days have gone by', () => {
-    expect(run([1, 2, 4, 5, 6, 7, 8, 9, 11]).current).toBe(9);
-    expect(run([1, 2, 4, 5, 6, 7, 8, 10]).current).toBe(1);
-  });
-  it('shows the run as alive only while it can still be kept', () => {
-    const m = newMail();
-    for (const d of [1, 2, 3]) bumpStreak(m.streak, d);
-    expect(streakNow(m.streak, 3)).toBe(3);
-    expect(streakNow(m.streak, 4)).toBe(3);
-    expect(streakNow(m.streak, 5)).toBe(3);
-    expect(streakNow(m.streak, 6)).toBe(0);
-    expect(streakNow(newMail().streak, 6)).toBe(0);
-  });
+describe('the one daily streak: logging on by mail', () => {
+  const NOON = (date: string) => Date.parse(`${date}T12:00:00Z`);
   it('a day counts as logged on when ANY of that day\'s new messages is opened', () => {
     const m = newMail();
     openMessage(m, D(8), 8, 1); // only the daily message of day 8
-    expect(m.streak).toMatchObject({ current: 1, lastDay: 8 });
-    // Day 9: only the story message that arrived that day.
+    expect(logsOn(m, D(8), 8)).toBe(true);
     ensureFirstDay(m, 8);
     openMessage(m, S(2), 9, 2); // first log-on day 8, so story 2 arrives on day 9
-    expect(m.streak).toMatchObject({ current: 2, lastDay: 9 });
-    // Opening the other message of the same day changes nothing.
-    openMessage(m, D(9), 9, 3);
-    expect(m.streak.current).toBe(2);
+    expect(logsOn(m, S(2), 9)).toBe(true);
   });
   it('catching up on an old message does not count as logging on', () => {
     const m = newMail();
     ensureFirstDay(m, 3);
-    openMessage(m, S(1), 8, 1); // story 1 arrived on day 3
-    openMessage(m, D(4), 8, 2); // daily 4 arrived on day 4
-    expect(m.streak.current).toBe(0);
-    openMessage(m, D(8), 8, 3);
-    expect(m.streak).toMatchObject({ current: 1, lastDay: 8 });
+    expect(logsOn(m, S(1), 8)).toBe(false); // story 1 arrived on day 3
+    expect(logsOn(m, D(4), 8)).toBe(false); // daily 4 arrived on day 4
+    expect(logsOn(m, D(8), 8)).toBe(true);
   });
-  it('a clock that goes back leaves the run alone', () => {
-    expect(run([10, 11, 5])).toMatchObject({ current: 2, lastDay: 11 });
+  it('logging on keeps the same streak as the daily disk, and counts each day once', () => {
+    const p = newProfile(0);
+    expect(noteLogon(p, NOON('2026-12-01')).counted).toBe(true);
+    expect(noteLogon(p, NOON('2026-12-01') + 3600_000).counted).toBe(false); // the same day again
+    noteLogon(p, NOON('2026-12-02'));
+    expect(p.streak).toMatchObject({ current: 2, best: 2, last: '2026-12-02' });
+    expect(streakToday(p, NOON('2026-12-03'))).toBe(2); // still alive until the day is over
+    expect(streakToday(p, NOON('2026-12-05'))).toBe(0);
+  });
+  it('a clock that goes back leaves the streak alone', () => {
+    const p = newProfile(0);
+    noteLogon(p, NOON('2026-12-10'));
+    noteLogon(p, NOON('2026-12-11'));
+    expect(noteLogon(p, NOON('2026-12-05')).counted).toBe(false);
+    expect(p.streak).toMatchObject({ current: 2, last: '2026-12-11' });
+  });
+  it('the mail no longer keeps a streak of its own', () => {
+    expect('streak' in newMail()).toBe(false);
+    expect('streak' in fixMail({ firstDay: 3, streak: { current: 4, best: 6, lastDay: 5 } })).toBe(false);
   });
 });
 
@@ -745,16 +725,16 @@ describe('the profile and saves', () => {
     const p = fixProfile(old as never);
     expect(p.mail).toEqual(newMail());
     expect(p.chapters[1].done).toBe(true);
-    expect(fixProfile({ v: 1, name: 'X' } as never).mail.streak.current).toBe(0);
+    expect(fixProfile({ v: 1, name: 'X' } as never).streak.current).toBe(0);
   });
-  it('drops the first mail format (one list of days) but keeps the streak and the first day', () => {
+  it('drops the first mail format (one list of days, and its own streak) but keeps the first day', () => {
     const first = { firstDay: 12, days: { 3: { opened: 5, solved: true, tries: 1, solvedAt: 6 } }, streak: { current: 4, best: 6, lastDay: 15, lastBridge: 9 } };
-    expect(fixMail(first)).toEqual({ firstDay: 12, seenDay: 0, pendingDay: 0, msgs: {}, streak: { current: 4, best: 6, lastDay: 15, lastBridge: 9 } });
+    expect(fixMail(first)).toEqual({ firstDay: 12, seenDay: 0, pendingDay: 0, msgs: {} });
   });
   it('repairs a damaged mail section instead of crashing', () => {
     expect(fixMail('junk')).toEqual(newMail());
     expect(fixMail({ firstDay: -4, msgs: { x: 1, s3: { opened: 'no', tries: -2 }, s0: {}, d5: null, d7: { opened: 4, solved: true } }, streak: { current: 'a', best: 9, lastDay: 3.7 } }))
-      .toEqual({ firstDay: 0, seenDay: 0, pendingDay: 0, msgs: { s3: { opened: 0, solved: false, tries: 0, solvedAt: 0 }, d7: { opened: 4, solved: true, tries: 0, solvedAt: 0 } }, streak: { current: 0, best: 9, lastDay: 3, lastBridge: 0 } });
+      .toEqual({ firstDay: 0, seenDay: 0, pendingDay: 0, msgs: { s3: { opened: 0, solved: false, tries: 0, solvedAt: 0 }, d7: { opened: 4, solved: true, tries: 0, solvedAt: 0 } } });
   });
   it('carries both streams through an export and import', () => {
     const p = newProfile(0);
@@ -762,13 +742,11 @@ describe('the profile and saves', () => {
     sendReply(p.mail, S(2), 'no', 124);
     sendReply(p.mail, S(2), 'keyboard', 125);
     openMessage(p.mail, D(2), 2, 130);
-    bumpStreak(p.mail.streak, 3);
     const back = importCode(exportCode(p, null));
     expect(back?.p.mail).toEqual(p.mail);
     expect(back?.p.mail.msgs.s2).toEqual({ opened: 123, solved: true, tries: 1, solvedAt: 125 });
     expect(back?.p.mail.msgs.d2.opened).toBe(130);
     expect(back?.p.mail.firstDay).toBe(2);
-    expect(back?.p.mail.streak.best).toBeGreaterThanOrEqual(1);
   });
   it('imports a code made before the mail existed', () => {
     const oldProfile = { v: 1, name: 'OLD', created: 1, settings: {}, chapters: {}, secrets: [], notes: '', owned: [] };
@@ -817,10 +795,10 @@ describe('achievements and ACHIEVE.LOG', () => {
     }
     expect(solvedCount(p.mail, BOOK)).toBeGreaterThanOrEqual(10);
     expect(on().has('mail_solved_10')).toBe(true);
-    p.mail.streak.best = 7;
+    p.streak.best = 7;
     expect(on().has('streak_7')).toBe(true);
     expect(on().has('streak_30')).toBe(false);
-    p.mail.streak.best = 30;
+    p.streak.best = 30;
     expect(on().has('streak_30')).toBe(true);
   });
   it('a daily hunt counts for the first hunt solved', () => {

@@ -9,7 +9,7 @@ import {
 } from '../src/engine/mail';
 import { BOOK } from '../src/engine/mailbook';
 import { validateMail, ID_RE, type MailContext } from '../src/engine/mailcheck';
-import {
+import { logsOn,
   newMail, fixMail, msgOf, syncMail, noteDay, stampInbox, peekDay, dayTrusted, openMessage, sendReply, inboxRefs,
   unreadCount, solvedCount, MAX_DAY, TRUST_DAYS, type MailState,
 } from '../src/engine/mailstate';
@@ -204,22 +204,19 @@ describe('fixProfile and fixMail repair a damaged save', () => {
     expect(fixMail({ msgs: { s1: [1, 2], s2: { opened: 7 } } }).msgs).toEqual({ s2: { opened: 7, solved: false, tries: 0, solvedAt: 0 } });
     const m = fixMail({ firstDay: 'soon', seenDay: {}, pendingDay: [], streak: { lastDay: '12', current: Infinity, best: -1, lastBridge: 'x' } });
     expect(m).toEqual(newMail());
-    expect(fixMail({ firstDay: 1e15, streak: { lastDay: 1e18, current: 1e12, best: 1e12 } })).toMatchObject({ firstDay: MAX_DAY, streak: { lastDay: MAX_DAY, current: MAX_DAY, best: MAX_DAY } });
+    expect(fixMail({ firstDay: 1e15 })).toMatchObject({ firstDay: MAX_DAY });
     expect(fixMail([1, 2, 3])).toEqual(newMail());
   });
-  it('a bogus lastDay or firstDay is clamped to the highest day ever believed', () => {
-    const m = fixMail({ firstDay: 90000, seenDay: 60, streak: { current: 5, best: 5, lastDay: 999999, lastBridge: 80000 } });
+  it('a bogus firstDay is clamped to the highest day ever believed', () => {
+    const m = fixMail({ firstDay: 90000, seenDay: 60 });
     expect(m.seenDay).toBe(60);
     expect(m.firstDay).toBe(60);
-    expect(m.streak.lastDay).toBe(60);
-    expect(m.streak.lastBridge).toBeLessThanOrEqual(60);
   });
   it('a huge firstDay in an old save with no seenDay is pulled back to today at the first sync', () => {
     const p = playerFrom(0);
-    p.mail = fixMail({ firstDay: 150000, streak: { lastDay: 150000, current: 9, best: 9 } });
+    p.mail = fixMail({ firstDay: 150000 });
     expect(syncMail(p.mail, BOOK, 200)).toBe(200);
     expect(p.mail.firstDay).toBe(200);
-    expect(p.mail.streak.lastDay).toBe(200);
   });
   it('achievements and the DOS prompt survive a profile with holes in it', () => {
     const p = newProfile(0);
@@ -286,21 +283,19 @@ describe('the clock cannot break the mail', () => {
     const p = playerFrom(0);
     visit(p.mail, 50);
     openMessage(p.mail, S(1), 50, 1);
-    expect(p.mail.streak.lastDay).toBe(50);
+    expect(logsOn(p.mail, S(1), 50)).toBe(true);
     const day = visit(p.mail, 49);
     expect(day).toBe(50);
     expect(p.mail.seenDay).toBe(50);
     expect(inboxRefs(p.mail, BOOK, day)[0]).toEqual({ stream: 'daily', n: 50 }.n === 50 ? inboxRefs(p.mail, BOOK, 50)[0] : undefined);
-    // Opening something with the clock a day back changes nothing about the streak.
+    // With the clock a day back, today's mail still reads as today's (the streak itself ignores a clock that goes back).
     openMessage(p.mail, D(50), day, 2);
-    expect(p.mail.streak).toMatchObject({ current: 1, lastDay: 50 });
+    expect(logsOn(p.mail, D(50), day)).toBe(true);
   });
   it('one far-future reading cannot move seenDay or lastDay by more than a day, and creates nothing', () => {
     const p = playerFrom(0);
     for (let d = 100; d <= 105; d++) { visit(p.mail, d); openMessage(p.mail, D(d), d, d); }
     const recs = Object.keys(p.mail.msgs).length;
-    const lastDay = p.mail.streak.lastDay;
-    expect(lastDay).toBe(105);
     // The clock is set to year 2030.
     const far = 105 + 1500;
     const shown = visit(p.mail, far);
@@ -309,8 +304,7 @@ describe('the clock cannot break the mail', () => {
     expect(dayTrusted(p.mail)).toBe(false);
     expect(Object.keys(p.mail.msgs).length).toBe(recs); // no records for 1500 days
     openMessage(p.mail, D(far), far, 9);
-    expect(p.mail.streak.lastDay).toBe(lastDay); // not a log-on
-    expect(p.mail.streak.current).toBe(6);
+    expect(logsOn(p.mail, D(far), far)).toBe(false); // not a log-on
     // Reading it again changes nothing.
     visit(p.mail, far);
     expect(p.mail.seenDay).toBeLessThanOrEqual(106);
@@ -319,7 +313,7 @@ describe('the clock cannot break the mail', () => {
     expect(dayTrusted(p.mail)).toBe(true);
     expect(p.mail.seenDay).toBe(106);
     openMessage(p.mail, D(106), 106, 10);
-    expect(p.mail.streak).toMatchObject({ current: 7, lastDay: 106 });
+    expect(logsOn(p.mail, D(106), 106)).toBe(true);
   });
   it('a far reading that a second reading confirms is believed (a long, honest absence)', () => {
     const p = playerFrom(0);
