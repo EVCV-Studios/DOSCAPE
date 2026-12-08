@@ -66,6 +66,7 @@ export function repairRun(s: State, ch: Chapter | undefined = chapterOf(s)): voi
   if (!Array.isArray(s.inv)) s.inv = [];
   if (s.boards !== undefined && !plain(s.boards)) delete s.boards;
   if (s.seed !== undefined && !Number.isInteger(s.seed)) delete s.seed; // a damaged seed: back to the classic layout
+  if (s.glyph !== undefined && s.glyph !== true) delete s.glyph; // a damaged glyph mark: not found yet
   if (ch && !Object.hasOwn(ch.rooms, s.room)) s.room = ch.start.room;
 }
 
@@ -163,6 +164,7 @@ export function step(s: State, input: string, now = Date.now(), opts: StepOption
     // A run with a seed restarts the same chapter and layout; older runs restart chapter 1, as they always did.
     const fresh = s.seed === undefined ? newState(now) : startChapter(s.chapter ?? 1, now, s.seed);
     Object.assign(s, fresh, { sound: s.sound });
+    delete s.glyph; // a fresh run has not found its chapter's glyph (the profile keeps the one it found)
     out.sys('MEMORY CLEARED. REBOOTING...').gap();
     out.lines.push(...intro(s));
     return out.lines;

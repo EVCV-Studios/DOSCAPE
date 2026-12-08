@@ -16,6 +16,7 @@ import { KINDS, patrolsOf } from './kinds';
 import { patrolTick } from './kinds/patrol';
 import type { Action, Chapter, Ctx, Line, Room, Rule, RuleEntry, Ruleset, State } from './types';
 import { Out } from './types';
+import { glyphAwardLine } from './glyphtext';
 
 const LOOK = parse('look');
 /**
@@ -98,6 +99,14 @@ function exec(ctx: Ctx, a: Action) {
     case 'mode': s.mode = a.arg as State['mode']; break;
     case 'look': describeRoom(makeCtx(s, LOOK, out, ch, ctx.hint)); break;
     case 'run': ctx.run(ch.snippets[a.arg as string]); break;
+    case 'glyph': {
+      // The chapter's glyph: its lines every time, the award line only the first time in this run.
+      const g = ch.glyph;
+      if (!g) break;
+      for (const t of g.found) out.say(fill(t, cmd));
+      if (!s.glyph) { s.glyph = true; out.sys(glyphAwardLine(g.mark, g.letter)); }
+      break;
+    }
     case 'puzzle': case 'reset': case 'show': {
       const id = a.arg as string;
       const cfg = ch.puzzles[id];

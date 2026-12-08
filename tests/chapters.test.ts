@@ -11,7 +11,7 @@ import path from 'node:path';
 import { validateChapter, assertChapter, ChapterError, TOP_KEYS, MATCH_KEYS, ALL_OPS } from '../src/engine/validate';
 import { KINDS } from '../src/engine/kinds';
 import { CHAPTER_META, LAST_CHAPTER, chapterOf, getChapter, startChapter } from '../src/engine/chapters';
-import { allVariants, variantLetter } from '../src/engine/variants';
+import { allVariants, variantLetter, stripSolutions } from '../src/engine/variants';
 import { step, solvePuzzle, stage, isFallbackReply, type State } from '../src/engine/game';
 import { reachableRooms, obtainableItems, referencedItems } from '../src/engine/analyse';
 
@@ -66,6 +66,38 @@ describe('the chapter files', () => {
           }
           expect(s.mode).toBe('won');
         });
+
+        // A chapter with a glyph: the steps that find it, played inside the solution, award it and the chapter is still won.
+        // And the plain solution never finds it, so the glyph is off the way out.
+        const glyph = layout.glyph as { steps?: (string | { solve: string })[]; after?: number } | undefined;
+        if (glyph) {
+          it(`awards its glyph when the steps are played inside the solution, and is still won${name}`, () => {
+            expect(Array.isArray(glyph.steps) && glyph.steps.length > 0, 'add glyph.steps: the commands that find the glyph').toBe(true);
+            expect(Number.isInteger(glyph.after), 'add glyph.after: how many solution commands to play first').toBe(true);
+            const s = start();
+            const printed: string[] = [];
+            const run = (list: (string | { solve: string })[], what: string) => list.forEach((c) => {
+              if (typeof c !== 'string') { printed.push(...solvePuzzle(s, c.solve).map((l) => l.text)); return; }
+              const lines = step(s, c, 1000);
+              printed.push(...lines.map((l) => l.text));
+              expect(isFallbackReply(lines.length === 1 ? lines[0].text : ''), `the game did not understand "${c}" in ${s.room} (${what})`).toBe(false);
+            });
+            run(solution.slice(0, glyph.after), 'solution');
+            expect(s.glyph, 'the glyph is not found before the steps').toBeUndefined();
+            run(glyph.steps!, 'glyph.steps');
+            expect(s.glyph, 'the steps did not award the glyph').toBe(true);
+            expect(printed.some((t) => t.startsWith('GLYPH FOUND: ')), 'the award line was not printed').toBe(true);
+            run(solution.slice(glyph.after), 'solution');
+            expect(s.mode, 'the chapter is not won once the glyph has been found').toBe('won');
+            expect(s.glyph).toBe(true);
+          });
+          it(`is won without the glyph: the glyph is off the way out${name}`, () => {
+            const s = start();
+            play(s, solution);
+            expect(s.mode).toBe('won');
+            expect(s.glyph).toBeUndefined();
+          });
+        }
 
         it(`has hints for every stage along the solution${name}`, () => {
           const ch = chapterOf(start())!;
@@ -290,6 +322,76 @@ describe('the chapter checker', () => {
     expect(mutate((d) => { d.puzzles.w = wires(['LX', 'LL']); })).toMatch(/may only contain I \(straight\) and L \(corner\)/);
     expect(mutate((d) => { d.solution = [{ solve: 'w' }]; d.puzzles.w = wires(['LL', 'LI']); })).toBe('');
     expect(mutate((d) => { d.solution = [{ solve: 'nope' }]; })).toMatch(/not a slide or wires puzzle/);
+  });
+
+  describe('glyphs', () => {
+    /** The tiny chapter with a glyph in the hall: EXAMINE LAMP finds it. */
+    const withGlyph = (): Data => {
+      const d = tiny();
+      d.glyph = { mark: '\u263c', letter: 'R', found: ['A mark in the dust.'], steps: ['examine lamp'], after: 0 };
+      d.rooms.hall.rules.push({ nouns: ['lamp'], verbs: ['examine'], glyph: true });
+      return d;
+    };
+    const mutateG = (fn: (d: Data) => void): string => { const d = withGlyph(); fn(d); return problems(d); };
+
+    it('accepts a chapter with a glyph and an action that awards it', () => {
+      expect(problems(withGlyph())).toBe('');
+    });
+    it('is a top-level key and an action', () => {
+      expect(TOP_KEYS).toContain('glyph');
+      expect(ALL_OPS).toContain('glyph');
+    });
+    it('rejects glyph: true in a chapter with no glyph: key', () => {
+      expect(mutate((d) => { d.rooms.hall.rules.push({ nouns: ['lamp'], glyph: true }); })).toMatch(/rooms\.hall\.rules\[2\]\.glyph: this chapter has no glyph: key/);
+    });
+    it('rejects a glyph: key that nothing awards', () => {
+      expect(mutateG((d) => { d.rooms.hall.rules.pop(); })).toMatch(/glyph: the chapter has a glyph but nothing awards it/);
+      // A snippet counts only if something runs it.
+      expect(mutateG((d) => { d.rooms.hall.rules.pop(); d.snippets.find_it = [{ glyph: true }]; })).toMatch(/nothing awards it/);
+      expect(mutateG((d) => { d.rooms.hall.rules.pop(); d.snippets.find_it = [{ glyph: true }]; d.rooms.hall.rules.push({ nouns: ['lamp'], run: 'find_it' }); })).toBe('');
+    });
+    it('allows the action in onEnter and a puzzle, but not in a look list', () => {
+      expect(mutateG((d) => { d.rooms.hall.rules.pop(); d.rooms.cellar.onEnter = [{ glyph: true }]; })).toBe('');
+      expect(mutateG((d) => { d.rooms.hall.look.push({ glyph: true }); })).toMatch(/"glyph" is not allowed in a look list/);
+    });
+    it('only takes glyph: true', () => {
+      expect(mutateG((d) => { d.rooms.hall.rules[2].glyph = 'yes'; })).toMatch(/use "glyph: true"/);
+    });
+    it('checks the mark, the letter and the found lines', () => {
+      for (const bad of ['', ' ', 'ab', 5]) expect(mutateG((d) => { d.glyph.mark = bad; }), `mark ${JSON.stringify(bad)}`).toMatch(/glyph\.mark: must be one character/);
+      for (const bad of ['r', 'RR', '', '1', 'Ä']) expect(mutateG((d) => { d.glyph.letter = bad; }), `letter ${JSON.stringify(bad)}`).toMatch(/glyph\.letter: must be one capital letter/);
+      expect(mutateG((d) => { delete d.glyph.found; })).toMatch(/glyph\.found: missing/);
+      expect(mutateG((d) => { d.glyph.found = []; })).toMatch(/glyph\.found: must not be an empty list/);
+      expect(mutateG((d) => { d.glyph.found = ['ok', 4]; })).toMatch(/glyph\.found\[1\]: must be text/);
+      expect(mutateG((d) => { d.glyph.extra = 1; })).toMatch(/glyph\.extra: unknown key/);
+      expect(mutateG((d) => { d.glyph = 'x'; })).toMatch(/glyph: must have mark, letter, found/);
+    });
+    it('checks the steps and where they go', () => {
+      expect(mutateG((d) => { d.glyph.steps = []; })).toMatch(/glyph\.steps: must not be an empty list/);
+      expect(mutateG((d) => { d.glyph.steps = [5]; })).toMatch(/glyph\.steps\[0\]: must be a command/);
+      expect(mutateG((d) => { d.glyph.after = 3; })).toMatch(/glyph\.after: must be a whole number from 0 to 2/);
+      expect(mutateG((d) => { d.glyph.after = -1; })).toMatch(/glyph\.after: must be a whole number from 0 to 2/);
+      expect(mutateG((d) => { d.glyph.after = 1.5; })).toMatch(/glyph\.after: must be a whole number/);
+      expect(mutateG((d) => { d.glyph.after = 2; })).toBe('');
+      expect(mutateG((d) => { delete d.glyph.after; })).toMatch(/glyph\.after: steps and after go together/);
+      expect(mutateG((d) => { delete d.glyph.steps; })).toMatch(/glyph\.steps: steps and after go together/);
+    });
+    it('is checked in every layout, with the layout\'s values in the steps', () => {
+      const d = withGlyph();
+      d.variants = { A: { values: { thing: 'lamp' } }, B: { values: { thing: 'lamp' } } };
+      d.glyph.steps = ['examine {thing}'];
+      expect(problems(d)).toBe('');
+      d.variants.B.solution = ['enter 1234'];
+      d.glyph.after = 2;
+      expect(problems(d)).toMatch(/glyph\.after: must be a whole number from 0 to 1 .*\(in layout B\)/);
+    });
+    it('keeps what the player finds in the released chapter, and leaves the answers out', () => {
+      const d = withGlyph();
+      stripSolutions(d);
+      expect(d.solution).toBeUndefined();
+      expect(d.glyph).toEqual({ mark: '\u263c', letter: 'R', found: ['A mark in the dust.'] });
+      expect(problems(d), 'the stripped chapter still passes the checker').toBe('');
+    });
   });
 
   it('refuses the same key written twice in the file', async () => {

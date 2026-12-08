@@ -335,6 +335,10 @@ rooms:
       - nouns: [$register]
         verbs: [examine, search, open, take, use]
         run: see_register
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The window by the ledger, behind its blind.
+      - nouns: [window, blind, blinds]
+        verbs: [examine, search, open, pull]
+        glyph: true
       - nouns: [kettle]
         say: Still warm. Someone was drinking tea here a few minutes ago, and then something made them stop.
       - nouns: [chair]
@@ -639,6 +643,18 @@ hints:
   - id: anything-else
     lines:
       - Look around. Examine everything.
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. From the start, EXAMINE BLIND in the duty office (east of the corridor) works in every layout.
+glyph:
+  mark: "▬"
+  letter: W
+  found:
+    - You lift the edge of the blind. The window behind it is painted shut, and on the sill, under the paint, someone has cut a short thick bar into the wood with a knife.
+    - A letter is cut beside it. The letter is W.
+  steps: [e, examine blind, w]
+  after: 0
 
 # ── Proof the chapter can be finished ───────────────────────────────────
 solution:

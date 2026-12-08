@@ -280,6 +280,10 @@ rooms:
         say: Back toward the yard and the searchlight? No.
       - verbs: [smell]
         say: Mud, wet brick, and woodsmoke with something rotten under it. West.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The packet is named in the reply to SEARCH.
+      - nouns: [packet, cigarette, cigarettes]
+        verbs: [examine, search, take, open]
+        glyph: true
       - verbs: [search, examine]
         nouns: [$ground, shadow, pool]
         say: Mud, weeds and a flattened cigarette packet. The mud slopes down to the north, toward the foot of the wall.
@@ -829,6 +833,18 @@ hints:
 
 win:
   area: THE LAUNDRY
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. EXAMINE PACKET works from the road's end, in every layout.
+glyph:
+  mark: "◘"
+  letter: E
+  found:
+    - You pick the flattened packet out of the mud and peel it open. Inside the lid, in soft pencil, someone has drawn a small black square with a hole punched through the middle of it.
+    - A letter is pressed hard into the card beside it. The letter is E.
+  steps: [examine packet]
+  after: 0
 
 solution:
   - look

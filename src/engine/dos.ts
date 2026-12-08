@@ -4,6 +4,7 @@
 
 import type { Line } from './game';
 import { BRAND as B } from '../brand';
+import { SEALED_DIR } from './glyphtext.ts';
 
 type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: number; text?: string; run?: Launch; fall?: string; date?: string; time?: string };
 /** What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves). */
@@ -79,7 +80,7 @@ const DRIVE = d({
 /** Commands the prompt answers itself, or hands to the modem or the game: a program can never be run under one of these names. */
 export const RESERVED_COMMANDS: readonly string[] = [
   'CLS', 'VER', 'HELP', 'DIR', 'MEM', 'DATE', 'TIME', 'ECHO', 'CD', 'CHDIR', 'TYPE', 'DEL', 'ERASE', 'RD', 'RMDIR', 'MD', 'MKDIR',
-  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', B.exe,
+  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', B.exe,
 ];
 /** The modem takes AT, ATZ, ATH, ATI, ATE and ATD... (see atStep in src/eggs/bbs.ts), whatever follows. */
 export const MODEM_NAME = /^AT(?:[DZHIE]|$)/;
@@ -95,6 +96,7 @@ export function reservedFile(dir: string[], name: string): string | null {
   if (RESERVED_COMMANDS.includes(base)) return `${base} is a DOS command, so the prompt would run that instead`;
   if (MODEM_NAME.test(base)) return `names starting AT are taken by the modem (${base})`;
   if (dir.length === 0 && up === 'ACHIEVE.LOG') return 'ACHIEVE.LOG is the achievements file';
+  if (dir.length === 1 && dir[0].toUpperCase() === SEALED_DIR) return `C:\${SEALED_DIR} holds the glyph files`;
   if (nodeAt(DRIVE, [...dir.map((x) => x.toUpperCase()), up])) return `C:\\${[...dir, up].join('\\')} is already on the drive`;
   return null;
 }

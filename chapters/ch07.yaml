@@ -345,6 +345,10 @@ rooms:
           - gap: true
           - say: Under each title is a brass slot where the hymn's number belongs. All four number plates are gone.
           - set: seenBoard
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The flaking arch over the vestry door.
+      - nouns: [arch, archway, plaster, frame, gilt]
+        verbs: [examine, search]
+        glyph: true
       - nouns: [door, vestry]
         verbs: [go, open, use]
         go: chapel_vestry
@@ -641,6 +645,18 @@ hints:
 
 win:
   area: UNDER THE KITCHENS
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. From the start, EXAMINE ARCH at the hymn board wall (nave, then east) works in every layout.
+glyph:
+  mark: "♪"
+  letter: Y
+  found:
+    - Where the arch has flaked, at the height of a man's hand, someone has scratched a small musical note into the bare plaster, the kind a hymn book uses.
+    - A letter is scratched beside it. The letter is Y.
+  steps: [n, e, examine arch, w, s]
+  after: 0
 
 solution:
   - n

@@ -6,6 +6,7 @@ import { DAILY_CHAPTER } from './engine/chapters';
 import { dailyLines, recordDaily } from './daily';
 import { checkChallenges } from './engine/mailstate';
 import { BOOK } from './engine/mailbook';
+import { glyphMissedLines, noteGlyph } from './engine/glyphs';
 
 /**
  * Call after every turn that can end a chapter: a typed command, or a visual puzzle finished on
@@ -26,6 +27,18 @@ export function noteWin(profile: Profile, run: State, modeBefore: string, now = 
   });
   met?.push(...days);
   return true;
+}
+
+/**
+ * Glyphs: call after EVERY turn (a typed command, or a visual puzzle finished on screen), not only a win.
+ * If the run has found its chapter's glyph it goes into the profile for good. When the chapter has just been won
+ * and the player has never found its glyph, a dim line is added to `lines` (a weekly run is not a story win, so it
+ * gets no line). Returns true when the profile changed, so the caller saves it.
+ */
+export function glyphTurn(profile: Profile, run: State, modeBefore: string, lines: Line[], weekly = false): boolean {
+  const changed = noteGlyph(profile, run);
+  if (!weekly) lines.push(...glyphMissedLines(profile, run, modeBefore));
+  return changed;
 }
 
 /**

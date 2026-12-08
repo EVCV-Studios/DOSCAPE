@@ -279,6 +279,10 @@ rooms:
     rules:
       - nouns: [bulb, light]
         say: A single bulb in a wire cage. It flickers whenever something below rumbles.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). Only "landing" or "concrete" finds it.
+      - nouns: [landing, concrete]
+        verbs: [examine, search]
+        glyph: true
       - verbs: [go]
         nouns: [stairs, steps]
         say: Up or down?
@@ -778,6 +782,18 @@ hints:
     lines:
       - The power is back. The door at the top of the stairs will open now. Go UP from the stairwell.
       - "Walk around the office: WEST to the desk, EAST to the window."
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. EXAMINE LANDING works from the first room, in every layout.
+glyph:
+  mark: "↕"
+  letter: D
+  found:
+    - Low on the concrete, at the lip of the stairs that lead down, someone has scratched a short upright line with an arrowhead at each end.
+    - A single letter is cut beside it. The letter is D.
+  steps: [examine landing]
+  after: 0
 
 # ── Proof the chapter can be finished ───────────────────────────────────
 solution:

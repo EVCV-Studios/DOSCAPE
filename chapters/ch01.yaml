@@ -399,6 +399,10 @@ rooms:
       - verbs: [search]
         if: "spoonInCorner & !spoonTaken"
         run: take_spoon_bucket
+      # Off the way out: the glyph of this chapter (see `glyph:` below). Only the word "corner" finds it.
+      - nouns: [corner]
+        verbs: [examine, search]
+        glyph: true
       - nouns: [$bucket]
         verbs: [examine, search, use, open]
         do:
@@ -730,6 +734,20 @@ hints:
     lines:
       - The plate on the door is a sliding picture. EXAMINE PLATE to work on it.
       - Slide tiles into the gap. Start by getting the top row right, then the middle.
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter. The player finds them and, on disk 1, the ten letters
+# spell the word that opens the sealed file (seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only (like `solution`): the tests play the solution with `steps`
+# inserted after that many commands. EXAMINE CORNER works in every layout, from the cell, once the match is lit.
+glyph:
+  mark: "☼"
+  letter: N
+  found:
+    - Low in the corner, behind the bucket, where nobody would look, something is scratched into the brick.
+    - A small sun with rays, and a single letter beside it.
+  steps: [e, examine corner, w]
+  after: 3                       # after: look, search, light match
 
 # ── Proof the chapter can be finished ───────────────────────────────────
 # tests/chapters.test.ts plays these commands from the start and checks the

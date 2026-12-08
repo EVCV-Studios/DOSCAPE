@@ -92,6 +92,8 @@ export function prepareChapter(d: Data, variant: Chapter['variant'] = { index: 0
   const hints: Hint[] = (d.hints as Data[]).map((h) => ({ id: h.id, cond: cond(h.if), lines: h.lines }));
 
   const win = d.win ?? {};
+  // The glyph the player can find. Its `steps` and `after` are for the tests only and are not part of the running chapter.
+  const glyph = d.glyph ? { mark: d.glyph.mark as string, letter: d.glyph.letter as string, found: many(d.glyph.found) } : undefined;
   return {
     n: d.chapter, title: d.title, blurb: d.blurb, par: d.par,
     start: { room: d.start.room, flags: d.start.flags ?? [], inv: d.start.inv ?? [] },
@@ -99,6 +101,7 @@ export function prepareChapter(d: Data, variant: Chapter['variant'] = { index: 0
     items, snippets, rulesets, rooms, hints, puzzles,
     win: { title: win.title, lines: win.lines === undefined ? [] : many(win.lines), area: win.area },
     solution: d.solution ?? [],
+    ...(glyph ? { glyph } : {}),
     variant,
   };
 }

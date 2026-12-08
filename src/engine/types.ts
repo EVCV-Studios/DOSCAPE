@@ -43,6 +43,8 @@ export interface State {
    * a reload or resuming a daily keeps the board. Cleared when the puzzle is solved.
    */
   boards?: Record<string, number[]>;
+  /** This run has found its chapter's glyph (the action `glyph: true`). The profile keeps it for good (see src/engine/glyphs.ts). */
+  glyph?: true;
 }
 
 /** Collects the lines a command prints. */
@@ -133,6 +135,8 @@ export interface Chapter {
   puzzles: Record<string, Puzzle>;
   win: { title?: string; lines: string[]; area?: string };
   solution: (string | { solve: string })[];
+  /** The chapter's glyph, if it has one: what the player finds (see "Glyphs and seals" in docs/CHAPTER-FORMAT.md). The test-only `steps` and `after` are not kept. */
+  glyph?: { mark: string; letter: string; found: string[] };
   /** Which layout of the chapter file this is (a chapter without `variants:` is one layout, "A"). */
   variant: { index: number; name: string; count: number };
 }

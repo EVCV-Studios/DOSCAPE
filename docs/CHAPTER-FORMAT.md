@@ -21,6 +21,7 @@ Chapters are sold in disks of ten (`ch01`-`ch10` is disk 1). The same file forma
 - [Keypads and spoken answers (just rules)](#keypads-and-spoken-answers-just-rules)
 - [The ending and the solution](#the-ending-and-the-solution)
 - [Variants: more than one layout](#variants-more-than-one-layout)
+- [Glyphs and seals](#glyphs-and-seals)
 - [What the checker tells you](#what-the-checker-tells-you)
 - [Limits and reserved names](#limits-and-reserved-names)
 - [Recipes](#recipes)
@@ -110,6 +111,7 @@ puzzles:    { ... }           # puzzle settings (optional)
 rooms:      { ... }           # the places (required)
 hints:      [ ... ]           # the hint stages (required)
 win:        { ... }           # change the end-of-chapter screen (optional)
+glyph:      { ... }           # a mark and a letter hidden in the chapter (optional, see Glyphs and seals)
 solution:   [ ... ]           # commands that finish the chapter (required by the tests)
 variants:   { ... }           # 2-4 layouts of the same chapter, for replays (optional)
 ```
@@ -420,6 +422,7 @@ An action is a single key and a value. The same actions work in rules, snippets,
 | `mode: won` | the chapter is finished: the win screen appears (other modes: `play`, `quiz`) |
 | `look: true` | describe the room the player is in again |
 | `run: name` | do a [snippet](#snippets-and-rulesets-say-it-once) |
+| `glyph: true` | the player finds the chapter's [glyph](#glyphs-and-seals): its `found` lines, then `GLYPH FOUND: <mark> = <letter>` (the first time in a run) |
 | `puzzle: id` | start / advance a [puzzle](#puzzles) (what that means depends on the puzzle type) |
 | `reset: id` | put a puzzle back to its start |
 | `show: id` | print a puzzle's current description (used by the maze, inside `look`) |
@@ -960,6 +963,83 @@ The hints are checked the same way: there must be a hint stage for every moment 
 - When the chapter is won, the win screen says `LAYOUT ....... B`, and the player's record remembers which layouts they have cleared (`LAYOUTS SEEN 2/3`).
 - Never rename a flag or room id in a layout: saves remember them (rule 3).
 
+## Glyphs and seals
+
+Every chapter can hide one **glyph**: a small mark and a letter, found by exploring and never needed to finish the chapter. The ten glyphs of a disk, read in the order the sealed file shows their marks, spell a word. Typing that word at the DOS prompt (`UNSEAL <word>`) opens the sealed file and plays the true ending. The glyph is the player's reward for looking everywhere, so it must be somewhere a curious player can find without a guide (rule 4 still holds: no guessing, no Googling).
+
+### The `glyph:` key
+
+```yaml
+glyph:
+  mark: "☼"                  # one character, not a space; unique among the glyphs of a disk
+  letter: R                  # one capital letter, A to Z
+  found:                     # the lines printed when the player finds it (text lines, like `say`)
+    - Scratched into the brick under the bunk, a small mark and a letter beside it.
+  steps: [look under bunk]   # tests only: the commands that find it (may use {values}, or { solve: id })
+  after: 3                   # tests only: play `steps` after this many commands of the solution (0 = at the very start)
+```
+
+- **`mark`** is one character the screen font draws. Use the CP437-style signs (`☺ ☻ ♥ ♦ ♣ ♠ • ◘ ○ ◙ ♂ ♀ ♪ ♫ ☼ ► ◄ ↕ ‼ ¶ § ▬ ↨ ↑ ↓ → ← ∟ ↔ ▲ ▼ ⌂` and the like), which the PC font in the game shows. Put it in quotes.
+- **`letter`** is one capital letter.
+- **`found`** is a text or a list of lines. It is printed every time the player finds the glyph again; the award line below only the first time in a run.
+- **`steps`** and **`after`** are for the tests, like `solution`: the released game leaves them out so the answer does not ship. `mark`, `letter` and `found` do ship. `after` is a whole number from 0 up to the number of commands in the (layout's) `solution`. `steps` must leave the player where the next `solution` command expects them (walk to the hiding place and back).
+
+### The action `glyph: true`
+
+Use it anywhere an action goes (a rule, a snippet, `onEnter`, a puzzle's `onSolved`; not in a `look` list):
+
+```yaml
+rooms:
+  cell_corner:
+    rules:
+      - nouns: [corner]
+        verbs: [examine, search]
+        glyph: true            # prints the `found` lines, then: GLYPH FOUND: ☼ = R   (see C:\SEALED)
+```
+
+The run remembers that it found the glyph (`glyph: true` in the saved run), so finding it again in the same run prints the `found` lines but not a second award line. The screen copies it into the player's profile after every turn, and the profile keeps it for good, even if the player restarts the chapter. Finishing a chapter whose glyph the player never found adds a dim line under the win screen: `Something in this chapter was marked. You did not find it.`
+
+The checker rejects `glyph: true` in a chapter with no `glyph:` key, and a `glyph:` key with no `glyph: true` that can happen (an action in a snippet that nothing runs does not count). The glyph is optional: it never counts for the hints, and the chapter must never need it to be won.
+
+### What the tests prove
+
+For every chapter that has a glyph, and for every layout, `tests/chapters.test.ts` plays `solution[0..after]`, then `steps`, then the rest of the `solution`, and checks the glyph was awarded **and** the chapter was still won. It also checks that the plain `solution` wins without the glyph (so the glyph really is off the way out), and that no step is a command the game did not understand. Add `steps` and `after` to your chapter; the tests insist on them.
+
+### Seals: one file per disk
+
+`seals/disk1.yaml` describes the sealed file of disk 1. The build checks it like a chapter or a mail file, and a broken one stops the build.
+
+```yaml
+disk: 1
+chapters: [1, 10]                          # the chapters (inclusive) whose glyphs form this seal
+order: [7, 2, 9, 1, 5, 10, 3, 8, 4, 6]     # chapter numbers, in the order the sealed file shows their marks
+word: SOMETHINGX                           # the letters of those glyphs, in `order`
+sealed:                                    # the text of the sealed file before the row of marks
+  - THIS FILE IS SEALED.
+ending:                                    # the true ending, shown when the seal is opened
+  - The seal opens.
+```
+
+- `order` lists each chapter of `chapters` exactly once. `word` has one capital letter per chapter.
+- Once **every** chapter of `chapters` has a `glyph:`, the build also checks that the marks are all different and that `word` is exactly the glyphs' letters in `order`. Until then it checks nothing against the chapters, and the seal is not shown on the DOS drive.
+- Each text is a list of lines, up to 76 characters each.
+
+### On the DOS drive
+
+Everything lives in `C:\SEALED` and is made from the player's profile:
+
+| File | When it is there | What it holds |
+| --- | --- | --- |
+| `GLYPHS.LOG` | as soon as any chapter has a glyph | each glyph the player has found, as `☼ = R   (CHAPTER 1: THE CELL)`, and `3 OF 10 FOUND` for each disk. Glyphs not found are never listed. |
+| `DISK1.SEA` | once the disk's seal is complete (see above) | the `sealed` lines, the row of marks in `order`, and a line telling the player to type `UNSEAL` and the word |
+| `DISK1.END` | once the player has opened that seal | the `ending`, to read again |
+
+`UNSEAL <word>` at the `C:\>` prompt compares only the letters, in any case. A wrong word gets a short refusal and costs nothing. The right word plays the `ending` a line at a time (any key or tap prints the rest), remembers the disk in the profile (`unsealed`) and adds `DISK1.END`. It works however many glyphs the player found: someone who works the word out from eight letters has earned it. `UNSEAL` is not in `HELP`, so the command itself is a discovery; until a seal is complete the drive does not know it.
+
+### Never change a released glyph
+
+Players' profiles remember **which chapters** they found a glyph in, and players write down the marks and letters. After release, never change a chapter's `mark` or `letter`, and never change a seal's `order` or `word` (unless the glyphs changed, which they must not). Rewording `found` is fine. Do not move a glyph to a different chapter.
+
 ## What the checker tells you
 
 | Message (shortened) | What to do |
@@ -988,6 +1068,8 @@ The hints are checked the same way: there must be a hint stage for every moment 
 | `no hints for stage ...` (from the tests) | A moment of your solution has no hint stage; add one or widen an `if`. |
 | `the game did not understand "..."` (from the tests) | A command in your `solution` is not handled where the player is at that moment. |
 | `rooms the player can never get to` | A room has no exit, `go` or `move` leading to it. |
+| `this chapter has no glyph: key` | You wrote `glyph: true` in a chapter without a [`glyph:`](#glyphs-and-seals) section. |
+| `the chapter has a glyph but nothing awards it` | Add `glyph: true` to a rule (or to a snippet a rule runs). |
 
 ## Limits and reserved names
 
@@ -1121,6 +1203,7 @@ The engine lives in `src/engine/`:
 | `kinds/` | one file per puzzle type |
 | `analyse.ts` | reachability and item checks used by the tests |
 | `variants.ts` | the layouts (`variants:`): checks them and turns the file into one plain chapter per layout |
+| `glyphs.ts`, `sealcheck.ts`, `sealbook.ts`, `glyphtext.ts` | the glyph hunt: profile logic, the `C:\SEALED` files and `UNSEAL`; the seal checker; the loaded seals; the few words it shows |
 | `rng.ts` | the small seeded random number generator (the engine never uses `Math.random`) |
 
 The `chapters/*.yaml` files are turned into JSON by a small Vite plugin in `vite.config.ts` (for dev, build and tests), and the same checker runs on every chapter at build time and again when the game loads a chapter.

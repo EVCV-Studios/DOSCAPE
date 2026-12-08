@@ -75,6 +75,10 @@ export interface Profile {
   patienceDeals: number;
   /** Achievement ids earned so far. Once an id is here it stays, whatever the records say later (see syncAchievements). */
   achieved: string[];
+  /** Chapter numbers whose glyph the player has found (sorted, no repeats). Kept for good: a glyph is never lost. See src/engine/glyphs.ts. */
+  glyphs: number[];
+  /** Disk numbers whose seal the player has opened with UNSEAL (sorted, no repeats). */
+  unsealed: number[];
   /** The daily disk streak (see streak.ts). */
   streak: Streak;
   /** The latest daily disk that was scored, or null. */
@@ -98,6 +102,7 @@ export function newProfile(now = Date.now()): Profile {
     settings: { sound: true, speed: 'normal', phosphor: 'green', scanlines: true, vibrate: true, startup: true, bios: { ...BIOS_DEFAULTS },
       screensaver: true, crt: false, clicks: 'default', bootScreen: 'default' },
     chapters: {}, secrets: [], notes: '', owned: [], mail: newMail(), patienceDeals: 0, achieved: [],
+    glyphs: [], unsealed: [],
     streak: newStreak(), daily: null,
     tokens: { free: 3, day: '', paid: 0 }, member: null, paidHints: {},
   };
@@ -113,6 +118,13 @@ export const NAME_MAX = 12;
 export function fixName(x: unknown): string {
   const t = typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim() : '';
   return t || 'PLAYER';
+}
+
+/** A list of chapter or disk numbers from a save that may be damaged: whole numbers 1 to 9999, no repeats, in order, at most 1000. */
+function fixNumbers(x: unknown): number[] {
+  if (!Array.isArray(x)) return [];
+  const ok = x.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 9999);
+  return [...new Set(ok)].sort((a, b) => a - b).slice(0, 1000);
 }
 
 /** Chapter records rebuilt field by field: null, non-objects and junk numbers cannot get through. */
@@ -167,6 +179,8 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     mail: fixMail(p.mail),
     patienceDeals: whole(p.patienceDeals),
     achieved: Array.isArray(p.achieved) ? [...new Set(p.achieved.filter((x): x is string => typeof x === 'string' && x.length <= 40))].slice(0, 200) : [],
+    glyphs: fixNumbers(p.glyphs),
+    unsealed: fixNumbers(p.unsealed),
     streak: fixStreak(p.streak),
     daily: fixDailyResult(p.daily),
     ...fixWallet(p),

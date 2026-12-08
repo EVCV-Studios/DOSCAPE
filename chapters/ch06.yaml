@@ -309,6 +309,10 @@ rooms:
     rules:
       - nouns: [trolley, blanket]
         say: A trolley with a blanket folded on it, corners squared. Someone here still takes pride in the work.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The polished linoleum, named in the look and in SEARCH.
+      - nouns: [linoleum, lino, floor]
+        verbs: [examine, search]
+        glyph: true
       - nouns: [$chart]
         say: Charts hang on the rails of the beds. The wards are through the double doors to the east.
       # The glass door north: locked until you have the key from the drugs cabinet.
@@ -705,6 +709,18 @@ hints:
       - A drugs cabinet needs a code, and the code is somewhere in this infirmary. Start with the medical officer's office.
       - It is WEST of the corridor. Look at what is on the desk.
       - "Type: WEST (to the doctor's office), then EXAMINE NOTE"
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. From the start, EXAMINE LINOLEUM in the infirmary corridor (north of the stairs) works in every layout.
+glyph:
+  mark: "♥"
+  letter: T
+  found:
+    - At the foot of the wall, under the trolley's wheel, the polish has worn through to the black underlay. Someone has cut a small heart there with a scalpel.
+    - A neat capital letter is cut beside it. The letter is T.
+  steps: [n, examine linoleum, s]
+  after: 0
 
 # ── Proof the chapter can be finished ───────────────────────────────────
 solution:
