@@ -41,11 +41,13 @@ is in `docs/GITHUB-ORGANISATION.md`.
 | `ANDROID_KEY_ALIAS` | DOSCAPE | `upload` |
 | `ANDROID_KEY_PASSWORD` | DOSCAPE | Its key password |
 
-Make DOSCAPE's upload key as in TardiGeddon's `docs/GOOGLE_PLAY.md` §1 (name
-it `doscape-upload.jks`, keep it and its passwords in the password manager),
-then `base64 -w0 doscape-upload.jks` gives `ANDROID_KEYSTORE_BASE64`.
+DOSCAPE's upload key was made on 29 Nov 2026 with
+`scripts/new-android-upload-key.ps1`, which also sets the 4 `ANDROID_*`
+secrets; the `.jks` and its password are in the password manager. For another
+game: `pwsh -File scripts/new-android-upload-key.ps1 -Name <game> -Repo
+EVCV-Studios/<repo>`.
 
-## Google Play (once)
+## Google Play (once; done for DOSCAPE on 29 Nov 2026)
 
 1. **Play Console → Create app**: name `DOSCAPE`, game, free, English (UK).
 2. **The first upload is by hand** (Google doesn't let a new app's first
@@ -58,7 +60,7 @@ then `base64 -w0 doscape-upload.jks` gives `ANDROID_KEYSTORE_BASE64`.
 
 From then on, every merge to `main` uploads to internal testing by itself.
 
-## Apple (once)
+## Apple (once; done for DOSCAPE on 29 Nov 2026)
 
 1. developer.apple.com → **Identifiers → +** → App IDs → App: description
    `DOSCAPE`, explicit Bundle ID `com.evcvstudios.doscape`. In-App Purchase
