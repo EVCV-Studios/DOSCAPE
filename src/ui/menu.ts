@@ -5,8 +5,8 @@
 
 export interface Item {
   label: string;
-  /** Right-hand value, e.g. "ON" for a setting. */
-  value?: () => string;
+  /** Right-hand value, e.g. "ON" for a setting. `narrow` is true on a narrow screen, where a shorter value leaves the label room. */
+  value?: (narrow: boolean) => string;
   /** One line of help shown under the box while this item is selected. */
   info?: () => string;
   act?: () => void;
@@ -17,7 +17,10 @@ export interface Item {
 
 export interface Page {
   title: string;
-  body?: () => string[];
+  /** The lines above the items. `inner` is the real text width of the box, for a page that lays its own text out (see reflow in engine/mail.ts). */
+  body?: (inner: number) => string[];
+  /** Which item starts selected (default: the first you can pick). */
+  initial?: (items: Item[]) => number;
   items: () => Item[];
   /** A one-line text field (name entry). `secret` shows * for each character typed (passwords). */
   input?: { label: string; max: number; value: string; allowed: RegExp; secret?: boolean; done(v: string): void };
@@ -109,7 +112,7 @@ export function createMenu(root: HTMLElement, opts: Opts): Menu {
     const row = (t: string, cls = '') => line(`${pad}║ ${fit(t, inner)} ║`, cls);
     frag.push(row(''));
 
-    for (const b of p.body?.() ?? []) for (const l of wrap(b, inner)) frag.push(row(l));
+    for (const b of p.body?.(inner) ?? []) for (const l of wrap(b, inner)) frag.push(row(l));
     if (p.body) frag.push(row(''));
 
     if (p.input) {
@@ -124,10 +127,13 @@ export function createMenu(root: HTMLElement, opts: Opts): Menu {
 
     list.forEach((it, i) => {
       const num = i < 9 ? String(i + 1) : i === 9 ? '0' : ' ';
-      const val = it.value ? it.value() : '';
+      const narrow = C < 60;
+      const val = it.value ? it.value(narrow) : '';
       const label = `${num}  ${it.label}`;
-      const dots = val ? ' ' + '.'.repeat(Math.max(1, inner - label.length - val.length - 4)) + ' ' : '';
-      const text = fit(` ${label}${dots}${val}`, inner);
+      // Wide: a dotted leader to the value. Narrow: no leader, the value sits at the right and the label gives way.
+      const text = narrow && val
+        ? fit(` ${fit(label, Math.max(4, inner - val.length - 2))} ${val}`, inner)
+        : fit(` ${label}${val ? ' ' + '.'.repeat(Math.max(1, inner - label.length - val.length - 4)) + ' ' : ''}${val}`, inner);
       const d = document.createElement('div');
       d.className = 'tl item' + (enabled(it) ? '' : ' off');
       const a = document.createElement('span'); a.textContent = `${pad}║ `;
@@ -177,8 +183,9 @@ export function createMenu(root: HTMLElement, opts: Opts): Menu {
     open(p, replace = false) {
       if (replace) stack.pop();
       stack.push(p);
-      // Start on the first item you can actually pick.
-      sel = Math.max(0, p.items().findIndex((it) => !it.disabled?.()));
+      // Start on the first item you can actually pick (or where the page says).
+      const first = p.items();
+      sel = p.initial ? Math.min(Math.max(0, p.initial(first)), Math.max(0, first.length - 1)) : Math.max(0, first.findIndex((it) => !it.disabled?.()));
       buf = p.input?.value ?? '';
       root.hidden = false;
       render();

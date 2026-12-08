@@ -1,0 +1,269 @@
+# Easter eggs, phase 2: wiring notes
+
+Four hidden programs, built as self-contained modules. **All four are now wired
+into the game** (see "Wiring status" below). The integration notes further down
+are kept as the design record; where the code differs, the status section wins.
+
+## Wiring status
+
+- **One source of truth.** `BBS_NUMBER` and `PATIENCE_CODE` live in `src/engine/mail.ts`
+  (the mail's `<BBS>` and `<PATIENCE>` tags). `src/eggs/bbs.ts` and `src/eggs/patience.ts`
+  import and re-export them. `tests/eggs/wiring.test.ts` checks that day 5 holds the number
+  and day 12 holds the code.
+- **BBS.** `runDos` in `src/main.ts`: `atStep` first; a connect plays the paced sequence, then
+  the board owns the prompt (`bbsPrompt`) until `G` hangs up. Secret `bbs` on CONNECT.
+  Modem sounds `dial-connect`, `dial-busy`, `dial-fail` are in `src/sound.ts` (`modem()`),
+  and follow the sound setting. The long connect sound is skipped when the speed is `instant`
+  or reduced motion is on, because the text then prints at once. `C:\DOS\MODEM.TXT` explains
+  `ATDT <number>` without giving the number.
+- **Screensaver.** Started from a 2 s poll in `main.ts`. Only in `dos` and `game` modes, and not
+  with a puzzle open or while printing (`busy`); otherwise the idle clock restarts. The hint is
+  `saverLine(profile, new Date())` (the mail's line), else the next of `GENERIC_HINTS` in
+  `src/eggs/hints.ts` (rotates; each 60 characters or fewer). Not a secret, no achievement.
+- **Patience.** The PANES icon always opens the game. It reports `onSecret` (adds `patience` to
+  the profile), `registered` (read from the profile each time it opens), `onWin` and the deal
+  count. The count is stored as `Profile.patienceDeals` (filled in by `fixProfile`, 0 for old
+  saves and save codes).
+- **LEAVES.COM.** `runDos` awaits `runFall` when `dosStep` returns launch `fall`, with `busy`
+  set so the prompt is blocked; afterwards the input is cleared and the prompt and focus come
+  back. Secret `leaves`. An empty message falls back to a short default.
+- **Secrets and achievements.** `SECRETS` is now `panes, setup, bbs, patience, leaves`.
+  New hidden achievements: `bbs-connect` (ONLINE), `patience-register` (PAID IN FULL),
+  `leaves-run` (AUTUMN) and `patience-win` (THE GHOST BOWS). `patience-win` is stored as a
+  flag in `profile.secrets` (`'patience-win'`) but is **not** in `SECRETS`, so "Secrets found"
+  does not count it. Not added: `bbs-read-all`, `saver-wake`.
+
+| Egg | Pure logic | DOM | Tests |
+|---|---|---|---|
+| BBS dial-up | `src/eggs/bbs.ts` | `src/ui/eggs/bbs.ts` (pacing only) | `tests/eggs/bbs.test.ts` |
+| Screensaver | `src/eggs/idle.ts`, `src/eggs/starfield.ts` | `src/ui/eggs/saver.ts` | `idle.test.ts`, `starfield.test.ts` |
+| Patience of the Ghost | `src/eggs/patience.ts` | `src/ui/eggs/patience.ts` | `patience.test.ts` |
+| LEAVES.COM (falling letters) | `src/eggs/fall.ts` | `src/ui/eggs/fall.ts` | `fall.test.ts` |
+
+All styling is in `src/ui/eggs/eggs.css`. Each UI module imports it itself, so
+no change to `style.css` is needed. It uses `--fg`, `--fg-hi`, `--fg-lo` and
+`--bg-edge`, so green, amber and white phosphor all work. Only `transform` and
+`opacity` are animated. Run the tests with `npx vitest run tests/eggs`.
+
+## New secret ids (`SECRETS` in `src/profile.ts`)
+
+Added: `'bbs'`, `'patience'`, `'leaves'` (done). The screensaver is not a secret (it just
+starts), so it has none.
+
+## Proposed achievements (for ACHIEVE.LOG)
+
+| id | Name | When |
+|---|---|---|
+| `bbs-connect` | `ONLINE` | First CONNECT to the board |
+| `bbs-read-all` | `LURKER` | (optional) read every post: needs a small set in the profile; skip for now |
+| `patience-register` | `PAID IN FULL` | Registration code accepted (secret `patience`) |
+| `patience-win` | `THE GHOST BOWS` | Won a deal (add an `onWin` option if wanted) |
+| `leaves-run` | `AUTUMN` | Ran LEAVES.COM (secret `leaves`) |
+| `saver-wake` | `AFK` | (optional) the screensaver started once |
+
+## 1. BBS dial-up
+
+**What it is.** The player types `ATDT 555-0193` at the DOS prompt. A modem
+sequence (DIALING, RING, RING, `CONNECT 2400`) runs, then THE KEYHOLE BBS
+opens as a text menu: three message boards (GENERAL, TECH SUPPORT, AFTER HOURS),
+three bulletins, a who's-online list, and Goodbye (`G`) which hangs up. Sysop is
+TUMBLER. Posts are dry and mysterious; a few nudge chapters 1 and 2 (matchbook,
+fuse box, searchlight, wall safe, "the computer asks questions") without
+spoiling them. The sysop's first post says he only gives the number to people
+who read their mail, which fits the mail on day 5.
+
+**How the player finds it.** The sysop's daily mail on **day 5** gives the number.
+Wrong numbers answer `BUSY` or `NO CARRIER` (always the same for the same
+number). Two decoy numbers answer with flavour (`555-0100`, `555-0123`).
+
+**One shared constant.** `BBS_NUMBER = '555-0193'` in `src/eggs/bbs.ts`. When
+wiring up, make the mail module import it (the mail text for day 5 should
+read `` `${BBS_NUMBER}` ``) so the mail and the BBS can never disagree. The
+modem accepts `ATDT5550193`, `ATDT 5550193`, `ATDT 555-0193`, `atdt`, and `ATDP`;
+spaces, dashes and dots are ignored.
+
+**Integration.**
+
+1. `src/main.ts`, `runDos(text)`: before calling `dosStep`, try the modem:
+   ```ts
+   import { atStep, bbsStart, bbsStep, bbsPrompt, type BbsState } from './eggs/bbs';
+   import { playTimed } from './ui/eggs/bbs';
+   let bbs: BbsState | null = null;           // module state, next to `cwd`
+   ```
+   - If `bbs` is set, the whole prompt belongs to the board: echo the input with
+     `bbsPrompt(bbs)` as its prompt, run `const r = bbsStep(bbs, text)`, print
+     `r.lines`, set `bbs = r.hangup ? null : r.state`, then `refreshPrompt()`.
+   - Otherwise `const at = atStep(text); if (at)` echo the line as usual, then:
+     - not connected: `await print(at.lines, 0)`, play the matching sound (below), return.
+     - `at.connect`: `await playTimed(at.seq!, { print: (l) => addLine(l.kind, l.text), instant: reduced || profile.settings.speed === 'instant', aborted: () => false })`,
+       then `const s = bbsStart(profile.name); await print(s.lines, 0); bbs = s.state;`
+       and add the secret `bbs` (like `toPanes()` does for `panes`).
+   - `refreshPrompt()` (where the prompt text is chosen) should use
+     `bbs ? bbsPrompt(bbs) : promptOf(cwd)`.
+   - `atStep` returns `null` for anything that is not an AT command (`ATTRIB`,
+     `ATHENS`, `DIR` ...), so `dosStep` still answers those.
+2. `src/engine/dos.ts` `HELP` does not need an entry: the BBS is meant to be
+   found. Optionally add `MODEM.TXT` somewhere on the drive saying "AT = attention,
+   DT = dial tone, `ATDT <number>`" so the command is discoverable in game.
+3. The pause lines are only the `ms` values in `TimedLine`; the player can skip
+   them with the speed setting `instant`.
+
+**Optional modem sound** (nothing was added to `src/sound.ts`). Add a function
+that plays, with the shared `audio()` context: DTMF dial tones (two sine
+oscillators per digit, 70 ms each: rows 697/770/852/941 Hz, columns 1209/1336/1477 Hz;
+digit 5 = 770+1336), 1.2 s of silence, two ring bursts (440+480 Hz, 0.4 s on), then
+a ~2.5 s handshake of a square wave sweeping 2100 Hz to 1200 Hz to 2400 Hz at low
+volume with filtered noise. The `AtResult.sound` field says which to play:
+`'dial-connect'`, `'dial-busy'` (480+620 Hz, 0.5 s on, 0.5 s off, x3) or
+`'dial-fail'` (the error beep). Respect `profile.settings.sound`.
+
+**Clue the owner still needs to place:** the day-5 mail from the sysop containing
+`555-0193`, and ideally one line in an earlier chapter or file that mentions a
+"board" or a modem, so players know `ATDT` exists. (Nothing else is needed.)
+
+## 2. Screensaver
+
+**What it is.** After 2 minutes of no input on the DOS or game screen, a drifting
+field of characters streams from the middle of the CRT. About every 20 seconds
+one hint line appears in the middle for 5 seconds. Any key or tap wakes it; that
+key or tap is swallowed, so it does not type. With reduced motion it is one still
+frame, with no movement.
+
+**How the player finds it.** By leaving the PC alone. The plan lists it as an
+unlockable cosmetic; the whole thing is ordinary, so it needs no unlock.
+
+**Integration.** `src/main.ts`, once at start-up:
+```ts
+import { idleTracker, SAVER_IDLE_MS } from './eggs/idle';
+import { startSaver } from './ui/eggs/saver';
+const idle = idleTracker(SAVER_IDLE_MS, Date.now());
+let saver: { stop(): void } | null = null;
+for (const ev of ['keydown', 'pointerdown', 'touchstart'] as const)
+  window.addEventListener(ev, () => idle.touch(Date.now()), { passive: true });
+setInterval(() => {
+  // Not while a puzzle, PANES, the BIOS, or the boot sequence is up.
+  if (saver || puzzleOpen || mode === 'panes' /* or booting */) return;
+  if (idle.fire(Date.now())) saver = startSaver(crt, {
+    reduced,
+    hintLine: nextHint(),                 // see below
+    onStop: () => { saver = null; idle.touch(Date.now()); },
+  });
+}, 2000);
+```
+- `crt` is `#crt` (`position: relative`; the saver is `inset: 0` inside it).
+- The `idle.touch` listeners must be registered before the saver's, and the
+  saver's own capture-phase listener swallows the waking event, so it never
+  reaches the touch handler: that is why `onStop` calls `idle.touch` itself.
+- Pause it while the game is not at a prompt (`mode`, puzzle overlays, boot, menus
+  that are playing a sound). When `fire` returns true while one of those is up,
+  call `idle.touch(Date.now())` to try again after another full period.
+- `hintLine`: the caller decides. Suggestion: a small list in code, one line each,
+  e.g. a hint for the chapter in progress, or a line like `HAVE YOU TRIED ATDT?`.
+  `nextHint()` can rotate through them. Keep every line under ~60 characters.
+  Optional `hintEveryMs` overrides the 20 s.
+
+**Clue to place:** none needed. The owner writes the hint lines.
+
+## 3. Patience of the Ghost (shareware card game)
+
+**What it is.** A PANES program by an invented shareware author (E. THRIPP, THRIPP
+SHAREWARE, P.O. BOX 40, LOWER MARLOW). Original rules, not Klondike or Pyramid:
+7 columns of 4 cards, only the top of each face up, plus a one-pass stock and
+waste. Remove two face-up cards that add to 13 (A=1, J=11, Q=12) or a King alone.
+One "ghost cell" holds a single card. **Every deal handed out is solvable** (a
+solver in `patience.ts` checks; the HINT button follows its winning line).
+Touch or mouse: tap a card to pick it, tap a second to pair them, tap a King to
+remove it, tap the empty ghost cell to park the picked card. Keys: 1-7 columns,
+W waste, C ghost cell, D or SPACE draw, H hint, N new deal.
+
+**The nag.** It shows when the program opens and after every 30th new deal.
+It counts down 5 seconds before "Continue" works, then shows
+"UNREGISTERED COPY ... send $15 to THRIPP SHAREWARE, P.O. BOX 40, LOWER MARLOW".
+It has a Registration code field. A correct code removes the nag, never shows it
+again (pass `registered: true` next time), and calls `onSecret('patience')`.
+
+**The code.** `PATIENCE_CODE = 'GHOST-4417'` in `src/eggs/patience.ts`. It is
+accepted in any case, with or without the dash, with spaces ignored
+(`isPatienceCode`). The player finds it in the **day-12 mail**. When wiring up,
+make the mail module import this constant for that day's text so they cannot
+drift apart.
+
+**How the player finds it.** The icon is already on the PANES shelf as
+`Patience` (it currently says "Cannot find PATIENCE.EXE. Please insert Disk 2").
+The plan says it unlocks from a mail attachment.
+
+**Integration.** `src/ui/panes.ts`:
+1. Import `openPatience` from `./eggs/patience`, and add to `Opts`:
+   `onSecret(id: string): void;` and `registered?: () => boolean` (or just pass
+   the profile's secrets list).
+2. In `shelf()`, change `add('cards', 'Patience', () => disk2(desk, 'PATIENCE.EXE'))`
+   to open a window, once unlocked (a profile flag set by the day when the
+   mail attaches it; until then keep the Disk 2 box):
+   ```ts
+   function patience(desk: HTMLElement) {
+     if (desk.querySelector('.eg-pc')) return;
+     const w = win(desk, 'Patience of the Ghost', { w: 40, h: 28, y: 6,
+       menus: { File: [['Exit', () => { pc.close(); w.close(); }]] },
+       onClose: () => pc.close() });
+     const pc = openPatience(w.body, { sound: opts.sound, onClose: () => w.close(),
+       onSecret: opts.onSecret, registered: opts.registered?.() });
+   }
+   ```
+   (`h: 28` is in em: the nag is about 20 lines tall; do not go much smaller.)
+3. `src/main.ts` `toPanes()`: pass `onSecret: (id) => { if (!profile.secrets.includes(id)) { profile.secrets.push(id); saveProfile(); } }`
+   and `registered: () => profile.secrets.includes('patience')`.
+4. Optional: `openPatience` accepts `deals: { get, set }` if the deal count should
+   survive between sessions (store it in the profile). Without it the count lives
+   for the page session.
+
+**Clue to place:** the registration code `GHOST-4417` in the day-12 mail, and the
+mail attachment that unlocks the icon. The nag's address is a good clue too:
+the mail could be a receipt from THRIPP SHAREWARE.
+
+## 4. LEAVES.COM (falling letters)
+
+**What it is.** The player runs a file they should not. Every character on the
+text screen comes loose and falls to the bottom, one by one, with gravity,
+piling up. A message appears in the cleared space (about 3 to 5 seconds), then
+the screen comes back exactly as it was. Nothing is changed or deleted. Any key
+or tap ends it early. With reduced motion there is no falling: just the message.
+
+**How the player finds it.** A file the player is told not to run, e.g.
+`C:\TEMP\LEAVES.COM` or one planted by a mail ("Attached: LEAVES.COM. Do not
+run this."). `FALL_FILE` in `src/eggs/fall.ts` holds the name.
+
+**Integration.**
+1. `src/engine/dos.ts`: add `'leaves'` to `type Launch`; add an `exe(..., 'leaves')`
+   file in a folder (a `TEMP` dir that has a README, or via `ExtraFile` from the
+   mail); `src/main.ts` `runDos`: `if (res.launch === 'leaves') await leaves();`
+2. `src/main.ts`:
+   ```ts
+   import { runFall } from './ui/eggs/fall';
+   async function leaves() {
+     busy = true;
+     await runFall(screen, { message: `THE LEAVES FALL EVERY AUTUMN.\nNOTHING IS BROKEN.\n- ${BRAND.company}`, reduced });
+     busy = false;
+     // add the 'leaves' secret, then refreshPrompt()
+   }
+   ```
+   `runFall` takes the `#screen` element and covers it with a layer, hides the
+   original while it runs, and puts it back in a `finally`. It reads the last
+   screenful of lines (`.line` children, hard-wrapped at the screen width).
+   The prompt row under the screen is left alone. The message should be short
+   (4 lines or fewer); it is what carries the clue (see below).
+3. The message text should use `BRAND` names, never hard-coded ones.
+
+**Clue to place:** a message that is worth the trip, e.g. a code or a hint line
+for a later chapter; `README.TXT` or an earlier mail should say something
+about `C:\TEMP` so that the file is findable.
+
+## Open questions for the designer
+
+- Where is `LEAVES.COM` hidden, and what does its message say?
+- Which day unlocks the Patience icon (a day 12 mail "attachment")? The code is
+  decided, the unlocking flag is not.
+- Do you want `patience-win` / `bbs-read-all` achievements? They need small extra
+  hooks (`onWin` callback, a profile set of read posts).
+- The BBS content is placeholder-level writing (dry and spooky). Review the tone
+  and the chapter hints in `BOARDS` in `src/eggs/bbs.ts` against later chapters.
+- Modem sound is added (`modem()` in `src/sound.ts`); tune the recipe by ear.

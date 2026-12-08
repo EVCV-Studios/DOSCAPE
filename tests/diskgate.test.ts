@@ -109,7 +109,7 @@ describe('continuing from a win or a save', () => {
     const g = gateOf(p, next, NOW);
     expect(g.owned).toBe(false); // main.ts: beginChapter shows insertDiskPage instead of starting
     const page = insertDiskPage({} as App, g.disk, next);
-    expect(page.body!()).toEqual(expect.arrayContaining(['Chapter 11 is on Disk 2.', 'Please insert DISK 2 in drive A:']));
+    expect(page.body!(60)).toEqual(expect.arrayContaining(['Chapter 11 is on Disk 2.', 'Please insert DISK 2 in drive A:']));
     const labels = page.items().map((i) => i.label);
     expect(labels).toContain('Order DISK 2');
     expect(labels).toContain('Abort');
@@ -122,7 +122,7 @@ describe('continuing from a win or a save', () => {
     expect(ownsChapterDisk(p, 15, NOW)).toBe(true);
     expect(ownsChapterDisk(p, 15, later)).toBe(false);
     const page = insertDiskPage({} as App, diskNumberOf(15), 15);
-    expect(page.body!()[0]).toBe('Chapter 15 is on Disk 2.');
+    expect(page.body!(60)[0]).toBe('Chapter 15 is on Disk 2.');
   });
 
   it('owning disk02 lets the win screen go on to chapter 11', () => {
@@ -132,14 +132,14 @@ describe('continuing from a win or a save', () => {
   });
 
   it('the end-of-disk page keeps its own wording', () => {
-    expect(insertDiskPage({} as App, 2).body!()[0]).toBe('End of Disk 1.');
+    expect(insertDiskPage({} as App, 2).body!(60)[0]).toBe('End of Disk 1.');
   });
 });
 
 describe('review fixes', () => {
   it('the end of Disk 2 does not sell Disk 3 while its chapters are not in the game', () => {
     const page = insertDiskPage({} as App, 3);
-    expect(page.body!()).toEqual(['End of Disk 2.', '', 'DISK 3 is not out yet. More chapters are coming.']);
+    expect(page.body!(60)).toEqual(['End of Disk 2.', '', 'DISK 3 is not out yet. More chapters are coming.']);
     expect(page.items().map((i) => i.label)).toEqual(['Abort']);
   });
 

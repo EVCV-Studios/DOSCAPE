@@ -3,14 +3,14 @@ import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun
 import { startChapter, continuationSeed, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
-import { beep } from './sound';
+import { beep, modem, type ModemSound } from './sound';
 import * as drives from './drives';
 import { postSteps } from './ui/post';
 import { skinSteps } from './ui/bootSkins';
 import { setupMain } from './ui/setup';
 import { openSlide } from './ui/slide';
 import { openWires } from './ui/wires';
-import { buildKeyboard, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickSet } from './ui/keyboard';
+import { buildKeyboard, quickBbs, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickSet } from './ui/keyboard';
 import { createMenu } from './ui/menu';
 import { mainPage, helpPage, message, type App } from './ui/pages';
 import { insertDiskPage, storePage, packsPage } from './ui/storePages';
@@ -33,6 +33,19 @@ import { collectUndelivered, NOTHING, type Collected } from './locknet/collect';
 import { clearSession, loadSession, loggedIn, session as locknetSession } from './locknet/session';
 import { setSessionProvider } from './billing/verify';
 import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
+import { inboxPage, unreadOf, bootMailLine } from './ui/mailPages';
+import { dosExtras } from './engine/extras';
+import { syncMail } from './engine/mailstate';
+import { syncAchievements } from './engine/achievements';
+import { BOOK } from './engine/mailbook';
+import { dayNumber } from './engine/mail';
+import { atStep, bbsStart, bbsStep, bbsPrompt, type AtResult, type BbsState } from './eggs/bbs';
+import { playTimed } from './ui/eggs/bbs';
+import { runFall } from './ui/eggs/fall';
+import { idleTracker, SAVER_IDLE_MS } from './eggs/idle';
+import { startSaver } from './ui/eggs/saver';
+import { nextGenericHint } from './eggs/hints';
+import { saverLine } from './engine/saver';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
 // prompt, or the hidden PANES desktop.
@@ -69,6 +82,8 @@ let savedDaily: State | null = null;
 let weekly: WeeklySave | null = null;
 let profile: Profile = newProfile();
 let cwd: string[] = [];
+/** The board's session while the modem is connected: it owns the whole prompt. */
+let bbs: BbsState | null = null;
 let busy = false;
 let skip = false;
 let puzzleOpen = false;
@@ -87,7 +102,17 @@ function saveRun() {
   if (run) setItem(RUN_KEY, JSON.stringify(run));
   else removeItem(RUN_KEY);
 }
-function saveProfile() { setItem(PROFILE_KEY, JSON.stringify(profile)); }
+function saveProfile() {
+  // An achievement, once earned, is kept in the profile: it never goes away if the records change.
+  try { syncAchievements(profile); } catch { /* a damaged save must still be saved */ }
+  setItem(PROFILE_KEY, JSON.stringify(profile));
+}
+/** Record a secret (or a flag kept with them) once. */
+function addSecret(id: string) {
+  if (profile.secrets.includes(id)) return;
+  profile.secrets.push(id);
+  saveProfile();
+}
 
 async function load() {
   try { profile = fixProfile(JSON.parse((await getItem(PROFILE_KEY)) ?? 'null')); } catch { profile = newProfile(); }
@@ -122,6 +147,49 @@ function applySettings() {
   if (!st.sound) drives.quiet(0.3);
 }
 const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
+const modemSnd = (k: ModemSound, digits?: string) => { if (profile.settings.sound) modem(k, digits); };
+
+// ── Mail ────────────────────────────────────────────────────────────────
+/** Today for the mail (see syncMail): the first day is set, and a clock that goes back never takes mail away. */
+const mailToday = () => syncMail(profile.mail, BOOK, dayNumber(new Date()));
+
+/** A line under the win screen when the win also met a challenge from the mail. */
+function mailMetLines(met: string[]): Line[] {
+  if (!met.length) return [];
+  return [{ text: '', kind: 'text' }, { text: `${BRAND.net} MAIL: ${met.length === 1 ? 'a challenge' : met.length + ' challenges'} met. See your inbox.`, kind: 'sys' }];
+}
+
+/**
+ * The mail program, started from the DOS prompt or from PANES. Back or ESC from the inbox goes back to where it
+ * was started from: the same C:\> prompt (same folder), or the PANES desktop. (The main menu's own Mail item opens
+ * the inbox over the menu instead, so it goes back to the menu.)
+ */
+function openMail(from: 'dos' | 'panes') {
+  menu.close();
+  activeMenu = menu;
+  mode = 'menu';
+  setQuick(QUICK_MENU);
+  setInput('');
+  updateStatus();
+  menu.open(inboxPage(app, 0, { onLeave: from === 'dos' ? backToDos : backToPanes }));
+}
+
+/** Leave the mail for the DOS prompt it was typed at, with the same folder and the screen as it was. */
+function backToDos() {
+  menu.close();
+  mode = 'dos';
+  setQuick(quickFor());
+  updateStatus();
+  setInput('');
+  refreshPrompt();
+  scrollDown();
+  focus();
+}
+
+function backToPanes() {
+  menu.close();
+  toPanes(true);
+}
 
 // ── Screen output ───────────────────────────────────────────────────────
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -148,7 +216,7 @@ function updateStatus() {
 
 function setPrompt(text: string) { ps.textContent = text; }
 function refreshPrompt() {
-  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? promptOf(cwd) : '');
+  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs) : promptOf(cwd)) : '');
 }
 
 /** Typewriter print. Tap / any key skips to the end. */
@@ -210,7 +278,9 @@ function openPuzzle(id: PuzzleId) {
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
       const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
-      if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();
+      const met: string[] = [];
+      if (!weekly && finishTurn(profile, run, was, lines, met)) saveProfile();
+      lines.push(...mailMetLines(met));
       saveRun();
       void print(lines).then(() => (wonWeekly ? postWeekly() : undefined)).then(focus);
     },
@@ -284,6 +354,9 @@ async function boot() {
   updateStatus();
   setPrompt('');
   await waitForPower();
+  // The player's first day is the first power-on, whether or not the start-up is shown.
+  mailToday();
+  saveProfile();
   const full = profile.settings.startup;
   if (profile.settings.sound) {
     drives.powerOn();
@@ -297,6 +370,9 @@ async function boot() {
   if (!full) { screen.replaceChildren(); showMenu(); return; }
   // SAVE & EXIT in SETUP restarts the machine, like the real thing.
   while (await post()) { /* reboot */ }
+  // You've got mail: said once, after the self test.
+  const unread = unreadOf(app);
+  if (unread > 0) { addLine('sys', bootMailLine(unread)); snd('post'); }
   // Like a real PC: it stops at the prompt and you start the game yourself.
   addLine('text', `Type ${BRAND.exe} and press ENTER to play.`);
   addLine('dim', 'To skip all this next time: Settings > Start-up.');
@@ -549,10 +625,14 @@ function continueGame() {
   } else if (!refuseWithoutDisk(ch, continueGame)) void enterGame(); // a save in a chapter whose disk has lapsed asks for it
 }
 
+/** The quick-key row for the DOS prompt: the board's commands while the BBS has the prompt, else the DOS ones. */
+const quickFor = (): QuickSet => (bbs ? quickBbs(bbs.screen) : QUICK_DOS);
+
 function toDos(clear = true) {
   menu.close();
   mode = 'dos';
-  setQuick(QUICK_DOS);
+  bbs = null;
+  setQuick(quickFor());
   if (clear) screen.replaceChildren();
   updateStatus();
   addLine('text', '');
@@ -561,20 +641,31 @@ function toDos(clear = true) {
   focus();
 }
 
-function toPanes() {
+/** Open PANES. `back` = returning from the mail: straight to the desktop, with no splash. */
+function toPanes(back = false) {
   mode = 'panes';
   document.body.classList.add('gui');
   if (!profile.secrets.includes('panes')) { profile.secrets.push('panes'); saveProfile(); }
   openPanes(panesEl, {
     device,
+    noSplash: back,
     sound: (k) => snd(k),
     notes: { get: () => profile.notes, set: (v) => { profile.notes = v; saveProfile(); } },
+    onSecret: addSecret,
+    onPatienceWin: () => addSecret('patience-win'),
+    registered: () => profile.secrets.includes('patience'),
+    patienceDeals: { get: () => profile.patienceDeals, set: (n) => { profile.patienceDeals = n; saveProfile(); } },
     onExit: () => {
       document.body.classList.remove('gui');
       mode = 'dos';
       cwd = [BRAND.gui];
       refreshPrompt();
       focus();
+    },
+    mail: () => {
+      document.body.classList.remove('gui');
+      cwd = [BRAND.gui];
+      openMail('panes');
     },
     order: () => {
       document.body.classList.remove('gui');
@@ -614,7 +705,9 @@ async function runGame(text: string) {
   const lines = step(run, sent, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
-  if (!weekly && finishTurn(profile, run, was, lines)) saveProfile();
+  const met: string[] = [];
+  if (!weekly && finishTurn(profile, run, was, lines, met)) saveProfile();
+  lines.push(...mailMetLines(met));
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
   snd(bad ? 'error' : 'enter');
@@ -627,10 +720,72 @@ async function runGame(text: string) {
   if (wonWeekly) await postWeekly();
 }
 
+/** One line typed while the modem is connected: it goes to the board, not to DOS. */
+async function runBbs(text: string) {
+  if (!bbs) return;
+  addLine('echo', `${bbsPrompt(bbs)}${text}`);
+  const r = bbsStep(bbs, text);
+  bbs = r.hangup ? null : r.state;
+  setQuick(quickFor()); // the board's keys, or the DOS ones again after hanging up
+  snd('enter');
+  await print(r.lines, 0);
+  if (r.hangup) addLine('text', '');
+  refreshPrompt();
+}
+
+/** An AT command: the modem answers. Dialling the board's number connects to it. */
+async function runModem(text: string, at: AtResult) {
+  addLine('echo', `${promptOf(cwd)}${text}`);
+  const instant = reduced || profile.settings.speed === 'instant';
+  if (at.connect && at.seq) {
+    // The dial tones and handshake last as long as the printed sequence, so skip them when it is instant.
+    if (!instant) modemSnd('dial-connect', text.replace(/\D/g, ''));
+    busy = true;
+    skip = false;
+    crt.classList.add('busy');
+    try {
+      // Any key or tap prints the rest of the call at once (the dial tones may carry on).
+      await playTimed(at.seq, { print: (l) => { addLine(l.kind, l.text); scrollDown(); }, instant, aborted: () => skip });
+    } finally {
+      skip = false;
+      busy = false;
+      crt.classList.remove('busy');
+    }
+    const s = bbsStart(profile.name);
+    bbs = s.state;
+    setQuick(quickFor());
+    addSecret('bbs');
+    await print(s.lines, 0);
+    return;
+  }
+  if (at.sound) modemSnd(at.sound); else snd('enter');
+  await print(at.lines, 0);
+  if (at.lines.length) addLine('text', '');
+  refreshPrompt();
+}
+
+/** LEAVES.COM: every letter on the screen comes loose and falls, then a message sits in the gap. */
+async function leaves(message: string) {
+  busy = true;
+  try {
+    await runFall(screen, { message: message || `THE LEAVES FALL EVERY AUTUMN.\nNOTHING IS BROKEN.\n- ${BRAND.company}`, reduced });
+  } finally {
+    busy = false;
+    skip = false;
+    setInput('');
+  }
+  addSecret('leaves');
+  scrollDown();
+  refreshPrompt();
+}
+
 async function runDos(text: string) {
+  if (bbs) { await runBbs(text); return; }
+  const at = atStep(text);
+  if (at) { await runModem(text, at); return; }
   const prompt = promptOf(cwd);
   addLine('echo', `${prompt}${text}`);
-  const res = dosStep(cwd, text);
+  const res = dosStep(cwd, text, new Date(), dosExtras(profile));
   cwd = res.cwd;
   if (res.cls) screen.replaceChildren();
   snd(res.lines.some((l) => l.text === 'Bad command or file name') ? 'error' : 'enter');
@@ -647,6 +802,8 @@ async function runDos(text: string) {
     }
     if (res.launch === 'menu') showMenu();
     if (res.launch === 'panes') toPanes();
+    if (res.launch === 'mail') openMail('dos');
+    if (res.launch === 'fall') await leaves(res.fallMessage ?? '');
   }
 }
 
@@ -740,6 +897,7 @@ const app: App = {
   get profile() { return profile; },
   run: () => run,
   device,
+  now: () => new Date(),
   continueGame,
   startChapter: beginChapter,
   startDaily: beginDaily,
@@ -896,6 +1054,30 @@ if (device) {
     if (e.pointerType === 'touch') document.body.classList.remove('hwkbd');
   }, true);
 }
+
+// ── Screensaver ─────────────────────────────────────────────────────────
+// After two idle minutes at the DOS prompt or in the game, a drift of characters
+// streams out of the middle of the screen. Any key or tap wakes it (and is swallowed).
+const idle = idleTracker(SAVER_IDLE_MS, Date.now());
+let saver: { stop(): void } | null = null;
+// Any sign of life counts: keys, taps, the mouse moving, the wheel, scrolling (scroll does not bubble, so capture it).
+for (const ev of ['keydown', 'pointerdown', 'touchstart', 'mousemove', 'wheel', 'scroll'] as const) {
+  window.addEventListener(ev, () => idle.touch(Date.now()), { passive: true, capture: true });
+}
+// Coming back to the tab starts the countdown again, so the saver never greets the player the moment they return.
+document.addEventListener('visibilitychange', () => idle.touch(Date.now()));
+setInterval(() => {
+  // Switched off in Settings, or the tab is in the background: nothing to do, and the countdown stays at zero.
+  if (!profile.settings.screensaver || document.visibilityState === 'hidden') { idle.touch(Date.now()); return; }
+  if (saver || !idle.fire(Date.now())) return;
+  // Not at boot, in PANES or a menu, with a puzzle open, or while something is printing: try again after another full period.
+  if ((mode !== 'dos' && mode !== 'game') || puzzleOpen || busy) { idle.touch(Date.now()); return; }
+  saver = startSaver(crt, {
+    reduced,
+    hintLine: (() => { try { return saverLine(profile, new Date()); } catch { return undefined; } })() ?? nextGenericHint(),
+    onStop: () => { saver = null; idle.touch(Date.now()); focus(); },
+  });
+}, 2000);
 
 // Text size follows the monitor's real size (rotation, split screen, folding),
 // in whole multiples of the 8x16 font so it stays sharp.

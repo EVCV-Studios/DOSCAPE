@@ -17,3 +17,10 @@ npm run build:all  # website + game at /play/, as deployed
 - The website: `docs/WEBSITE.md`; going live: `docs/DEPLOY.md`
 - Changing the game's name: `docs/RENAMING.md`
 - The optional online service (accounts, cloud save, purchase checks, weekly challenge): `docs/LOCKNET.md`
+
+**Mail.** The PC gets two streams of mail: a hand-written story that unfolds from
+your first day, and one shared message a day (a riddle, a challenge, a file to
+find on drive C:, or a piece of lore). Type `MAIL` at the DOS prompt, pick
+"Mail" on the main menu, or open the mail icon in PANES. The messages are
+YAML in `mail/` (see `docs/MAIL-FORMAT.md`); the build checks them like chapters.
+`ACHIEVE.LOG` on drive C: lists what you have earned.

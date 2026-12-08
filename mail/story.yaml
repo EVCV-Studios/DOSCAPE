@@ -1,0 +1,552 @@
+# The story: 30 days of mail, written by hand. See docs/MAIL-FORMAT.md.
+#
+# Story day 1 reaches a player on their first log-on day, day 2 on their
+# second calendar day, and so on (missed days wait in the inbox). The days run
+# 1, 2, 3 ... with no gaps. After the last one, no more story mail arrives.
+#
+# Names come from tags, never typed in: <NET> <COMPANY> <PC> <GUI> <EXE> <GAME>,
+# <BBS> (the board's phone number), <PATIENCE> (the card game's code), <DAY>.
+# A hunt may use <FILE> for its file's name.
+#
+# The side story, in short: the PC in your hands sat in Building 4 of
+# <COMPANY>, logged on to <NET>. SYSOP runs the board and reads everything.
+# NIGHTJAR is a stranger who has been writing to this PC for years. J. PELL is a
+# nervous clerk in Records. SYSTEM is the machine itself, passing on memos
+# from the Warden's office. Not everyone is on the same side.
+kind: story
+days:
+  - day: 1
+    type: lore
+    from: "SYSOP@<NET>"
+    subject: "Welcome to <NET> MAIL"
+    saver: "Mail never expires. Nobody is counting. (SYSOP is.)"
+    text:
+      - "This is your mailbox on <NET>, the network that"
+      - "<COMPANY> keeps for its own people."
+      - ""
+      - "One message a day. Read it or do not. Mail never"
+      - "expires, and nobody is counting. (I am. It is my job.)"
+      - ""
+      - "I am SYSOP. I run the board from a closet in"
+      - "Building 4. I log everything, so please type slowly"
+      - "and mean what you type."
+      - ""
+      - "Type MAIL at the prompt whenever you like."
+
+  - day: 2
+    type: riddle
+    from: "SYSOP@<NET>"
+    subject: "Security question"
+    saver: "Think of what you are touching right now."
+    text:
+      - "New users answer a question. House rule."
+      - ""
+      - "I have keys, but I open no doors."
+      - "I have a space, but there is no room."
+      - "You can enter, but you never go inside."
+      - "What am I?"
+    answers: ["keyboard", "a keyboard", "computer keyboard", "the keyboard"]
+    hint: "You are touching one right now."
+    reply:
+      - "Accepted. Welcome, human. I had my doubts."
+
+  - day: 3
+    type: lore
+    from: "NIGHTJAR"
+    subject: "(no subject)"
+    saver: "Somebody used this terminal before you did."
+    text:
+      - "Is this the Building 4 terminal? The header says so."
+      - ""
+      - "You are not who used it before. I can tell by how"
+      - "slowly you type. That is a compliment."
+      - ""
+      - "I have been writing to this machine for a long time."
+      - "Nobody answered. Perhaps you will."
+      - ""
+      - "Do not mention me to SYSOP. He reads everything."
+
+  - day: 4
+    type: riddle
+    from: "NIGHTJAR"
+    subject: "A small test"
+    saver: "It follows you, but only when there is light."
+    text:
+      - "I need to know you are not one of theirs."
+      - ""
+      - "I stretch out long when the sun is low"
+      - "and shrink to nothing at noon."
+      - "I copy every move you make and never say a word."
+      - "Switch off the light and I am gone."
+    answers: ["shadow", "a shadow", "my shadow", "your shadow", "the shadow"]
+    hint: "Look down. Or behind you."
+    reply:
+      - "Good. You can be trusted with small things."
+
+  - day: 5
+    type: lore
+    from: "SYSOP@<NET>"
+    subject: "The board is open"
+    saver: "The board is open after midnight. Mind the modem."
+    text:
+      - "In case you were wondering what else this machine"
+      - "can do: it has a modem. The board is still up."
+      - ""
+      - "Line is open after midnight. <BBS>."
+      - "Use your modem: ATDT <BBS>"
+      - ""
+      - "Type that at the DOS prompt. It will make a noise."
+      - "That is normal. Do not touch the phone."
+      - ""
+      - "Be polite. I log everything."
+
+  - day: 6
+    type: hunt
+    from: "SYSOP@<NET>"
+    subject: "A guest book"
+    saver: "Not every folder is as empty as it looks."
+    text:
+      - "A previous caller left a guest book on your drive."
+      - "It is in the folder where games would be, if"
+      - "this machine had any."
+      - ""
+      - "The last entry holds a codeword. Reply with it."
+    file:
+      dir: ["GAMES"]
+      name: "GUESTBK.TXT"
+      text:
+        - "<NET> BOARD - GUEST BOOK"
+        - "------------------------"
+        - "03-02-93  DUFF       Nice board. Slow modem."
+        - "03-09-93  ANON       Who keeps the lights off?"
+        - "04-11-93  PELL       Left my coffee. Sorry."
+        - "04-12-93  NIGHTJAR   Codeword for the next caller: LANTERN"
+    answers: ["lantern", "a lantern"]
+    hint: "TYPE the file. Read the last line."
+    reply:
+      - "Lantern. Yes. I will take it from here."
+
+  - day: 7
+    type: lore
+    from: "J. PELL (RECORDS)"
+    subject: "Please do not forward this"
+    saver: "A clerk in Records is nervous. Be kind."
+    text:
+      - "I work in Records, second floor. I should not be"
+      - "writing to a terminal in Building 4."
+      - ""
+      - "Terminal 14 has not been logged on in a year. Then"
+      - "this week it lit up on my screen. That was you."
+      - ""
+      - "Please do not tell the Warden's office you heard"
+      - "from me. I have a family. I also have a key I should"
+      - "not have."
+
+  - day: 8
+    type: riddle
+    from: "J. PELL (RECORDS)"
+    subject: "Filing joke"
+    saver: "Records is full of these. So is a library."
+    text:
+      - "We have a joke in Records. Every clerk knows it."
+      - ""
+      - "I have a spine but no bones."
+      - "I have a cover but no roof."
+      - "Open me and I will tell you everything,"
+      - "but only if you read."
+    answers: ["book", "a book", "the book"]
+    hint: "You are looking at a page of one, in a way."
+    reply:
+      - "I knew you would get it. You seem to read things."
+
+  - day: 9
+    type: challenge
+    from: "NIGHTJAR"
+    subject: "Show me the cell"
+    saver: "Walls were built on the idea that you would wander."
+    chapter: 1
+    goal:
+      moves: 90
+    text:
+      - "The walls here listen. So let us give them something"
+      - "to hear."
+      - ""
+      - "Get out of the cell, and do it quickly. Do not wander"
+      - "about. Whoever built that room counted on wandering."
+    reply:
+      - "Quick work. The walls will talk about you tonight."
+
+  - day: 10
+    type: lore
+    from: "SYSTEM@<NET>"
+    subject: "NOTICE: usage review"
+    saver: "Regulation 9 applies to Terminal 14. That is you."
+    text:
+      - "FROM: OFFICE OF THE WARDEN"
+      - "TO:   ALL TERMINAL OPERATORS"
+      - ""
+      - "Terminal 14 has been logged on after 11 years."
+      - "Under Regulation 9, all mail on Terminal 14 is"
+      - "subject to review until further notice."
+      - ""
+      - "Anyone who knows who is using Terminal 14 should say"
+      - "so now. Later is worse."
+      - ""
+      - "This notice was sent automatically."
+
+  - day: 11
+    type: riddle
+    from: "SYSOP@<NET>"
+    subject: "Re: the Warden"
+    saver: "Shout in an empty hall, then listen."
+    text:
+      - "The Warden's office asked about you. I said you were"
+      - "a toaster. They did not laugh."
+      - ""
+      - "Since you are here: I speak without a mouth and"
+      - "answer without ears. I have no body, yet I come"
+      - "alive with sound. What am I?"
+    answers: ["echo", "an echo", "the echo"]
+    hint: "Shout in an empty hall."
+    reply:
+      - "Echo. Correct. I am told I sound like one."
+
+  - day: 12
+    type: lore
+    from: "J. PELL (RECORDS)"
+    subject: "Something I never used"
+    saver: "Try the desktop with the pictures and windows."
+    text:
+      - "I cleared out my old desk and found a disk."
+      - "I registered it back in '92 and never used it."
+      - "It is a card game. Shareware. It nags you."
+      - ""
+      - "The registration code is <PATIENCE>."
+      - "I have no use for it now. Someone should."
+      - ""
+      - "It is somewhere on this PC. I put it where nobody"
+      - "would look: where the pictures are."
+
+  - day: 13
+    type: challenge
+    from: "J. PELL (RECORDS)"
+    subject: "The yard"
+    saver: "Two floodlights, one guard. Count before you move."
+    chapter: 2
+    goal:
+      rank: LOCKSMITH
+    text:
+      - "I have seen the plans of the yard. Two floodlights,"
+      - "one guard, and a lot of luck."
+      - ""
+      - "If you go out that way, do not be sloppy. Ask for"
+      - "as few hints as you can stand."
+    reply:
+      - "I felt the whole of Records go quiet. Thank you."
+
+  - day: 14
+    type: lore
+    from: "NIGHTJAR"
+    subject: "Bricks"
+    saver: "Count things twice. The wall counts you back."
+    text:
+      - "There are 412 bricks in my wall. I counted them"
+      - "four times. The fourth count was different."
+      - ""
+      - "That is when I understood the wall was counting"
+      - "me back."
+      - ""
+      - "I am telling you this so you know I am not"
+      - "making any of it up."
+
+  - day: 15
+    type: riddle
+    from: "NIGHTJAR"
+    subject: "Evenings"
+    saver: "Wax, a wick, and the dark."
+    text:
+      - "I used to burn one every night."
+      - ""
+      - "I am tall when I am young and short when I am old."
+      - "I cry as I get older. I do my best work in the dark,"
+      - "and I am useless unless somebody lights me."
+    answers: ["candle", "a candle", "the candle"]
+    hint: "Wax, a wick, and a flame."
+    reply:
+      - "Yes. Candle. They took mine away."
+
+  - day: 16
+    type: hunt
+    from: "NIGHTJAR"
+    subject: "I left you something"
+    saver: "Open the folder of the windowed program."
+    text:
+      - "I sent a file to your drive. It is in the folder"
+      - "that belongs to the picture-and-window program."
+      - "Open the folder. Read it. The word at the bottom"
+      - "is what I need you to say back."
+    file:
+      dir: ["<GUI>"]
+      name: "NOTES.BAK"
+      text:
+        - "backup of NOTES.TXT"
+        - ""
+        - "- the north wall is the one that sounds hollow"
+        - "- do not trust the second key"
+        - "- the guard changes at six; the light does not"
+        - ""
+        - "the word for the door is MORTAR"
+    answers: ["mortar"]
+    hint: "Folders are opened with CD. Files with TYPE."
+    reply:
+      - "Mortar. They will never think to ask what holds a wall up."
+
+  - day: 17
+    type: challenge
+    from: "J. PELL (RECORDS)"
+    subject: "Efficiency"
+    saver: "The guard counts your steps. Spend fewer."
+    chapter: 2
+    goal:
+      moves: 50
+    text:
+      - "The Warden likes efficiency. So let us be efficient."
+      - ""
+      - "Get through the yard without wasting steps. The guard"
+      - "counts them, I am told."
+    reply:
+      - "Fifty or fewer. The Warden would have approved."
+
+  - day: 18
+    type: lore
+    from: "SYSOP@<NET>"
+    subject: "For the record"
+    saver: "A log is only paper until someone reads it."
+    text:
+      - "I am not the Warden. I have checked."
+      - ""
+      - "I log everything, yes. That is not the same as"
+      - "reporting it. Logs are only paper until somebody"
+      - "reads them."
+      - ""
+      - "Nobody has read mine in eleven years. You are the"
+      - "first to make me wonder what is in them."
+
+  - day: 19
+    type: riddle
+    from: "J. PELL (RECORDS)"
+    subject: "A thing I owe you"
+    saver: "Say it, and you have to stand by it."
+    text:
+      - "I owe you something and I cannot give it back."
+      - ""
+      - "What can you keep after you have given it to"
+      - "someone else?"
+    answers: ["word", "my word", "your word", "a promise", "promise", "my promise", "the promise", "your word of honour"]
+    hint: "Say it, and you have to stand by it."
+    reply:
+      - "Then you have mine. Do not forget I said so."
+
+  - day: 20
+    type: hunt
+    from: "NIGHTJAR"
+    subject: "Attachment: LEAVES.COM"
+    saver: "Some files are best left unrun. Some are not."
+    text:
+      - "I am sending you a program. Do not run it."
+      - "I mean that. It is not a game."
+      - ""
+      - "It is on your drive, in a folder called TEMP, and"
+      - "it is called LEAVES.COM. I wrote it a long time ago,"
+      - "on a bad night."
+      - ""
+      - "If you run it anyway, tell me what it said."
+    file:
+      dir: ["TEMP"]
+      name: "LEAVES.COM"
+      run: fall
+      fall:
+        - "EVERYTHING FALLS, IN THE END."
+        - "THE SEASON IS: AUTUMN"
+    answers: ["autumn", "the autumn"]
+    hint: "Go to the TEMP folder and type LEAVES."
+    reply:
+      - "So that is what it says. I had forgotten."
+
+  - day: 21
+    type: hunt
+    from: "SYSOP@<NET>"
+    subject: "My outbox"
+    saver: "Mail has a folder of its own on the drive."
+    text:
+      - "You asked what is in my logs. Fair."
+      - ""
+      - "I put a copy of one in the mail folder on your drive."
+      - "Read the last entry. One word in it is the answer."
+      - "Reply with it, and I will know you read it."
+    file:
+      dir: ["MAIL"]
+      name: "OUTBOX.LOG"
+      text:
+        - "<NET> MAIL - OUTBOX LOG"
+        - ""
+        - "02-11  TO NIGHTJAR   delivered"
+        - "02-12  TO NIGHTJAR   delivered"
+        - "02-14  TO WARDEN     held, not sent"
+        - "02-15  TO NIGHTJAR   delivered. Told her the board"
+        - "                     is a SPARROW: small, loud, ignored."
+    answers: ["sparrow", "a sparrow"]
+    hint: "Read the line that begins with 02-15."
+    reply:
+      - "Sparrow. Small, loud, ignored. I have been called worse."
+
+  - day: 22
+    type: riddle
+    from: "SYSOP@<NET>"
+    subject: "Heads or tails"
+    saver: "Heads or tails: the cheapest way to decide."
+    text:
+      - "I have a head and a tail but no body."
+      - "I am cheap, and I settle arguments."
+      - "What am I?"
+    answers: ["coin", "a coin", "the coin", "penny", "a penny", "a quarter", "quarter"]
+    hint: "You flip it."
+    reply:
+      - "Correct. Whenever I cannot decide, I use one."
+
+  - day: 23
+    type: challenge
+    from: "NIGHTJAR"
+    subject: "Do it again"
+    saver: "No hints. No wandering. Quick and quiet."
+    chapter: 1
+    goal:
+      moves: 60
+      no_hints: true
+      seconds: 900
+    text:
+      - "You got out of the cell once. Do it the way I would"
+      - "have done it, if I had been lucky."
+      - ""
+      - "No hints. No wandering. And do not take all night."
+    reply:
+      - "That is exactly how I always pictured it."
+
+  - day: 24
+    type: lore
+    from: "J. PELL (RECORDS)"
+    subject: "What I took"
+    saver: "Somebody wants these plans to reach you."
+    text:
+      - "I copied the plans for the cell block. All of them."
+      - "They are in a drawer that does not lock."
+      - ""
+      - "I keep thinking: if the Warden wanted me found,"
+      - "I would be. So why am I still here?"
+      - ""
+      - "Perhaps because somebody wants these to reach you."
+
+  - day: 25
+    type: riddle
+    from: "NIGHTJAR"
+    subject: "The long hours"
+    saver: "Lights off. What is left?"
+    text:
+      - "The more of me there is, the less you can see."
+      - ""
+      - "I am here every night, and nobody has ever seen me."
+      - "What am I?"
+    answers: ["dark", "darkness", "the dark", "the darkness"]
+    hint: "Turn off the lamp."
+    reply:
+      - "It is the one thing they cannot take away."
+
+  - day: 26
+    type: hunt
+    from: "J. PELL (RECORDS)"
+    subject: "A folder that was not there yesterday"
+    saver: "Folders can appear overnight. Check the root."
+    text:
+      - "I have put something on your drive. There is a folder"
+      - "that was not on it yesterday. Look at the root."
+      - ""
+      - "Inside is a file with a key in it. I mean a word. The"
+      - "word is the way out. Reply with it."
+    file:
+      dir: ["OLD"]
+      name: "KEY0412.BAK"
+      text:
+        - "OLD FILE - DO NOT KEEP"
+        - ""
+        - "Passage:  cell block, north side, behind the"
+        - "          second bunk. The cover is a TRAPDOOR."
+        - ""
+        - "Burn this after reading."
+    answers: ["trapdoor", "trap door", "a trapdoor"]
+    hint: "DIR shows folders. CD goes in."
+    reply:
+      - "Now burn the file. You cannot, of course. Neither can I."
+
+  - day: 27
+    type: lore
+    from: "NIGHTJAR"
+    subject: "I should have said"
+    saver: "The door in the cell is not the way out. It is down."
+    text:
+      - "I was the last user of Terminal 14."
+      - "I never logged out."
+      - ""
+      - "That is why the machine still has my name on it."
+      - "That is why they are afraid when it lights up."
+      - ""
+      - "I am not in Building 4. I am below it."
+      - "The door in the cell is not the way out."
+      - "It is the way down."
+
+  - day: 28
+    type: challenge
+    from: "NIGHTJAR"
+    subject: "The yard, once more"
+    saver: "A ghost leaves no hints behind."
+    chapter: 2
+    goal:
+      rank: GHOST
+    text:
+      - "One more run through the yard. Not a guess, a certainty."
+      - ""
+      - "No hints, and not a step too many. The kind of"
+      - "escape nobody can say happened."
+    reply:
+      - "A ghost. They will wonder whether you were ever there."
+
+  - day: 29
+    type: riddle
+    from: "SYSOP@<NET>"
+    subject: "Last question for now"
+    saver: "Everyone waits for it. Nobody has met it."
+    text:
+      - "A last question. Not a test, a courtesy."
+      - ""
+      - "I am always on my way, but I never arrive."
+      - "Everyone is waiting for me, and nobody has met me."
+      - "What am I?"
+    answers: ["tomorrow", "tomorrow's", "the future", "future"]
+    hint: "Not today."
+    reply:
+      - "Tomorrow. There will be more. I have already looked."
+
+  - day: 30
+    type: lore
+    from: "NIGHTJAR"
+    subject: "Keep the machine running"
+    saver: "Do not delete anything. More soon."
+    text:
+      - "Someone is reading this over my shoulder."
+      - "I will be quick."
+      - ""
+      - "Do not switch the PC off for long. Do not delete"
+      - "anything. There is more on that drive than either"
+      - "of us has found."
+      - ""
+      - "More soon."
+      - "- N."

@@ -68,7 +68,7 @@ export function dailyPage(app: App): Page {
         streakLine(p, Date.now()),
         `BEST STREAK: ${p.streak.best}   STREAK FREEZES: ${p.streak.freezes} of ${MAX_FREEZES}`,
         '',
-        'Your first finish each day counts. Finish 7 days in a row to earn a streak freeze: it covers one missed day for you. A new puzzle arrives at midnight UTC.',
+        'Your first finish each day counts. Opening the day\'s new mail keeps your streak going too. Keep it 7 days in a row to earn a streak freeze: it covers one missed day for you. A new puzzle arrives at midnight UTC.',
       ];
     },
     items: () => [

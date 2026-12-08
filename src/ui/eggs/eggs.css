@@ -1,0 +1,60 @@
+/* The easter eggs: card game, screensaver, falling letters, modem.
+   Colours come from the phosphor variables in src/style.css (--fg, --fg-hi,
+   --fg-lo, --bg-edge), so they follow the player's green / amber / white
+   setting. Only transform and opacity are animated. */
+
+/* ── Patience of the Ghost (inside a PANES window body) ───────────────── */
+.eg-pc { position: relative; display: grid; gap: 0.5em; min-height: 20em; font: inherit; color: var(--fg); user-select: none; }
+.eg-pc-top { display: flex; gap: 1ch; align-items: flex-start; }
+.eg-pc-top .eg-grow { flex: 1; }
+.eg-pc-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0 0.5ch; align-items: start; }
+.eg-pc-col { display: grid; justify-items: stretch; gap: 0; min-height: 4.4em; }
+.eg-pc-back { white-space: pre; line-height: 1; text-align: center; color: var(--fg-lo); border: 1px solid var(--fg-lo); border-bottom: 0; }
+.eg-pc button { font: inherit; color: inherit; background: transparent; cursor: pointer; }
+.eg-card {
+  border: 1px solid var(--fg) !important; padding: 0.15em 0 !important; min-width: 4ch; min-height: 2.2em;
+  white-space: pre; line-height: 1; text-align: center;
+}
+.eg-card.empty { border-style: dashed !important; border-color: var(--fg-lo) !important; color: var(--fg-lo); }
+.eg-card.sel { background: var(--fg) !important; color: var(--bg-edge) !important; text-shadow: none; }
+.eg-card.hint { outline: 2px dashed var(--fg-hi); outline-offset: 1px; }
+.eg-card:focus-visible { outline: 1px dashed var(--fg-hi); outline-offset: 2px; }
+.eg-card.stock { border-style: double !important; border-width: 3px !important; }
+.eg-pc-row { display: flex; gap: 1ch; flex-wrap: wrap; align-items: center; }
+.eg-pc-status { white-space: pre; color: var(--fg-lo); }
+.eg-pc-msg { text-align: center; color: var(--fg-hi); min-height: 1.2em; white-space: pre-wrap; }
+.eg-btn { border: 1px solid var(--fg) !important; padding: 0.2em 1.5ch !important; box-shadow: 2px 2px 0 var(--fg-lo); }
+.eg-btn:active { box-shadow: none; transform: translate(2px, 2px); }
+.eg-btn:disabled { color: var(--fg-lo); border-color: var(--fg-lo) !important; cursor: default; box-shadow: none; }
+.eg-btn:focus-visible { outline: 1px dashed var(--fg-hi); outline-offset: 2px; }
+
+/* The shareware nag box, over the whole game window. */
+.eg-nag {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 0.5em;
+  padding: 0.5em; text-align: center; background: var(--bg-edge); color: var(--fg);
+}
+.eg-nag-box { border: 3px double var(--fg-hi); padding: 0.6em 1.5ch; display: grid; gap: 0.4em; justify-items: center; max-width: 100%; }
+.eg-nag pre { margin: 0; font: inherit; white-space: pre-wrap; line-height: 1.1; }
+.eg-nag .eg-big { color: var(--fg-hi); }
+.eg-nag input {
+  font: inherit; color: var(--fg-hi); background: transparent; caret-color: var(--fg-hi);
+  border: 1px solid var(--fg); padding: 0.2em 1ch; width: 16ch; text-transform: uppercase; text-align: center;
+}
+.eg-nag input:focus-visible { outline: 1px dashed var(--fg-hi); }
+.eg-nag-err { color: var(--fg-hi); min-height: 1.2em; }
+.eg-nag-row { display: flex; gap: 1.5ch; flex-wrap: wrap; justify-content: center; }
+
+/* ── Screensaver (over the CRT screen) ────────────────────────────────── */
+.eg-saver { position: absolute; inset: 0; z-index: 4; overflow: hidden; background: var(--bg-edge); color: var(--fg); cursor: none; touch-action: none; }
+.eg-saver pre { margin: 0; font: inherit; line-height: 1.1; white-space: pre; color: var(--fg); }
+
+/* ── Falling letters ──────────────────────────────────────────────────── */
+.eg-fall { position: absolute; z-index: 4; overflow: hidden; color: var(--fg); text-shadow: var(--glow); cursor: default; }
+.eg-fall-ch { position: absolute; left: 0; top: 0; white-space: pre; line-height: 1; will-change: transform; }
+.eg-fall-msg { position: absolute; left: 0; white-space: pre; color: var(--fg-hi); background: var(--bg-edge); opacity: 0; transition: opacity 0.5s; }
+.eg-fall-msg.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .eg-fall-msg { transition: none; }
+  .eg-btn:active { transform: none; }
+}

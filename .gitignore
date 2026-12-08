@@ -19,3 +19,6 @@ docs/*.xlsx
 dist-site/
 dist-ssr/
 dist-play/
+
+# Agent worktrees stay local
+.claude/worktrees/

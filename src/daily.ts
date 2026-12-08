@@ -18,25 +18,17 @@ import { rankFor, RANKS, type State } from './engine/game';
 import { Out, type Chapter, type Line } from './engine/types';
 import type { Profile } from './profile';
 import { addDays, daysBetween, recordDay, streakOn, utcDate, type DailyResult, type StreakChange } from './streak';
+import { LAUNCH_EPOCH, resolveEpoch } from './epoch';
 
 export type { DailyResult };
 
-/** The built-in day #1 of the daily disk. */
-const DEFAULT_DAILY_EPOCH = '2026-07-01';
-
-/** A build-time epoch ("YYYY-MM-DD", a real date), or the fallback when it is missing or not valid. */
-export function resolveEpoch(raw: unknown, fallback = DEFAULT_DAILY_EPOCH): string {
-  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return fallback;
-  const d = new Date(`${raw}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw ? fallback : raw; // rejects 2026-02-30 and the like
-}
+export { resolveEpoch };
 
 /**
- * Day #1 of the daily disk: one launch setting. Set VITE_DAILY_EPOCH=YYYY-MM-DD at build time to
- * start the numbering on launch day; otherwise it is the built-in date. Fixed once players have
- * results: changing it after launch would renumber every player's results.
+ * Day #1 of the daily disk: the one launch setting (src/epoch.ts), shared with the daily mail.
+ * Fixed once players have results: changing it after launch would renumber every player's results.
  */
-export const DAILY_EPOCH = resolveEpoch(import.meta.env.VITE_DAILY_EPOCH);
+export const DAILY_EPOCH = LAUNCH_EPOCH;
 /** A daily run's seed is this plus the day number, so the run itself says which day it is. */
 export const DAILY_SEED_BASE = 1_000_000;
 
@@ -308,20 +300,36 @@ export function dailyCard(run: State): string {
 
 /**
  * A daily was just finished. The first finish of a day counts: it is kept as the day's score and
- * the streak moves. Playing the same day again is allowed but changes nothing.
+ * the streak moves (unless opening the day's mail already counted the day: then the streak just
+ * shows). Playing the same day again is allowed but changes nothing.
  * Returns what changed, or null for a replay.
  */
 export function recordDaily(p: Profile, run: State): StreakChange | null {
   const day = dayOfRun(run);
   if (!day || p.daily?.day === day) return null;
   if (day !== todayNumber(run.finishedAt)) return null; // an archive day, or yesterday's finished after midnight: practice only
-  const change = recordDay(p.streak, dateOfDay(day));
-  if (!change.counted) return null; // (a day older than the streak's last: never counts)
+  const date = dateOfDay(day);
+  const change = recordDay(p.streak, date);
+  if (!change.counted && change.streak.last !== date) return null; // (a day older than the streak's last: never counts)
   p.streak = change.streak;
   p.daily = { day, timeMs: Math.max(0, run.finishedAt - run.startedAt), moves: run.moves, hints: run.hints, blocks: dailyBlocks(run) };
   return change;
 }
 
+
+/**
+ * Logging on: opening a mail message on the day it arrived (see logsOn in engine/mailstate.ts).
+ * It keeps the same one streak as the daily disk, so a day counts if the player does either.
+ * Returns what changed; nothing does if the day was already counted.
+ */
+export function noteLogon(p: Profile, now: number): StreakChange {
+  const change = recordDay(p.streak, utcDate(now));
+  if (change.counted) p.streak = change.streak;
+  return change;
+}
+
+/** The days in a row as of `now` (UTC): 0 once the streak has run out. */
+export const streakToday = (p: Profile, now: number): number => streakOn(p.streak, utcDate(now));
 
 /** `STREAK: 5 DAYS` for the boot and menu screens: the days in a row as of `now` (UTC). */
 export function streakLine(p: Profile, now: number): string {

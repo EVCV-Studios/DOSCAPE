@@ -1,0 +1,21 @@
+// Generic in-world lines for the screensaver, used when the daily mail has no line to offer.
+// Each is 60 characters or fewer, and none gives anything away.
+
+export const GENERIC_HINTS: readonly string[] = [
+  'HAVE YOU TRIED ATDT?',
+  'THE LINE IS QUIET AFTER MIDNIGHT.',
+  'ONE MESSAGE A DAY. TYPE MAIL.',
+  'READ EVERYTHING. LOOK EVERYWHERE.',
+  'SOME DOORS ARE ON THIS MACHINE, TOO.',
+  'THE DRIVE HAS MORE FOLDERS THAN IT SHOWS AT FIRST.',
+  'NOBODY READS THE SMALL PRINT. READ THE SMALL PRINT.',
+];
+
+let next = 0;
+
+/** The next line in the rotation, wrapping round. Each call moves on by one. */
+export function nextGenericHint(): string {
+  const line = GENERIC_HINTS[next % GENERIC_HINTS.length];
+  next++;
+  return line;
+}

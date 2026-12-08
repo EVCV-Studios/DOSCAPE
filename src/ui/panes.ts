@@ -5,14 +5,27 @@
 // Mini games will live here later ("Insert Disk 2").
 
 import { BRAND as B, spaced } from '../brand';
+import { openPatience } from './eggs/patience';
 
 interface Opts {
   device: boolean;
+  /** Go straight to the desktop, with no splash (coming back from the mail). */
+  noSplash?: boolean;
   sound(kind: 'key' | 'enter' | 'error' | 'title'): void;
   notes: { get(): string; set(v: string): void };
   onExit(): void;
   /** Leave PANES for the mail-order catalog's games page. */
   order(): void;
+  /** Leave PANES for the mail inbox. */
+  mail(): void;
+  /** A secret was found inside a program (the card game's registration code). */
+  onSecret(id: string): void;
+  /** A hand of Patience was won. */
+  onPatienceWin?(): void;
+  /** Is the card game registered? Read each time it opens. */
+  registered?(): boolean;
+  /** The card game's deal count, kept by the caller so it survives between sessions. */
+  patienceDeals?: { get(): number; set(n: number): void };
 }
 
 const LOGO = [
@@ -23,32 +36,47 @@ const LOGO = [
   '╚═══╩═══╝',
 ].join('\n');
 
-const ICONS: Record<string, string> = {
+export const ICONS: Record<string, string> = {
   jotter: '┌────┐\n│≡≡≡≡│\n│≡≡≡ │\n└────┘',
   clock: ' ┌──┐ \n┌┘↑ └┐\n└┐ ─┘│\n └──┘ ',
   mines: '┌─┬─┐ \n│*│2│ \n├─┼─┤ \n└─┴─┘ ',
   cards: '┌──┐  \n│♠┌──┐\n└─│♥ │\n  └──┘',
   readme: '┌────┐\n│ ?  │\n│    │\n└────┘',
+  // An envelope, in characters the VGA font has: box lines and a plain / and \ (it lacks the diagonal box glyphs).
+  mail: '┌────┐\n│\\  /│\n│ \\/ │\n└────┘',
   dos: '┌────┐\n│C:\\>│\n│_   │\n└────┘',
 };
+
+/** Close any open drop-down menu. Bound to the desktop's root once (the root outlives every session), not once per opening. */
+function closeDrops(root: HTMLElement) {
+  root.querySelectorAll('.p-drop').forEach((d) => d.remove());
+  root.querySelectorAll('.p-menu.open').forEach((m) => m.classList.remove('open'));
+}
+const dropBound = new WeakSet<HTMLElement>();
 
 export function openPanes(root: HTMLElement, opts: Opts) {
   root.replaceChildren();
   root.hidden = false;
+  if (!dropBound.has(root)) { dropBound.add(root); root.addEventListener('click', () => closeDrops(root)); }
   let z = 10;
   let timer = 0;
+  let cards: { close(): void } | null = null;
+  /** Every window that is open, so ending the session can close each one properly (its onClose clears timers and key handlers). */
+  const open = new Set<Win>();
 
   // ── Splash ──
   const splash = el('div', 'p-splash');
-  splash.append(pre(LOGO, 'p-logo'), pre(`${spaced(B.gui)}\n\nVersion 3.1\n\nCopyright (C) 1992 ${B.company}`, 'p-splash-t'));
-  root.append(splash);
-  opts.sound('title');
-  timer = window.setTimeout(boot, 1800);
-  splash.addEventListener('click', boot);
+  if (!opts.noSplash) {
+    splash.append(pre(LOGO, 'p-logo'), pre(`${spaced(B.gui)}\n\nVersion 3.1\n\nCopyright (C) 1992 ${B.company}`, 'p-splash-t'));
+    root.append(splash);
+    opts.sound('title');
+    timer = window.setTimeout(boot, 1800);
+    splash.addEventListener('click', boot);
+  }
 
   function boot() {
     clearTimeout(timer);
-    if (!splash.isConnected) return;
+    if (root.querySelector('.p-desk') || (!opts.noSplash && !splash.isConnected)) return;
     splash.remove();
     const desk = el('div', 'p-desk');
     root.append(desk);
@@ -133,16 +161,21 @@ export function openPanes(root: HTMLElement, opts: Opts) {
       bar.addEventListener('pointerup', up);
     });
 
-    const close = () => { w.remove(); o.onClose?.(); };
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      open.delete(handle);
+      w.remove();
+      o.onClose?.();
+    };
+    const handle: Win = { el: w, body, close };
+    open.add(handle);
     ctl.addEventListener('click', () => (o.onCtl ? o.onCtl() : close()));
-    return { el: w, body, close };
+    return handle;
   }
 
-  function closeMenus() {
-    root.querySelectorAll('.p-drop').forEach((d) => d.remove());
-    root.querySelectorAll('.p-menu.open').forEach((m) => m.classList.remove('open'));
-  }
-  root.addEventListener('click', closeMenus);
+  const closeMenus = () => closeDrops(root);
 
   /** A small modal box with buttons. */
   function box(desk: HTMLElement, title: string, icon: string, text: string, buttons: [string, () => void][]) {
@@ -197,8 +230,9 @@ export function openPanes(root: HTMLElement, opts: Opts) {
     add('jotter', 'Jotter', () => jotter(desk));
     add('clock', 'Clock', () => clock(desk));
     add('readme', 'Read Me', () => readme(desk));
+    add('mail', 'Mail', () => { stop(); opts.mail(); });
     add('mines', 'Mines', () => disk2(desk, 'MINES.EXE'));
-    add('cards', 'Patience', () => disk2(desk, 'PATIENCE.EXE'));
+    add('cards', 'Patience', () => patience(desk));
     add('dos', 'DOS Prompt', exit);
     w.body.append(grid);
   }
@@ -207,6 +241,24 @@ export function openPanes(root: HTMLElement, opts: Opts) {
     box(desk, 'Program Shelf', '( ! )', `Cannot find ${file}.\n\nPlease insert Disk 2\nin drive A:\n\nOrder it from ${B.company}?`, [
       ['Order...', () => { stop(); opts.order(); }], ['Cancel', () => {}],
     ]);
+  }
+
+  /** PATIENCE OF THE GHOST: a shareware card game. Its nag and registration code live in the game. */
+  function patience(desk: HTMLElement) {
+    if (desk.querySelector('.eg-pc')) return;
+    const w = win(desk, 'Patience of the Ghost', {
+      w: 40, h: 28, y: 6,
+      menus: { File: [['Exit', () => w.close()]] },
+      onClose: () => { cards?.close(); cards = null; },
+    });
+    cards = openPatience(w.body, {
+      sound: opts.sound,
+      onClose: () => w.close(),
+      onSecret: opts.onSecret,
+      onWin: opts.onPatienceWin,
+      registered: opts.registered?.(),
+      deals: opts.patienceDeals,
+    });
   }
 
   function about(desk: HTMLElement) {
@@ -259,11 +311,16 @@ export function openPanes(root: HTMLElement, opts: Opts) {
 
   function stop() {
     clearTimeout(timer);
+    // Close each window the proper way, so its onClose runs: the Clock stops ticking, a message box lets go of the keyboard.
+    for (const w of [...open]) w.close();
+    cards?.close();
+    cards = null;
     root.querySelectorAll('.p-win').forEach((w) => w.remove());
     root.hidden = true;
     root.replaceChildren();
   }
 
+  if (opts.noSplash) boot();
   return { close: stop };
 }
 

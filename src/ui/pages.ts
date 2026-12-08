@@ -10,7 +10,7 @@ import {
 } from '../profile';
 
 import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
-import { streakLine } from '../daily';
+import { streakLine, streakToday } from '../daily';
 import { storePage, badgeLines, insertDiskPage } from './storePages';
 import { gateOf } from '../diskgate';
 import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
@@ -21,6 +21,10 @@ import type { Collected } from '../locknet/collect';
 import { locknetEnabled } from '../locknet';
 import { loggedIn, session } from '../locknet/session';
 import { locknetPage, openWeekly } from './locknetPages';
+import { inboxPage, unreadOf, menuMailLine, newMailText, newLabel } from './mailPages';
+import { achievements, unlockedCount } from '../engine/achievements';
+import { solvedCount } from '../engine/mailstate';
+import { BOOK } from '../engine/mailbook';
 import { BRAND as B } from '../brand';
 
 export interface App {
@@ -39,6 +43,8 @@ export interface App {
   heldMembership(): Promise<Membership | null>;
   run(): State | null;
   device: boolean;
+  /** The clock. A function so the date comes from one place. */
+  now(): Date;
   continueGame(): void;
   /** Start chapter n in a random layout, or in the classic layout A (`classic`). */
   startChapter(n: number, classic?: boolean): void;
@@ -98,7 +104,13 @@ export function mainPage(app: App): Page {
   return {
     title: 'MAIN MENU',
     back: () => {},
-    body: () => [`Logged in as ${app.profile.name}.`, streakLine(app.profile, Date.now()), ...badgeLines(app.profile)],
+    body: () => [
+      `Logged in as ${app.profile.name}.`,
+      streakLine(app.profile, Date.now()),
+      ...badgeLines(app.profile),
+      // With the start-up skipped there is no boot screen to say it. (The Mail item is right below: no "Type MAIL".)
+      ...(!app.profile.settings.startup && unreadOf(app) > 0 ? [menuMailLine(unreadOf(app))] : []),
+    ],
     items: () => [
       {
         label: 'Continue', disabled: () => !canContinue(app), act: () => app.continueGame(),
@@ -113,6 +125,10 @@ export function mainPage(app: App): Page {
             app.menu.open(confirm(app, 'NEW GAME', ['You have a game in progress:', runSummary(s), '', 'Start again from Chapter 1 and lose it?'], () => chooseRun(app, 1)));
           } else chooseRun(app, 1);
         },
+      },
+      {
+        label: 'Mail', value: () => (unreadOf(app) > 0 ? `${newLabel(unreadOf(app))} NEW` : ''),
+        act: () => app.menu.open(inboxPage(app)), info: () => `${newMailText(unreadOf(app))} One message a day, from ${B.net}.`,
       },
       { label: 'Daily disk', act: () => app.menu.open(dailyPage(app)), info: () => `A free puzzle every day. ${streakLine(app.profile, Date.now())}.` },
       ...(locknetEnabled ? [{ label: 'Weekly challenge', act: () => openWeekly(app), info: () => `The same chapter and layout for everyone this week. Fewest moves tops the ${B.net} board.` } satisfies Item] : []),
@@ -186,6 +202,11 @@ function progressPage(app: App): Page {
       const found = p.secrets.filter((s) => (SECRETS as readonly string[]).includes(s)).length;
       lines.push('', `Chapters escaped .. ${chaptersDone(p)} of ${LAST_CHAPTER}`);
       lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
+      const ach = achievements(p);
+      lines.push(`Achievements ...... ${unlockedCount(ach)} of ${ach.length}`);
+      // Only puzzles count (a riddle answered, a hunt found, a challenge met); reading lore does not.
+      lines.push(`Mail solved ....... ${solvedCount(p.mail, BOOK)}`);
+      lines.push(`Days running ...... ${streakToday(p, app.now().getTime())} (best ${p.streak.best})`);
       lines.push('', 'Ranks, best first: GHOST (no hints, few moves), LOCKSMITH, SURVIVOR, LUCKY.');
       return lines;
     },
@@ -228,6 +249,11 @@ function settingsPage(app: App): Page {
       label: 'Scanlines', value: () => onOff(st().scanlines),
       info: () => 'The fine dark lines of an old CRT screen.',
       cycle: () => { st().scanlines = !st().scanlines; changed(); },
+    },
+    {
+      label: 'Screensaver', value: () => onOff(st().screensaver),
+      info: () => 'Drifting characters after two idle minutes. Any key or tap wakes it.',
+      cycle: () => { st().screensaver = !st().screensaver; changed(); },
     },
   ];
   return {

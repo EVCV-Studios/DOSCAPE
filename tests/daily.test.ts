@@ -7,6 +7,7 @@ import {
   dailyCard, dailyBlocks, barOf, clock, recordDaily, streakLine,
 } from '../src/daily';
 import { finishTurn } from '../src/session';
+import { noteLogon } from '../src/daily';
 import { newProfile } from '../src/profile';
 import { assertChapter } from '../src/engine/validate';
 import { CHAPTER_META, LAST_CHAPTER, DAILY_CHAPTER, getChapter, chapterOf } from '../src/engine/chapters';
@@ -279,6 +280,27 @@ describe('finishing a daily', () => {
     const covered = finish(profile, 108); // missed 107
     expect(profile.streak).toMatchObject({ current: 8, freezes: 0 });
     expect(covered.lines.map((l) => l.text).join('\n')).toContain('A STREAK FREEZE COVERED YOUR MISSED DAY.');
+  });
+
+  it('still scores the daily disk when opening the day\'s mail already counted the day', () => {
+    const profile = newProfile();
+    noteLogon(profile, Date.parse(`${dateOfDay(152)}T08:00:00Z`)); // the mail, that morning
+    expect(profile.streak).toMatchObject({ current: 1, last: dateOfDay(152) });
+    const { changed, lines } = finish(profile, 152);
+    expect(changed).toBe(true);
+    expect(profile.daily).toMatchObject({ day: 152 });
+    expect(profile.streak.current).toBe(1); // one streak: the same day is not counted twice
+    const text = lines.map((l) => l.text).join('\n');
+    expect(text).toContain('STREAK: 1 DAY');
+    expect(text).not.toContain('does not count');
+  });
+
+  it('keeps the streak going across days kept by mail and days kept by the daily disk', () => {
+    const profile = newProfile();
+    finish(profile, 152);
+    noteLogon(profile, Date.parse(`${dateOfDay(153)}T09:00:00Z`));
+    finish(profile, 154);
+    expect(profile.streak).toMatchObject({ current: 3, best: 3 });
   });
 
   it('does nothing for a run that is not a daily', () => {
