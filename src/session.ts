@@ -32,12 +32,15 @@ export function noteWin(profile: Profile, run: State, modeBefore: string, now = 
 /**
  * Glyphs: call after EVERY turn (a typed command, or a visual puzzle finished on screen), not only a win.
  * If the run has found its chapter's glyph it goes into the profile for good. When the chapter has just been won
- * and the player has never found its glyph, a dim line is added to `lines` (a weekly run is not a story win, so it
- * gets no line). Returns true when the profile changed, so the caller saves it.
+ * and the player has never found its glyph, a dim line is added to `lines`. A weekly run neither keeps
+ * a glyph nor gets the line. Returns true when the profile changed, so the caller saves it.
  */
 export function glyphTurn(profile: Profile, run: State, modeBefore: string, lines: Line[], weekly = false): boolean {
+  // The weekly challenge is kept apart from the story (src/locknet/weekly.ts): it may be a chapter the player
+  // has not reached or bought, so a glyph found there is not kept, and its win gets no line.
+  if (weekly) return false;
   const changed = noteGlyph(profile, run);
-  if (!weekly) lines.push(...glyphMissedLines(profile, run, modeBefore));
+  lines.push(...glyphMissedLines(profile, run, modeBefore));
   return changed;
 }
 

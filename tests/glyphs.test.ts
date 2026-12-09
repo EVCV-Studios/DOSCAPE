@@ -211,6 +211,14 @@ describe('the nudge under a win screen', () => {
     expect(glyphTurn(p, run, 'play', lines as never)).toBe(false);
     expect(lines.map((l) => l.text)).toContain(GLYPH_MISSED_LINE);
   });
+  it('a glyph found in a weekly run is not kept (the weekly is apart from the story)', () => {
+    const p = newProfile(0);
+    const run = startChapter(1, 0);
+    for (const c of ['look', 'search', 'light match', 'e', 'examine corner']) step(run, c, 10);
+    expect(run.glyph).toBe(true);
+    expect(glyphTurn(p, run, 'play', [] as never, true)).toBe(false);
+    expect(p.glyphs).toEqual([]);
+  });
 });
 
 describe('C:\\SEALED on the DOS drive', () => {
@@ -275,7 +283,9 @@ describe('C:\\SEALED on the DOS drive', () => {
   });
   it('UNSEAL cannot be the name of a hunt file, and the folder is taken', () => {
     expect(reservedFile([], 'UNSEAL.COM')).toMatch(/DOS command/);
-    expect(reservedFile(['SEALED'], 'NOTES.TXT')).toMatch(/glyph files/);
+    expect(reservedFile(['SEALED'], 'NOTES.TXT')).toBe('C:\\SEALED holds the glyph files');
+    expect(reservedFile([], 'sealed')).toBe('C:\\SEALED is the folder of the glyph files');
+    expect(reservedFile([], 'SEALED.TXT')).toBeNull();
   });
   it('UNSEAL is not in HELP (the command is a discovery)', () => {
     expect(dos(found([]), 'help')).not.toMatch(/UNSEAL/i);
