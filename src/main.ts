@@ -19,7 +19,7 @@ import { diskNumberOf, ownsChapterDisk } from './diskgate';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Membership, type Profile } from './profile';
-import { finishTurn } from './session';
+import { finishTurn, glyphTurn } from './session';
 import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
 import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, storeMembership, type Ledger, type Receipt } from './billing';
 import { selectBilling } from './billing/index';
@@ -35,6 +35,7 @@ import { setSessionProvider } from './billing/verify';
 import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
 import { inboxPage, unreadOf, bootMailLine } from './ui/mailPages';
 import { dosExtras } from './engine/extras';
+import { unsealStep, type UnsealResult } from './engine/glyphs';
 import { syncMail } from './engine/mailstate';
 import { syncAchievements } from './engine/achievements';
 import { BOOK } from './engine/mailbook';
@@ -279,8 +280,10 @@ function openPuzzle(id: PuzzleId) {
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
       const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
       const met: string[] = [];
-      if (!weekly && finishTurn(profile, run, was, lines, met)) saveProfile();
+      let changed = !weekly && finishTurn(profile, run, was, lines, met);
       lines.push(...mailMetLines(met));
+      if (glyphTurn(profile, run, was, lines, !!weekly)) changed = true; // after every turn, not only a win
+      if (changed) saveProfile();
       saveRun();
       void print(lines).then(() => (wonWeekly ? postWeekly() : undefined)).then(focus);
     },
@@ -706,8 +709,10 @@ async function runGame(text: string) {
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
   const met: string[] = [];
-  if (!weekly && finishTurn(profile, run, was, lines, met)) saveProfile();
+  let changed = !weekly && finishTurn(profile, run, was, lines, met);
   lines.push(...mailMetLines(met));
+  if (glyphTurn(profile, run, was, lines, !!weekly)) changed = true; // after every turn, not only a win
+  if (changed) saveProfile();
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
   snd(bad ? 'error' : 'enter');
@@ -779,10 +784,39 @@ async function leaves(message: string) {
   refreshPrompt();
 }
 
+/** UNSEAL <word>: a wrong word is refused; the right one plays the ending, a line at a time (any key or tap prints the rest). */
+async function runUnseal(text: string, r: UnsealResult) {
+  addLine('echo', `${promptOf(cwd)}${text}`);
+  snd('enter');
+  if (!r.seq) {
+    await print(r.lines, 0);
+    addLine('text', '');
+    refreshPrompt();
+    return;
+  }
+  if (r.changed) saveProfile(); // kept before the ending plays, so closing the game halfway still counts
+  const instant = reduced || profile.settings.speed === 'instant';
+  busy = true;
+  skip = false;
+  crt.classList.add('busy');
+  try {
+    await playTimed(r.seq, { print: (l) => { addLine(l.kind, l.text); scrollDown(); }, instant, aborted: () => skip });
+  } finally {
+    skip = false;
+    busy = false;
+    crt.classList.remove('busy');
+  }
+  addLine('text', '');
+  refreshPrompt();
+  scrollDown();
+}
+
 async function runDos(text: string) {
   if (bbs) { await runBbs(text); return; }
   const at = atStep(text);
   if (at) { await runModem(text, at); return; }
+  const unseal = unsealStep(profile, text);
+  if (unseal) { await runUnseal(text, unseal); return; }
   const prompt = promptOf(cwd);
   addLine('echo', `${prompt}${text}`);
   const res = dosStep(cwd, text, new Date(), dosExtras(profile));

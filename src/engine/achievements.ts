@@ -7,6 +7,7 @@
 //   first_escape  chapter_NN  ghost_any  found_panes  found_setup
 //   mail_first  mail_solved_10  streak_7  streak_30  challenge_first  hunt_first
 //   bbs-connect  patience-register  patience-win  leaves-run
+//   glyph_first  glyphs_disk1  unseal_disk1
 // Only the optional secrets are hidden. Story steps never are (a chapter's NAME shows only once
 // that chapter is unlocked, so the log never spoils the next one).
 // Once earned, an id is kept in the profile (p.achieved): an achievement never goes away again, even
@@ -45,6 +46,10 @@ const defaultEnv = (p: Profile): AchieveEnv => ({
   book: BOOK,
 });
 
+/** The chapters whose glyph the player found, and the disks they unsealed (a damaged save may hold anything). */
+const glyphsOf = (p: Profile): number[] => (Array.isArray(p.glyphs) ? p.glyphs : []);
+const unsealedOf = (p: Profile): number[] => (Array.isArray(p.unsealed) ? p.unsealed : []);
+
 /** Has the player solved a message of this type? */
 function solvedType(p: Profile, env: AchieveEnv, type: MailType): boolean {
   return Object.entries(p.mail.msgs).some(([k, r]) => r.solved && env.typeOf(k) === type);
@@ -77,6 +82,10 @@ export function achievements(p: Profile, env: AchieveEnv = defaultEnv(p)): Achie
     a('patience-register', 'PAID IN FULL', p.secrets.includes('patience'), true),
     a('patience-win', 'THE GHOST BOWS', p.secrets.includes('patience-win'), true),
     a('leaves-run', 'AUTUMN', p.secrets.includes('leaves'), true),
+    // The glyph hunt (src/engine/glyphs.ts). Finding one is a story step; the disk-wide ones are secrets, so the log does not give the hunt away.
+    a('glyph_first', 'FOUND A GLYPH', glyphsOf(p).length > 0),
+    a('glyphs_disk1', 'ALL TEN GLYPHS OF DISK 1', Array.from({ length: 10 }, (_, i) => i + 1).every((n) => glyphsOf(p).includes(n)), true),
+    a('unseal_disk1', 'OPENED THE SEAL', unsealedOf(p).includes(1), true),
   ];
 }
 

@@ -346,6 +346,11 @@ describe('chapters 1 and 2 have real layouts', () => {
       const release = structuredClone(data);
       stripSolutions(release);
       expect(release.solution).toBeUndefined();
+      // A glyph's steps are answers too: its mark, letter and found lines ship, the steps and where they go do not.
+      if (data.glyph) {
+        expect(release.glyph).toEqual({ mark: data.glyph.mark, letter: data.glyph.letter, found: data.glyph.found });
+        expect(JSON.stringify(release)).not.toContain(JSON.stringify(data.glyph.steps));
+      }
       expect(JSON.stringify(release)).not.toMatch(/fetch_|route_cmds|beam_waits/);
       expect(validateChapter(release, 'release.yaml')).toEqual([]);
       expect(allVariants(release)).toHaveLength(allVariants(data).length);

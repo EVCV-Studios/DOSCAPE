@@ -8,6 +8,7 @@ import { validateChapter, formatIssues } from './src/engine/validate.ts';
 import { LIMITS } from './src/engine/limits.ts';
 import { validateMail, MAIL_FILE_LIMIT, type MailContext } from './src/engine/mailcheck.ts';
 import { stripSolutions } from './src/engine/variants.ts';
+import { validateSeal, sealSetProblems, SEAL_FILE_LIMIT, type Seal, type SealContext } from './src/engine/sealcheck.ts';
 
 /** Fills %BRAND_...% in index.html with the names from src/brand.ts. */
 function brandHtml(): Plugin {
@@ -105,6 +106,68 @@ function mailYaml(): Plugin {
 }
 
 /**
+ * The seals (seals/*.yaml) are the sealed files of the story disks: the marks of a disk's glyphs and the
+ * word they spell. Each file is checked on the way in, like a chapter or a mail file. The word is checked
+ * against the real chapters' glyphs, but only once every chapter of the disk has one (see sealcheck.ts),
+ * so until a disk's glyphs are all written the build says nothing about them.
+ */
+function sealYaml(): Plugin {
+  let root = process.cwd();
+  /** The glyph (mark and letter) of every chapter that has one, read from the chapter files. */
+  const chapterGlyphs = (): SealContext => {
+    const glyphs: SealContext['glyphs'] = {};
+    const dir = path.join(root, 'chapters');
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      if (!/\.ya?ml$/.test(f)) continue;
+      const d = parseYaml(fs.readFileSync(path.join(dir, f), 'utf8')) as { chapter?: unknown; glyph?: { mark?: unknown; letter?: unknown } };
+      if (typeof d?.chapter !== 'number' || !d.glyph || typeof d.glyph.mark !== 'string' || typeof d.glyph.letter !== 'string') continue;
+      glyphs[d.chapter] = { mark: d.glyph.mark, letter: d.glyph.letter };
+    }
+    return { glyphs };
+  };
+  /** The other seal files, to catch two seals for one disk. */
+  const siblings = (): { file: string; seal: Seal }[] => {
+    const dir = path.join(root, 'seals');
+    const out: { file: string; seal: Seal }[] = [];
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []) {
+      if (!/\.ya?ml$/.test(f)) continue;
+      try {
+        const d = parseYaml(fs.readFileSync(path.join(dir, f), 'utf8'));
+        if (validateSeal(d, f, { glyphs: {} }).length === 0) out.push({ file: 'seals/' + f, seal: d as Seal });
+      } catch { /* reported when that file itself is loaded */ }
+    }
+    return out;
+  };
+  return {
+    name: 'seal-yaml',
+    enforce: 'pre',
+    configResolved(c) { root = c.root; },
+    transform(code, id) {
+      if (id.includes('?')) return null;
+      const file = id.replaceAll('\\', '/');
+      if (!/\/seals\/[^/]+\.ya?ml$/.test(file)) return null;
+      const name = 'seals/' + file.split('/').pop();
+      if (code.length > SEAL_FILE_LIMIT) this.error(`${name} is ${code.length} characters long; the limit for a seal file is ${SEAL_FILE_LIMIT}`);
+      let data: unknown;
+      try {
+        data = parseYaml(code);
+      } catch (e) {
+        this.error(`${name} is not valid YAML: ${(e as Error).message}`);
+      }
+      const issues = validateSeal(data, name, chapterGlyphs());
+      if (issues.length === 0) {
+        // Two seals for one disk (or overlapping chapters): said once, on the file that comes later.
+        const all = siblings();
+        const mine = all.findIndex((x) => x.file === name);
+        if (mine >= 0) issues.push(...sealSetProblems(all.slice(0, mine + 1)).filter((i) => i.file === name));
+      }
+      if (issues.length) this.error(`Seal file has ${issues.length} problem${issues.length === 1 ? '' : 's'}:\n${formatIssues(issues)}`);
+      return { code: `export default ${JSON.stringify(data)};`, map: null };
+    },
+  };
+}
+
+/**
  * Tells the loading screen (in index.html) exactly which files the game needs
  * to start and how big each one is, so its progress bar is real. Also
  * preloads the screen font, so it downloads alongside the code instead of
@@ -158,7 +221,7 @@ function dosName(file: string, ext: string) {
 }
 
 export default defineConfig({
-  plugins: [chapterYaml(), mailYaml(), brandHtml(), loaderManifest()],
+  plugins: [chapterYaml(), mailYaml(), sealYaml(), brandHtml(), loaderManifest()],
   // server/ is its own project (LOCKNET): its tests run in the Workers runtime, with cd server && npm test.
   // Stray copies of the project under .claude/worktrees/ must not be picked up as tests.
   test: { exclude: [...configDefaults.exclude, 'server/**', '.claude/**'] },

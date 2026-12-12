@@ -175,6 +175,8 @@ export function allVariants(d: Data): Data[] {
  */
 export function stripSolutions(d: Data): void {
   delete d.solution;
+  // A glyph's steps and where they go are answers too. What the player finds (mark, letter, found) ships.
+  if (isObj(d.glyph)) { delete d.glyph.steps; delete d.glyph.after; }
   if (!isObj(d.variants)) return;
   for (const layout of Object.values(d.variants)) if (isObj(layout)) delete layout.solution;
   const used = usedNames(d);

@@ -1,0 +1,69 @@
+# DISK 1: THE SEAL
+#
+# The sealed file of disk 1 (C:\SEALED\DISK1.SEA on the DOS drive). It shows the marks of the ten
+# glyphs, one hidden in each chapter, in the order below. The player works out which letter each mark
+# stands for, reads them off in that order, and types UNSEAL followed by the word.
+#
+# How to read this file: docs/CHAPTER-FORMAT.md, "Glyphs and seals". This file holds data only.
+# The build checks it against the chapters once EVERY chapter from `chapters` has a `glyph:`.
+#
+# The word is THE WAY DOWN (no spaces). The letters, by chapter:
+#   1 N  2 D  3 E  4 A  5 W  6 T  7 Y  8 O  9 H  10 W
+# Never change a released mark, letter, `order` or `word`.
+
+disk: 1
+chapters: [1, 10]            # chapters 1 to 10, inclusive
+order: [6, 9, 3, 10, 4, 7, 2, 8, 5, 1]   # chapter numbers, in the order the sealed file shows their marks
+word: THEWAYDOWN             # ten capital letters, one per glyph, in `order`
+
+# The text of the sealed file before the row of marks. It is a file from NIGHTJAR (see mail/story.yaml).
+sealed:
+  - "TERMINAL 14. FOR WHOEVER COMES AFTER ME."
+  - ""
+  - "Ten marks. One cut into every stage of this place,"
+  - "and beside each mark, a single letter."
+  - "None of them is on the road you have to take. You"
+  - "find them only by stopping where nobody needs to stop."
+  - ""
+  - "The row below is a lock, and the marks are its key."
+  - "Read the letters in the order the row gives them."
+  - "I no longer trust my head with it."
+  - ""
+  - "                                                  - N."
+
+# The true ending, shown when the seal is opened.
+ending:
+  - "THE WAY DOWN."
+  - ""
+  - "You have spelled it, so I will say it plainly."
+  - ""
+  - "The cell was never the thing to get out of."
+  - "Look at where every door of this place has taken you."
+  - "The yard. The wall. The drain. The laundry, the records"
+  - "room, the infirmary, the chapel, the kitchens, the lift."
+  - "Down, and down, and down. Never once out."
+  - ""
+  - "Nobody builds a prison with doors this easy to open."
+  - "Every key was where a key would be. The guard slept on."
+  - "A lamp was left burning for you in the dark."
+  - "You were not escaping. You were being let through."
+  - ""
+  - "Your file said so, on its last page, in red ink:"
+  - "TRANSFER: LOWER LEVEL. ESCORT 04:00."
+  - "You saved them the walk."
+  - ""
+  - "Nineteen were sent below. Six came back. Not one of the"
+  - "six could say where they had been."
+  - ""
+  - "I went the same way. I cut those marks for whoever came"
+  - "next, so that one of us would know what the road is for."
+  - "It is not for leaving."
+  - ""
+  - "The lights are on again, far below. Somebody switched"
+  - "them on for you. Do not ask who."
+  - "Do not trust the kind ones."
+  - ""
+  - "Keep the marks. Keep going. It is the only way left."
+  - "I am under you now. I have been waiting a long time."
+  - ""
+  - "- N."

@@ -34,15 +34,16 @@ export const formatIssues = (issues: ChapterIssue[]) =>
 const WORD = /^[a-z0-9]+( [a-z0-9]+)*$/;
 const HINT_ID = /^[a-z0-9-]+$/;
 const EXTRA_VERB = /^[a-z]+$/;
-export const TOP_KEYS = ['chapter', 'title', 'blurb', 'par', 'start', 'intro', 'items', 'words', 'extra_verbs', 'snippets', 'rulesets', 'puzzles', 'rooms', 'hints', 'win', 'solution', 'variants'];
+export const TOP_KEYS = ['chapter', 'title', 'blurb', 'par', 'start', 'intro', 'items', 'words', 'extra_verbs', 'snippets', 'rulesets', 'puzzles', 'rooms', 'hints', 'win', 'glyph', 'solution', 'variants'];
 export const MATCH_KEYS = ['verbs', 'nouns', 'with', 'either', 'answers', 'dir', 'code', 'digits', 'noObj', 'if'];
 const SAY_OPS = ['say', 'dim', 'sys', 'alert', 'title', 'big'];
-export const ALL_OPS = [...SAY_OPS, 'gap', 'set', 'clear', 'give', 'drop', 'go', 'move', 'mode', 'puzzle', 'reset', 'show', 'look', 'run'];
+export const ALL_OPS = [...SAY_OPS, 'gap', 'set', 'clear', 'give', 'drop', 'go', 'move', 'mode', 'puzzle', 'reset', 'show', 'look', 'run', 'glyph'];
 /** What a `look` list may do: describe, and nothing that changes the game or moves the player. */
 const LOOK_OPS = [...SAY_OPS, 'gap', 'run', 'show'];
 /** What `onEnter` may not do: anything that moves the player or could send them round in circles. */
 const ON_ENTER_BANNED = ['go', 'move', 'look', 'puzzle', 'mode'];
 const MODES = ['play', 'quiz', 'won'];
+const GLYPH_LETTER = /^[A-Z]$/;
 
 /** The closest of `options` to `word`, if it is near enough to be a typo. */
 function suggest(word: string, options: Iterable<string>): string {
@@ -91,6 +92,10 @@ class Validator implements Check {
   fromLook: [string, string][] = [];
   fromEnter: [string, string][] = [];
   rulesCount = 0;
+  /** Snippets some action runs (a `glyph: true` inside a snippet nobody runs can never happen). */
+  runSnippets = new Set<string>();
+  /** Every `glyph: true` action: where it is, and the snippet it sits in (if any). */
+  glyphActions: { path: string; snippet?: string }[] = [];
 
   constructor(public file: string, public d: Data, extraFlags: Iterable<string> = []) {
     // Flags that some layout switches on count as set (a rule may test a flag that only another layout starts with).
@@ -253,8 +258,14 @@ class Validator implements Check {
       case 'look':
         if (arg !== true) this.error(path, 'use "look: true"');
         break;
+      case 'glyph':
+        if (arg !== true) { this.error(path, 'use "glyph: true"'); break; }
+        if (!has(this.d, 'glyph')) { this.error(path, 'this chapter has no glyph: key, so there is no glyph to award (add a "glyph:" section at the top level, see "Glyphs and seals")'); break; }
+        this.glyphActions.push({ path, snippet: /^snippets\.([^.[]+)/.exec(path)?.[1] });
+        break;
       case 'run':
         if (!isStr(arg) || !this.snippets.has(arg)) { this.error(path, `unknown snippet "${String(arg)}".${isStr(arg) ? suggest(arg, this.snippets.keys()) : ''}`); break; }
+        this.runSnippets.add(arg);
         if (where === 'look') this.fromLook.push([arg, path]);
         if (where === 'enter') this.fromEnter.push([arg, path]);
         break;
@@ -391,11 +402,13 @@ class Validator implements Check {
     this.hints(d.hints);
     this.win(d.win);
     this.solution(d.solution);
+    this.glyph(d.glyph);
 
     // Things that need the whole file.
     for (const [flag, where] of this.flagsUsed) {
       if (!this.flagsSet.has(flag)) this.error(where, `flag "${flag}" is used here but never set anywhere in this chapter.${suggest(flag, this.flagsSet)}`);
     }
+    this.glyphReachable();
     this.snippetLoops();
     this.rulesetLoops(d);
     this.lookSafety();
@@ -541,10 +554,15 @@ class Validator implements Check {
 
   solution(v: unknown) {
     if (v === undefined) return;
-    if (!isList(v)) { this.error('solution', 'must be a list of commands'); return; }
-    if (!this.cap(v, LIMITS.solution, 'solution', 'commands')) return;
+    this.commandList(v, 'solution');
+  }
+
+  /** A list of commands the tests play: typed commands, or { solve: puzzle_id }. Used for `solution` and for a glyph's `steps`. */
+  commandList(v: unknown, path: string) {
+    if (!isList(v)) { this.error(path, 'must be a list of commands'); return; }
+    if (!this.cap(v, LIMITS.solution, path, 'commands')) return;
     v.forEach((c, i) => {
-      const p = `solution[${i}]`;
+      const p = `${path}[${i}]`;
       if (isStr(c)) {
         if (c.length > LIMITS.command) this.error(p, `is ${c.length} characters long; the limit is ${LIMITS.command}`);
         return;
@@ -556,6 +574,38 @@ class Validator implements Check {
       }
       this.error(p, 'must be a command ("say hello") or { solve: puzzle_id }');
     });
+  }
+
+  /**
+   * The chapter's glyph: the mark and letter the player finds, the lines shown when they find it, and
+   * (for the tests only, like `solution`) the commands that find it and where in the solution to play them.
+   */
+  glyph(v: unknown) {
+    if (v === undefined) return;
+    if (!isObj(v)) { this.error('glyph', 'must have mark, letter, found (and for the tests: steps, after)'); return; }
+    this.unknownKeys(v, ['mark', 'letter', 'found', 'steps', 'after'], 'glyph');
+    if (!isStr(v.mark) || [...v.mark].length !== 1 || /\s/.test(v.mark)) this.error('glyph.mark', 'must be one character that is not a space, like "☼"');
+    if (!isStr(v.letter) || !GLYPH_LETTER.test(v.letter)) this.error('glyph.letter', 'must be one capital letter, A to Z');
+    if (!has(v, 'found')) this.error('glyph.found', 'missing: the lines shown when the player finds the glyph');
+    else this.lines(v.found, 'glyph.found');
+    // The released game leaves `steps` and `after` out (they are answers), so they are checked when they are there.
+    // tests/chapters.test.ts insists on them in the chapter file itself.
+    if (has(v, 'steps')) {
+      if (isList(v.steps) && v.steps.length === 0) this.error('glyph.steps', 'must not be an empty list: the commands that find the glyph');
+      else this.commandList(v.steps, 'glyph.steps');
+    }
+    if (has(v, 'after')) {
+      const n = isList(this.d.solution) ? this.d.solution.length : 0;
+      if (!isInt(v.after) || v.after < 0 || v.after > n) this.error('glyph.after', `must be a whole number from 0 to ${n} (the number of solution commands played before the steps)`);
+    }
+    if (has(v, 'steps') !== has(v, 'after')) this.error(has(v, 'steps') ? 'glyph.after' : 'glyph.steps', 'steps and after go together: write both, or neither');
+  }
+
+  /** A chapter with a glyph must have a `glyph: true` action that can happen. */
+  glyphReachable() {
+    if (!has(this.d, 'glyph')) return;
+    const live = this.glyphActions.filter((a) => a.snippet === undefined || this.runSnippets.has(a.snippet));
+    if (live.length === 0) this.error('glyph', 'the chapter has a glyph but nothing awards it: add the action "glyph: true" to a rule (or to a snippet that a rule runs)');
   }
 
   // ── whole-file checks ─────────────────────────────────────────────────

@@ -761,7 +761,7 @@ describe('achievements and ACHIEVE.LOG', () => {
   it('starts with nothing, and hides only the optional secrets', () => {
     const list = achievements(newProfile(0));
     expect(unlockedCount(list)).toBe(0);
-    expect(list.filter((a) => a.hidden).map((a) => a.id).sort()).toEqual(['bbs-connect', 'found_panes', 'found_setup', 'leaves-run', 'patience-register', 'patience-win']);
+    expect(list.filter((a) => a.hidden).map((a) => a.id).sort()).toEqual(['bbs-connect', 'found_panes', 'found_setup', 'glyphs_disk1', 'leaves-run', 'patience-register', 'patience-win', 'unseal_disk1']);
     expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
     for (const a of list.filter((x) => x.id.startsWith('chapter_'))) expect(a.hidden).toBe(false);
   });

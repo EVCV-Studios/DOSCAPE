@@ -23,6 +23,7 @@ import { loggedIn, session } from '../locknet/session';
 import { locknetPage, openWeekly } from './locknetPages';
 import { inboxPage, unreadOf, menuMailLine, newMailText, newLabel } from './mailPages';
 import { achievements, unlockedCount } from '../engine/achievements';
+import { glyphCounts } from '../engine/glyphs';
 import { solvedCount } from '../engine/mailstate';
 import { BOOK } from '../engine/mailbook';
 import { BRAND as B } from '../brand';
@@ -204,6 +205,8 @@ function progressPage(app: App): Page {
       lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
       const ach = achievements(p);
       lines.push(`Achievements ...... ${unlockedCount(ach)} of ${ach.length}`);
+      const gl = glyphCounts(p);
+      if (gl.total > 0) lines.push(`Glyphs found ...... ${gl.found} of ${gl.total}`);
       // Only puzzles count (a riddle answered, a hunt found, a challenge met); reading lore does not.
       lines.push(`Mail solved ....... ${solvedCount(p.mail, BOOK)}`);
       lines.push(`Days running ...... ${streakToday(p, app.now().getTime())} (best ${p.streak.best})`);

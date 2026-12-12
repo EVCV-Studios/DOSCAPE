@@ -444,6 +444,10 @@ rooms:
     rules:
       - nouns: [kettle]
         say: A cheap kettle, still ticking as it cools. It was used a few minutes ago.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The glass front of the cubicle and the reflection in it.
+      - nouns: [glass, reflection, cubicle]
+        verbs: [examine, search]
+        glyph: true
       - nouns: [$mug]
         say: The tea in the mug is still warm. Whoever was drinking it did not finish.
       # Layout A: the note is pinned to the board. In B and C it is elsewhere.
@@ -611,6 +615,19 @@ hints:
     lines:
       - "This is the control room floor. Walk around: the monitor wall is NORTH, the console WEST, a key cabinet EAST."
       - On the monitor wall you can switch cameras. Try CAMERA 1. There is more behind the wall, through the gap to the east.
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. After the first two solution commands (n, w) the player is at the console;
+# EXAMINE GLASS in the duty office (north of it) works in every layout.
+glyph:
+  mark: "☻"
+  letter: H
+  found:
+    - Your reflection looks back at you, tired. Then you see, scratched into the glass from the inside at the height of a seated man's eyes, a small solid face with a smile.
+    - A letter is cut beside it. The letter is H.
+  steps: [n, examine glass, s]
+  after: 2
 
 win:
   lines:

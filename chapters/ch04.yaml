@@ -335,6 +335,10 @@ rooms:
         say: A booth of wire mesh and glass, big enough for a desk and a chair, with a padlocked door. The padlock's tag says CAGE. Whoever works in there likes to see everything.
       - nouns: [$washers]
         say: Six steel washers, numbered one to six. The doors are locked while they run. Behind the glass, grey water and sheets, going round and round with nobody to stop them.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). Only the steam, or the tiles it runs down, finds it.
+      - nouns: [steam, tile, tiles, tiled]
+        verbs: [examine, search]
+        glyph: true
       - verbs: [listen]
         say: The drumming of drums. Water. A hiss of steam. Under it, a hollow thump from the bay, a long way back.
       - verbs: [search]
@@ -528,6 +532,18 @@ hints:
 
 win:
   area: THE ADMIN BLOCK
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. From the start, EXAMINE STEAM in the wash hall (east of the bay) works in every layout.
+glyph:
+  mark: "○"
+  letter: A
+  found:
+    - Where the steam beads on the tiles and runs, someone has drawn a small ring in the wet with a fingertip, no bigger than a coin.
+    - A single letter sits beside it. The letter is A. The drips are already creeping down through it.
+  steps: [e, examine steam, w]
+  after: 0
 
 solution:
   - look

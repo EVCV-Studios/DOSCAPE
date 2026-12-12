@@ -321,6 +321,10 @@ rooms:
     rules:
       - nouns: [cable]
         say: A thick cable. It runs up through the ceiling, toward the kitchen above.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The compressor cage, under its frost.
+      - nouns: [cage, bars]
+        verbs: [examine, search]
+        glyph: true
       - either: [$panel]
         if: liftPower
         say: The panel hums. Power is flowing up the cable.
@@ -668,6 +672,18 @@ hints:
 
 win:
   area: THE CONTROL FLOOR
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. From the start, EXAMINE CAGE in the compressor room (east of the cold store) works in every layout.
+glyph:
+  mark: "‼"
+  letter: O
+  found:
+    - You scrape the frost off the cage bars with your sleeve. Under it, cut through the paint, are two upright strokes, side by side, each with a dot beneath it.
+    - A letter is cut next to them. The letter is O. The frost is already creeping back over it.
+  steps: [e, examine cage, w]
+  after: 0
 
 solution:
   - "{fetch_hook}"

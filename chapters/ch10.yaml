@@ -261,6 +261,10 @@ rooms:
         say: Locked. The keyhole is brass-lined, the kind that wants a master key.
       - nouns: [$door]
         say: A steel door, a brass plate and a brass-lined keyhole.
+      # Off the way out: the glyph of this chapter (see `glyph:` below). The brick landing, slick with damp.
+      - nouns: [landing, stair, stairs, step, steps, brick, bricks, damp]
+        verbs: [examine, search]
+        glyph: true
       - verbs: [go]
         dir: [up]
         say: Up is the control room, and the cameras. You did not come this far to go back.
@@ -587,6 +591,18 @@ hints:
     lines:
       - Walk around the pump house. The valve gallery is NORTH, an engineer's cabin EAST, a flooded shaft WEST.
       - Something here must drain the shaft. Look for the valves, and for whoever left instructions.
+
+# ── The glyph ───────────────────────────────────────────────────────────
+# One mark and one letter hidden in every chapter (see seals/disk1.yaml). Never change the mark or letter once released.
+# `steps` and `after` are for the tests only. From the start, EXAMINE LANDING at the foot of the stairs works in every layout.
+glyph:
+  mark: "↓"
+  letter: W
+  found:
+    - You crouch at the edge of the landing. Cut deep into the damp brick, level with your knee, is a short arrow pointing straight down.
+    - A letter is cut beside it. The letter is W.
+  steps: [examine landing]
+  after: 0
 
 win:
   title: "*** END OF DISK 1 ***"
