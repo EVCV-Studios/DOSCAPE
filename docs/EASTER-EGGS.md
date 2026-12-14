@@ -76,6 +76,11 @@ who read their mail, which fits the mail on day 5.
 Wrong numbers answer `BUSY` or `NO CARRIER` (always the same for the same
 number). Two decoy numbers answer with flavour (`555-0100`, `555-0123`).
 
+**The shop's number is not an egg.** `SHOP_NUMBER` (`555-0150`, in `src/engine/mail.ts`)
+opens the Mail order page. It is printed in `MODEM.TXT`, on the Mail order page and in
+story day 5, adds no secret, and the menu entry stays. Leaving the shop prints
+`NO CARRIER` and returns to the DOS prompt.
+
 **One shared constant.** `BBS_NUMBER = '555-0193'` in `src/eggs/bbs.ts`. When
 wiring up, make the mail module import it (the mail text for day 5 should
 read `` `${BBS_NUMBER}` ``) so the mail and the BBS can never disagree. The

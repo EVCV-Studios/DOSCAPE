@@ -1,6 +1,6 @@
 # DOSCAPE: cheat codes, secret levels, the shop's phone line and more retro
 
-**A plan only. Nothing here is built.** It waits until the current testing is done.
+**A plan. Only the shop's phone number is built.** The rest waits until the current testing is done.
 
 The aim is the feel of the old days: codes passed around the playground that open
 secret levels and make the game do silly things. DOSCAPE comes first, then the
@@ -63,32 +63,12 @@ codes with each other, as they did with magazine cheats.
 
 ## Dialling the shop by modem
 
-The shop is the "Mail order" page in the main menu. The modem is already in the game
-(`ATDT <number>` reaches the KEYHOLE BBS), so the shop can have a number too.
+**Built.** `ATDT` and the shop's number opens Mail order from the DOS prompt. How it works
+is in `EASTER-EGGS.md`, under "BBS dial-up". The menu entry stays, and payments are unchanged.
 
-- The player types `ATDT` and the shop's number at the DOS prompt. The modem dials,
-  rings and connects, then the existing Mail order page opens.
-- **The number is not a secret.** Print it in `C:\DOS\MODEM.TXT`, on the Mail order page
-  and in an early mail. Use a 555-01xx number, which is set aside for fiction.
-- **Keep the menu entry.** The modem is a second way in. Nobody should have to type a
-  command, or wait for a dial tone, to buy something or restore a purchase.
-- Links from a locked chapter or a locked screen colour still go straight to the product.
-- Any key skips the call, and it is instant with reduced motion or instant text speed,
-  as the BBS call is now.
-- The dialling is pretend. The real payment is unchanged: Apple, Google or Stripe. With
-  no connection, the shop behaves as it does today.
-- The Steam and itch.io builds sell nothing in the game, so the call opens the same page,
-  which says where to buy.
-- Leaving the shop could print `NO CARRIER` at the DOS prompt.
-
-Extra ideas: a shop welcome line that changes with the season, or a "catalogue
-hotline" with a recorded message. Calling the shop must not count as a secret or give a
+Extra ideas for later: a shop welcome line that changes with the season, or a "catalogue
+hotline" with a recorded message. Calling the shop must never count as a secret or give a
 cheat code, so that buying and cheating stay apart.
-
-**Where it fits in the code:** `atStep` in `src/eggs/bbs.ts` needs to say which number
-answered, because `connect` always means the BBS today. `runModem` in `src/main.ts` then
-opens either the board or `storePage` (`src/ui/storePages.ts`). Add tests beside
-`tests/eggs/bbs.test.ts`.
 
 ## Going fully retro
 
@@ -151,7 +131,7 @@ They are small, instantly recognised, and good in a short video.
 
 ## Build order, after testing
 
-1. The shop's phone number (small, and separate from the cheats)
+1. The shop's phone number: **done**
 2. The trainer, the "does not count" rule and four toys
 3. The first five retro touches
 4. Helpers, and codes hidden in the existing secrets

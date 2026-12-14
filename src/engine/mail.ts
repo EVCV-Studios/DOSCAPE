@@ -145,13 +145,19 @@ export function loadBook(files: unknown[]): Book {
  */
 export const BBS_NUMBER = '555-0193';
 
+/**
+ * The phone number of the shop (Mail order), dialled the same way. Not a secret: it is in MODEM.TXT,
+ * on the Mail order page and in story day 5's mail. Only a second way in, beside the menu.
+ */
+export const SHOP_NUMBER = '555-0150';
+
 /** The registration code for the shareware card game "PATIENCE OF THE GHOST" (on the PANES desktop). Story day 12's mail gives it. */
 export const PATIENCE_CODE = 'GHOST-4417';
 
 // ── Tags ─────────────────────────────────────────────────────────────────
-// Content never hard-codes a name: <NET> becomes BRAND.net, and so on. <BBS> is the board's phone number, <PATIENCE> the card game's code.
+// Content never hard-codes a name: <NET> becomes BRAND.net, and so on. <BBS> is the board's phone number, <SHOP> the shop's, <PATIENCE> the card game's code.
 export const TAGS: Record<string, string> = {
-  NET: BRAND.net, COMPANY: BRAND.company, PC: BRAND.pc, GUI: BRAND.gui, EXE: BRAND.exe, GAME: BRAND.game, BBS: BBS_NUMBER, PATIENCE: PATIENCE_CODE,
+  NET: BRAND.net, COMPANY: BRAND.company, PC: BRAND.pc, GUI: BRAND.gui, EXE: BRAND.exe, GAME: BRAND.game, BBS: BBS_NUMBER, SHOP: SHOP_NUMBER, PATIENCE: PATIENCE_CODE,
 };
 /** Tags that only mean something with a message around them. */
 export const MESSAGE_TAGS = ['DAY', 'FILE'] as const;

@@ -544,7 +544,7 @@ describe('the main menu line about new mail', () => {
 describe('the modem and the board', () => {
   it('only a number may follow ATDT', () => {
     for (const ok of ['ATDT 555-0193', 'atdt555-0193', 'ATDT 5550193', 'ATDP 555 0193', 'ATD 555.0193', 'ATDT (555) 0193', '  ATDT 555-0193  ']) {
-      expect(atStep(ok)?.connect, ok).toBe(true);
+      expect(atStep(ok)?.connect, ok).toBe('bbs');
     }
     for (const bad of ['ATDT 555-0193 anything', 'ATDT 555-0193x', 'ATDT x555-0193', 'ATDT 555-0193; ATH', 'ATDTHELLO']) {
       const r = atStep(bad);
