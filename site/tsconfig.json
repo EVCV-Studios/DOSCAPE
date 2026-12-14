@@ -4,5 +4,5 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "vite.config.ts", "../src/brand.ts", "../src/catalog.ts"]
+  "include": ["src", "vite.config.ts", "securityTxt.ts", "../src/brand.ts", "../src/catalog.ts"]
 }
