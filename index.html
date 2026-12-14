@@ -83,17 +83,19 @@
         draw();
 
         function fail(msg) {
-          if (failed) return;
+          if (failed || !box.isConnected) return; // (box is gone once the game has started)
           failed = true;
           draw(msg);
           out.insertAdjacentHTML('beforeend', '\n\nAbort, Retry, Fail? <button type="button" id="ld-retry">Retry</button>');
           box.classList.add('show');
           document.getElementById('ld-retry').onclick = function () { location.reload(); };
         }
-        // A file that will not download: say so, DOS style, and offer a retry.
+        // One of the game's own files that will not download: say so, DOS style, and offer a retry.
+        // A script somebody else added to the page (Cloudflare's statistics, blocked in site/public/_headers) is not ours.
+        function ours(url) { try { return new URL(url, location.href).host === location.host; } catch (e) { return false; } }
         addEventListener('error', function (e) {
           var t = e.target;
-          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) fail('Read error loading %BRAND_GAME%. Check your connection.');
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && ours(t.src || t.href)) fail('Read error loading %BRAND_GAME%. Check your connection.');
         }, true);
         var slow = setTimeout(function () { if (!failed) out.insertAdjacentText('beforeend', '\n\nThis is taking a while. A slow connection?'); }, 15000);
 

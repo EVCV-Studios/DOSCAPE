@@ -62,6 +62,10 @@ In the Pages project: **Metrics → Web Analytics → Enable**. Nothing in the c
 changes. Don't add Google Analytics or anything that sets cookies without a
 consent banner and an updated Cookies & Storage page.
 
+It starts with the next deployment (**Deployments → ⋯ → Retry deployment**).
+Only the website is counted: Cloudflare adds its script to the game's page too,
+but the `/play/*` policy in `site/public/_headers` stops it loading there.
+
 Check: **Analytics & Logs → Web Analytics** shows your visit within minutes.
 
 ## 7. Search engines
