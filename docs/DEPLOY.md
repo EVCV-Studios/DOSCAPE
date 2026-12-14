@@ -55,6 +55,25 @@ inbox as the destination (click the link Cloudflare emails), then rules for
 
 Check: an email to support@playdoscape.com arrives.
 
+**Fake email is refused.** Nothing sends as `@playdoscape.com`, so since 14
+December 2026 the `_dmarc` DNS record (DMARC) says `p=reject`: mail providers
+should refuse anything claiming to come from the domain. Receiving and
+forwarding aren't affected. Reports go to Cloudflare: **Email → DMARC
+Management**.
+
+**Before sending anything as `@playdoscape.com`** (from 20i, or any other
+service), or that mail will be refused:
+
+1. In 20i, set up the domain for email and turn on its DKIM signature. Add the
+   DKIM record 20i gives for playdoscape.com to Cloudflare DNS. On
+   tardigeddon.com it's named `s1._domainkey`, but don't copy that record: each
+   domain has its own key.
+2. Add 20i to the existing SPF record. Don't create a second one, as two SPF
+   records break both: `v=spf1 include:_spf.mx.cloudflare.net include:spf.stackmail.com ~all`
+3. Leave the MX records alone. They point at Cloudflare, which forwards the mail.
+4. Send a test to a Gmail address and open **⋮ → Show original**: SPF, DKIM and
+   DMARC should all say PASS. Only then send to players.
+
 ## 6. Visit statistics (Cloudflare Web Analytics)
 
 Cookie-free, so no consent banner is needed, and the legal pages describe it.
@@ -82,3 +101,12 @@ and `/support`).
 - Fill the legal pages' placeholders and have a solicitor review them (`site/legal/README.md`), then remove those pages from `UNDER_REVIEW` in `site/src/pages/Legal.tsx`.
 - When each store listing is public, flip its switch in `APPS` (`site/src/config.ts`).
 - When the social accounts exist, add them to `site/src/social.ts`.
+
+## 9. Bot settings in Cloudflare
+
+In the domain's dashboard, **Security → Settings → Bot traffic**:
+
+- **AI Labyrinth: on.** Hidden links that waste the time of bots that ignore the rules.
+- **Bot Fight Mode: off.** The site is static, so it would protect little. Once
+  LOCKNET is on this domain it could block the apps and the payment messages
+  from Stripe, Apple and Google, and the free plan can't exempt them.
