@@ -1,6 +1,7 @@
 // The pages of the main menu: MAIN, CHAPTERS, PROGRESS, SETTINGS, USER,
 // HELP and ABOUT, plus yes/no and message boxes.
 
+import { CHEATS, foundCheats } from '../eggs/cheats';
 import type { Menu, Page, Item } from './menu';
 import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
 import { statusFor, fmtTime, type State } from '../engine/game';
@@ -203,6 +204,8 @@ function progressPage(app: App): Page {
       const found = p.secrets.filter((s) => (SECRETS as readonly string[]).includes(s)).length;
       lines.push('', `Chapters escaped .. ${chaptersDone(p)} of ${LAST_CHAPTER}`);
       lines.push(`Secrets found ..... ${found} of ${SECRETS.length}`);
+      const cheats = foundCheats(p).length;
+      if (cheats) lines.push(`Cheats found ...... ${cheats} of ${CHEATS.length}`); // not a word about them until the first
       const ach = achievements(p);
       lines.push(`Achievements ...... ${unlockedCount(ach)} of ${ach.length}`);
       const gl = glyphCounts(p);

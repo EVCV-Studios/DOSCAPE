@@ -20,6 +20,7 @@ import { glyphMissedLines, noteGlyph } from './engine/glyphs';
 export function noteWin(profile: Profile, run: State, modeBefore: string, now = Date.now(), met?: string[]): boolean {
   if (modeBefore === 'won' || (run.mode as string) !== 'won') return false;
   if (run.chapter === DAILY_CHAPTER) return false; // the daily disk is scored by finishTurn
+  if (run.helped) return false; // a helper cheat was on: nothing is recorded
   recordWin(profile, run);
   const at = run.finishedAt || now;
   const days = checkChallenges(profile.mail, BOOK, {
@@ -39,6 +40,7 @@ export function glyphTurn(profile: Profile, run: State, modeBefore: string, line
   // The weekly challenge is kept apart from the story (src/locknet/weekly.ts): it may be a chapter the player
   // has not reached or bought, so a glyph found there is not kept, and its win gets no line.
   if (weekly) return false;
+  if (run.helped) return false; // a helper cheat was on: its glyph is not kept either
   const changed = noteGlyph(profile, run);
   lines.push(...glyphMissedLines(profile, run, modeBefore));
   return changed;
@@ -51,6 +53,10 @@ export function glyphTurn(profile: Profile, run: State, modeBefore: string, line
  */
 export function finishTurn(profile: Profile, run: State, modeBefore: string, lines: Line[], met?: string[]): boolean {
   if (modeBefore === 'won' || (run.mode as string) !== 'won') return false;
+  if (run.helped) {
+    lines.push({ text: '', kind: 'text' }, { text: 'TRAINED RUN: you got out, but it does not count.', kind: 'sys' });
+    return false;
+  }
   if (run.chapter !== DAILY_CHAPTER) return noteWin(profile, run, modeBefore, Date.now(), met);
   const change = recordDaily(profile, run);
   lines.push(...dailyLines(profile, run, change));

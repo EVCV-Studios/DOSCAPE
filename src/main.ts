@@ -43,6 +43,10 @@ import { dayNumber } from './engine/mail';
 import { atStep, bbsStart, bbsStep, bbsPrompt, type AtResult, type BbsState } from './eggs/bbs';
 import { playTimed } from './ui/eggs/bbs';
 import { runFall } from './ui/eggs/fall';
+import { isOn, markHelped, trainerStep, type TrainerResult } from './eggs/cheats';
+import { newNarrator, remark } from './eggs/narrator';
+import { boing, kazoo, slideWhistle } from './eggs/sillysound';
+import { meltOld, wrapWords } from './ui/eggs/melt';
 import { idleTracker, SAVER_IDLE_MS } from './eggs/idle';
 import { startSaver } from './ui/eggs/saver';
 import { nextGenericHint } from './eggs/hints';
@@ -146,7 +150,16 @@ function applySettings() {
   document.body.classList.toggle('noscan', !st.scanlines);
   if (run) run.sound = st.sound;
   if (!st.sound) drives.quiet(0.3);
+  showCheats();
 }
+/** Is this cheat working right now? Never in the daily disk or the weekly challenge, which are the same for everyone. */
+const cheating = (id: string) => isOn(profile, id) && !(mode === 'game' && (weekly || run?.chapter === DAILY_CHAPTER));
+/** The trainer toys that change the look of the screen. Called whenever the screen changes hands. */
+function showCheats() {
+  document.body.classList.toggle('ch-flip', cheating('flip'));
+  document.body.classList.toggle('ch-melt', cheating('melt'));
+}
+const narrator = newNarrator();
 const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
 const modemSnd = (k: ModemSound, digits?: string) => { if (profile.settings.sound) modem(k, digits); };
 
@@ -211,6 +224,7 @@ function addLine(kind: string, text = ''): HTMLDivElement {
 }
 
 function updateStatus() {
+  showCheats();
   const show = mode === 'game' && !!run;
   if (show) {
     const [l, r] = statusFor(run!);
@@ -246,6 +260,7 @@ async function print(lines: Line[], charMs = SPEED_MS[profile.settings.speed]) {
       el.textContent = line.text;
       if (line.kind === 'title') snd('title');
     }
+    if (cheating('melt')) wrapWords(el);
     scrollDown();
   }
   skip = false;
@@ -281,6 +296,7 @@ function openPuzzle(id: PuzzleId) {
       const was: string = run.mode;
       if (run.boards) { delete run.boards[id]; if (!Object.keys(run.boards).length) delete run.boards; }
       if (weekly) notePuzzle(weekly, id);
+      else if (run.chapter !== DAILY_CHAPTER) markHelped(profile, run);
       const lines = solvePuzzle(run, id);
       // A puzzle can end the chapter, exactly like a typed command: record the win the same way.
       const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
@@ -368,7 +384,7 @@ async function boot() {
   const full = profile.settings.startup;
   if (profile.settings.sound) {
     drives.powerOn();
-    if (!full) drives.quiet(2);
+    if (!full) { drives.quiet(2); if (isOn(profile, 'kazoo')) kazoo(); }
   }
   if (!reduced) {
     crt.classList.add('warm');
@@ -461,7 +477,9 @@ async function post(): Promise<boolean> {
       skip = false;
     } else if ('sfx' in st) {
       if (!fx || skip) continue;
-      if (st.sfx === 'beep') snd('post');
+      if (isOn(profile, 'kazoo') && st.sfx !== 'seek') {
+        if (st.sfx === 'beep') kazoo(); else if (st.sfx === 'floppy') boing(st.from); else slideWhistle(st.from);
+      } else if (st.sfx === 'beep') snd('post');
       else if (st.sfx === 'floppy') drives.floppy(st.from);
       else if (st.sfx === 'seek') drives.seek(st.ms, st.from);
       else drives.cdrom(st.from);
@@ -710,6 +728,8 @@ async function runGame(text: string) {
   // (and in the weekly challenge, whose replay on LOCKNET has no token gate)
   const gate = run.chapter === DAILY_CHAPTER || weekly ? undefined : hintGate(profile, Date.now(), saveProfile, run);
   const sent = weekly ? noteCommand(weekly, cmd) : cmd; // the weekly challenge records exactly what the engine is given
+  if (!weekly && run.chapter !== DAILY_CHAPTER) markHelped(profile, run);
+  const hinted = run.hints;
   const lines = step(run, sent, Date.now(), { hintGate: gate });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
@@ -720,6 +740,11 @@ async function runGame(text: string) {
   if (changed) saveProfile();
   saveRun();
   const bad = lines.some((l) => l.kind === 'alert');
+  // Only while exploring: not over a quiz, a win or a puzzle that is about to open.
+  if (cheating('rude') && run.mode === 'play' && !lines.some((l) => l.text.startsWith('\u0000'))) {
+    const said = remark(narrator, { hint: run.hints > hinted, bad });
+    if (said) lines.push(said);
+  }
   snd(bad ? 'error' : 'enter');
   if (bad && !reduced) {
     crt.classList.remove('shake');
@@ -826,12 +851,32 @@ async function runUnseal(text: string, r: UnsealResult) {
   scrollDown();
 }
 
+/** TRAINER: try a code, or switch a cheat that was found. */
+async function runTrainer(text: string, r: TrainerResult) {
+  addLine('echo', `${promptOf(cwd)}${text}`);
+  if (r.changed) {
+    saveProfile();
+    showCheats();
+    if (r.on === 'melt') { // start with what is already on the screen
+      for (const el of Array.from(screen.children)) wrapWords(el as HTMLElement);
+      requestAnimationFrame(() => requestAnimationFrame(() => meltOld(screen)));
+    }
+  }
+  if (r.on === 'kazoo' && profile.settings.sound) kazoo(); else snd(r.on ? 'title' : 'enter');
+  await print(r.lines, 0);
+  addLine('text', '');
+  refreshPrompt();
+  scrollDown();
+}
+
 async function runDos(text: string) {
   if (bbs) { await runBbs(text); return; }
   const at = atStep(text);
   if (at) { await runModem(text, at); return; }
   const unseal = unsealStep(profile, text);
   if (unseal) { await runUnseal(text, unseal); return; }
+  const trainer = trainerStep(profile, text);
+  if (trainer) { await runTrainer(text, trainer); return; }
   const prompt = promptOf(cwd);
   addLine('echo', `${prompt}${text}`);
   const res = dosStep(cwd, text, new Date(), dosExtras(profile));
@@ -859,6 +904,7 @@ async function runDos(text: string) {
 async function submit(text: string) {
   if (busy || puzzleOpen) return;
   const cmd = text.trim();
+  if (cheating('melt')) meltOld(screen);
   if (cmd) { history.push(cmd); histIdx = history.length; }
   if (mode === 'game') await runGame(text);
   else if (mode === 'dos') await runDos(cmd);

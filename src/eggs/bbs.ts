@@ -252,6 +252,16 @@ export const BOARDS: Board[] = [
           'Type G. It matters that you say goodbye.',
         ],
       },
+      {
+        from: 'ROOM4', to: 'ALL', date: '11-03-93', subject: 'trainer codes',
+        body: [
+          'My cousin says there is a trainer code that gives you',
+          'every key in the building. My cousin lies.',
+          '',
+          'This one is real, I tried it: TRAINER GORGONZOLA',
+          'Do not read anything important until it wears off.',
+        ],
+      },
     ],
   },
 ];

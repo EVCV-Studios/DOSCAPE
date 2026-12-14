@@ -1,6 +1,6 @@
 # DOSCAPE: cheat codes, secret levels, the shop's phone line and more retro
 
-**A plan. Only the shop's phone number is built.** The rest waits until the current testing is done.
+**Built so far: the shop's phone number, and the trainer with its first four toys.** The rest is a plan.
 
 The aim is the feel of the old days: codes passed around the playground that open
 secret levels and make the game do silly things. DOSCAPE comes first, then the
@@ -22,7 +22,9 @@ the reward that links them.
 
 ## The trainer
 
-Players find `TRAINER.COM` in `C:\GAMES`, which is nearly empty today. They type
+**Built, with four toys.** How it works is in `EASTER-EGGS.md`, under "TRAINER.COM".
+
+Players find `TRAINER.COM` in `C:\GAMES`. They type
 `TRAINER <code>` at the DOS prompt, and each cheat found stays in a list they can
 switch on and off. It works with the phone's on-screen keyboard.
 
@@ -36,13 +38,14 @@ Keep a separate "Cheats found n/N" count, so "Secrets found" does not change.
 
 ## Where the codes could hide
 
-- The BIOS supervisor password box, which only says PASSWORD DISABLED today
+Already used by the toys: the BIOS supervisor password box, the PANES About box, a post on
+the KEYHOLE board, and `TRAINER.TXT` itself. Still free:
+
 - A second BBS phone number
 - Winning Patience
 - The `LEAVES.COM` message
 - The sealed true ending
 - A GHOST rank
-- The PANES About box
 - `XYZZY`, which does nothing today
 
 Every clue must be inside the game. No code may need a web search. Players can share
@@ -132,21 +135,21 @@ They are small, instantly recognised, and good in a short video.
 ## Build order, after testing
 
 1. The shop's phone number: **done**
-2. The trainer, the "does not count" rule and four toys
+2. The trainer, the "does not count" rule and four toys: **done**
 3. The first five retro touches
-4. Helpers, and codes hidden in the existing secrets
+4. Helpers, and codes hidden in the existing secrets. A chapter won with a helper is not
+   recorded, so decide whether "Press ENTER for the next chapter" should still work after it
 5. The first Disk 0 level, with its cracktro
 6. The website mainframe and its code
 7. TardiGeddon
 
 The other retro touches arrive one or two at a time with new disks.
 
-## Where the cheats fit in the code
+## Where the rest fits in the code
 
 | Piece | Place |
 |---|---|
-| The `TRAINER` command | `runDos` in `src/main.ts`, before `dosStep`; add the name to `RESERVED_COMMANDS` in `src/engine/dos.ts` |
-| Keeping helper runs out of records | `noteWin`, `glyphTurn` and `finishTurn` in `src/session.ts` |
+| A new cheat | Add it to `CHEATS` in `src/eggs/cheats.ts`, and its code to the test |
 | Jumping only to owned chapters | `canPlay` in `src/diskgate.ts` |
-| Cheats off in the weekly and daily games | `beginWeekly` and `beginDaily` in `src/main.ts` |
+| Cheats off in the weekly and daily games | Done: ask `cheating(id)` in `src/main.ts`, never the profile |
 | Secret levels outside the menus | `setTransientChapter`, as `src/daily.ts` uses it |
