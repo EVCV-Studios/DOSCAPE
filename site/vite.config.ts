@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { securityTxt } from './securityTxt';
 
 const CHAPTERS_DIR = join(import.meta.dirname, '..', 'chapters');
 
@@ -34,9 +35,19 @@ function chapterTitles(): Plugin {
   };
 }
 
+/** /.well-known/security.txt: where to report a security problem (docs/WEBSITE.md). */
+function securityFile(): Plugin {
+  return {
+    name: 'security-txt',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '.well-known/security.txt', source: securityTxt(new Date()) });
+    },
+  };
+}
+
 export default defineConfig({
   root: import.meta.dirname,
-  plugins: [react(), chapterTitles()],
+  plugins: [react(), chapterTitles(), securityFile()],
   build: { outDir: '../dist-site', emptyOutDir: true },
   server: { port: 5174 },
 });
