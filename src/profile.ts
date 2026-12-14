@@ -4,6 +4,7 @@
 
 import { RANKS, rankFor, type Rank, type State } from './engine/game';
 import { LAST_CHAPTER, layoutOf } from './engine/chapters';
+import { VARIANT_LETTERS } from './engine/variants';
 import { newStreak, fixStreak, fixDailyResult, type Streak, type DailyResult } from './streak';
 import { fixMail, newMail, type MailState } from './engine/mailstate';
 
@@ -138,6 +139,10 @@ function fixChapters(x: unknown): Record<number, ChapterRecord> {
       plays: whole(v.plays), done: v.done === true, bestTimeMs: whole(v.bestTimeMs), bestMoves: whole(v.bestMoves),
       fewestHints: whole(v.fewestHints), bestRank: (RANKS as readonly string[]).includes(v.bestRank as string) ? (v.bestRank as Rank) : 'LUCKY',
     };
+    // Only for a cleared chapter, and only real layout names. With none left the record is like an old one: cleared as A.
+    const seen = v.layouts;
+    const layouts = v.done === true && Array.isArray(seen) ? VARIANT_LETTERS.filter((l) => seen.includes(l)) : [];
+    if (layouts.length) out[n].layouts = layouts;
   }
   return out;
 }

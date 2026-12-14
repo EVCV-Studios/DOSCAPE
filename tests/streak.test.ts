@@ -237,4 +237,19 @@ describe('the profile remembers which layouts were cleared', () => {
     recordWin(p, s);
     expect(p.chapters[2].layouts).toEqual(['A', 'C']);
   });
+
+  it('keeps them through a reload and a save code', () => {
+    const p = newProfile();
+    p.chapters[2] = { plays: 3, done: true, bestTimeMs: 9000, bestMoves: 60, fewestHints: 1, bestRank: 'LOCKSMITH', layouts: ['B', 'C'] };
+    expect(layoutsCleared(fixProfile(JSON.parse(JSON.stringify(p))).chapters[2])).toEqual(['B', 'C']);
+    expect(layoutsCleared(importCode(exportCode(p, null))?.p.chapters[2])).toEqual(['B', 'C']);
+  });
+
+  it('drops junk layouts from a damaged save', () => {
+    const load = (layouts: unknown, done = true) =>
+      layoutsCleared(fixProfile({ v: 1, chapters: { 2: { plays: 1, done, layouts } } } as never).chapters[2]);
+    expect(load(['C', 'A', 'C', 'Z', 5, null])).toEqual(['A', 'C']);
+    for (const bad of [undefined, null, 'B', {}, [], ['Z']]) expect(load(bad), String(bad)).toEqual(['A']);
+    expect(load(['A', 'B'], false)).toEqual([]); // never cleared, so no layouts either
+  });
 });
