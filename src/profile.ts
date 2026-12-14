@@ -47,6 +47,9 @@ export interface Bios {
   bootFromA: boolean;
 }
 
+/** Cheat ids, in the order found. Ids this version does not know are kept, so an older game never forgets a newer one's. */
+export interface CheatState { found: string[]; on: string[] }
+
 export const BIOS_DEFAULTS: Bios = { quickPost: false, floppySeek: true, bootFromA: false };
 
 export interface ChapterRecord {
@@ -88,6 +91,8 @@ export interface Profile {
   member: Membership | null;
   /** Hint stages whose final line has been paid for, by "<chapter>:<layout>": a restart does not charge again. */
   paidHints: Record<string, string[]>;
+  /** Cheats found with TRAINER.COM, and the ones switched on (src/eggs/cheats.ts). */
+  cheats: CheatState;
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
@@ -106,6 +111,7 @@ export function newProfile(now = Date.now()): Profile {
     glyphs: [], unsealed: [],
     streak: newStreak(), daily: null,
     tokens: { free: 3, day: '', paid: 0 }, member: null, paidHints: {},
+    cheats: { found: [], on: [] },
   };
 }
 
@@ -145,6 +151,14 @@ function fixChapters(x: unknown): Record<number, ChapterRecord> {
     if (layouts.length) out[n].layouts = layouts;
   }
   return out;
+}
+
+/** Cheats from a save that may be damaged: short texts, no repeats, and only a found cheat can be on. */
+function fixCheats(x: unknown): CheatState {
+  const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((i): i is string => typeof i === 'string' && i.length > 0 && i.length <= 40))].slice(0, 200) : []);
+  const c = isRec(x) ? x : {};
+  const found = ids(c.found);
+  return { found, on: ids(c.on).filter((i) => found.includes(i)) };
 }
 
 function fixSettings(x: unknown): Settings {
@@ -190,6 +204,7 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     daily: fixDailyResult(p.daily),
     ...fixWallet(p),
     paidHints: fixPaidHints(p.paidHints),
+    cheats: fixCheats(p.cheats),
   };
 }
 

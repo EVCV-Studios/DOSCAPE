@@ -63,6 +63,7 @@ export function setupMain(c: SetupCtx): Page {
             label: 'Enter Password:', max: 8, value: '', allowed: /^[A-Z0-9]$/,
             done: () => m.open(msg(c, 'SUPERVISOR PASSWORD', [
               'PASSWORD DISABLED !!!', '', 'Nothing in this machine is worth locking.',
+              'Last trainer code used: KAZOO',
             ]), true),
           },
           items: () => [],

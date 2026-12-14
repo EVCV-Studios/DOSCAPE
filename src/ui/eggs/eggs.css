@@ -54,7 +54,22 @@
 .eg-fall-msg { position: absolute; left: 0; white-space: pre; color: var(--fg-hi); background: var(--bg-edge); opacity: 0; transition: opacity 0.5s; }
 .eg-fall-msg.show { opacity: 1; }
 
+/* ── Trainer toys (body classes set by showCheats in src/main.ts) ──────── */
+/* Upside down: each part of the text screen turns round, and they swap places. Menus, puzzles and PANES do not. */
+body.ch-flip .crt > :is(.status, .screen, .prompt), body.ch-flip .eg-fall { transform: rotate(180deg); }
+body.ch-flip .crt > .prompt { order: 1; }
+body.ch-flip .crt > .screen { order: 2; }
+body.ch-flip .crt > .status { order: 3; }
+body.ch-flip .crt > :is(.screen, .prompt) { width: 100%; justify-self: end; }
+
+/* Melting: words sag once the next command is typed (src/ui/eggs/melt.ts). */
+body.ch-melt .eg-melt > span {
+  display: inline-block; max-width: 100%; transform-origin: 50% 0; transition: transform 2.6s cubic-bezier(0.5, 0, 0.6, 1);
+}
+body.ch-melt .eg-melt.gone > span { transform: translateY(var(--dy)) skewX(var(--sk)) scaleY(var(--sy)); }
+
 @media (prefers-reduced-motion: reduce) {
+  body.ch-melt .eg-melt > span { transition: none; }
   .eg-fall-msg { transition: none; }
   .eg-btn:active { transform: none; }
 }

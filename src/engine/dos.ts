@@ -70,6 +70,25 @@ const DRIVE = d({
   }),
   GAMES: d({
     'README.TXT': f('Nothing installed yet.\n\nPlease insert Disk 2.'),
+    // Answered by trainerStep in src/eggs/cheats.ts, before this drive is asked.
+    'TRAINER.COM': exe(7331),
+    'TRAINER.TXT': f([
+      'TRAINER 1.0',
+      'left here by THE BISCUIT CARTEL',
+      '',
+      'Every machine has codes in it.',
+      'Type TRAINER and then the code.',
+      'Type TRAINER alone to see your list.',
+      '',
+      'To see if it works, try:',
+      'TRAINER PANCAKE',
+      '',
+      'We hid the others where nobody looks:',
+      'the box that says who made a thing,',
+      'the password a machine asks for before',
+      'it wakes up, and a board that stays up',
+      'after hours.',
+    ].join('\n')),
   }),
   MAIL: d({
     'MAIL.EXE': exe(61440, 'mail'),
@@ -85,7 +104,7 @@ const DRIVE = d({
 /** Commands the prompt answers itself, or hands to the modem or the game: a program can never be run under one of these names. */
 export const RESERVED_COMMANDS: readonly string[] = [
   'CLS', 'VER', 'HELP', 'DIR', 'MEM', 'DATE', 'TIME', 'ECHO', 'CD', 'CHDIR', 'TYPE', 'DEL', 'ERASE', 'RD', 'RMDIR', 'MD', 'MKDIR',
-  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', B.exe,
+  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', B.exe,
 ];
 /** The modem takes AT, ATZ, ATH, ATI, ATE and ATD... (see atStep in src/eggs/bbs.ts), whatever follows. */
 export const MODEM_NAME = /^AT(?:[DZHIE]|$)/;

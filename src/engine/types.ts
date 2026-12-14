@@ -45,6 +45,8 @@ export interface State {
   boards?: Record<string, number[]>;
   /** This run has found its chapter's glyph (the action `glyph: true`). The profile keeps it for good (see src/engine/glyphs.ts). */
   glyph?: true;
+  /** A helper cheat was on during this run, so it does not count (see src/eggs/cheats.ts). The engine never reads it. */
+  helped?: true;
 }
 
 /** Collects the lines a command prints. */

@@ -262,6 +262,28 @@ run this."). `FALL_FILE` in `src/eggs/fall.ts` holds the name.
 for a later chapter; `README.TXT` or an earlier mail should say something
 about `C:\TEMP` so that the file is findable.
 
+## 5. TRAINER.COM (cheat codes)
+
+**What it is.** `TRAINER <code>` at the DOS prompt, from any folder. Each code found stays in
+a numbered list: `TRAINER` shows it, `TRAINER <number>` switches one, `TRAINER OFF` switches
+them all off. The program and its notes are in `C:\GAMES`.
+
+| Toy | What it does | Where its code is |
+|---|---|---|
+| Upside down | Turns the DOS and game screen over. Menus, puzzles and PANES stay upright | `TRAINER.TXT` |
+| Melting text | Old words sag when the next command is typed; the newest text stays crisp | KEYHOLE board, AFTER HOURS |
+| Rude narrator | Remarks about the player in story chapters, never about the room | PANES About box |
+| Silly boot | A kazoo, a boing and a slide whistle at power on | BIOS supervisor password |
+
+The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one**:
+`tests/eggs/cheats.test.ts` holds them all. For App Review, copy that list into the notes.
+
+- **Toys are off in the daily disk and the weekly challenge.** `cheating(id)` in `src/main.ts` decides.
+- **Helper rule.** There are no helpers yet, but the rule is in: a turn taken with one on sets
+  `helped` on the run for good, and `src/session.ts` then records nothing for it.
+- **Saved** as `Profile.cheats` (`found` and `on`). It is not a secret and earns no achievement;
+  PROGRESS shows "Cheats found" once there is one.
+
 ## Open questions for the designer
 
 - Where is `LEAVES.COM` hidden, and what does its message say?

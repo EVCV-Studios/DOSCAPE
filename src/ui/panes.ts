@@ -262,7 +262,7 @@ export function openPanes(root: HTMLElement, opts: Opts) {
   }
 
   function about(desk: HTMLElement) {
-    box(desk, `About ${B.gui}`, LOGO, `${B.gui} Version 3.1\nCopyright (C) 1992\n${B.company}\n\nFree memory: 384 KB`, [['OK', () => {}]]);
+    box(desk, `About ${B.gui}`, LOGO, `${B.gui} Version 3.1\nCopyright (C) 1992\n${B.company}\n\nFree memory: 384 KB\nTrainer code: MOODSWING`, [['OK', () => {}]]);
   }
 
   function jotter(desk: HTMLElement) {
