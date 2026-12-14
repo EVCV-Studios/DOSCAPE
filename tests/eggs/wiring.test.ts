@@ -2,7 +2,7 @@
 // mail and the programs must agree on, the secrets, the achievements, the hint list.
 
 import { describe, it, expect } from 'vitest';
-import { BBS_NUMBER as MAIL_BBS, PATIENCE_CODE as MAIL_CODE, storyMail } from '../../src/engine/mail';
+import { BBS_NUMBER as MAIL_BBS, SHOP_NUMBER, PATIENCE_CODE as MAIL_CODE, storyMail } from '../../src/engine/mail';
 import { BOOK } from '../../src/engine/mailbook';
 import { BBS_NUMBER, BBS_DIGITS, atStep } from '../../src/eggs/bbs';
 import { PATIENCE_CODE, isPatienceCode } from '../../src/eggs/patience';
@@ -22,8 +22,13 @@ describe('one source of truth for the shared constants', () => {
   });
   it('story day 5 contains the BBS number, and dialling it connects', () => {
     expect(text(5)).toContain(BBS_NUMBER);
-    expect(atStep(`ATDT ${BBS_NUMBER}`)?.connect).toBe(true);
+    expect(atStep(`ATDT ${BBS_NUMBER}`)?.connect).toBe('bbs');
     expect(BBS_DIGITS).toBe(BBS_NUMBER.replace(/\D/g, ''));
+  });
+  it('the shop number is printed in plain sight: story day 5 and MODEM.TXT', () => {
+    expect(text(5)).toContain(SHOP_NUMBER);
+    expect(dosStep(['DOS'], 'type modem.txt').lines.map((l) => l.text).join('\n')).toContain(SHOP_NUMBER);
+    expect(atStep(`ATDT ${SHOP_NUMBER}`)?.connect).toBe('shop');
   });
   it('story day 12 contains the Patience code, and the game accepts it', () => {
     expect(text(12)).toContain(PATIENCE_CODE);
@@ -78,7 +83,7 @@ describe('the screensaver generic hints', () => {
 });
 
 describe('MODEM.TXT', () => {
-  it('is on the drive in C:\DOS and explains ATDT without giving the number away', () => {
+  it('is on the drive in C:\DOS and explains ATDT without giving the board\'s number away', () => {
     const t = dosStep(['DOS'], 'type modem.txt', new Date(), dosExtras(newProfile(0))).lines.map((l) => l.text).join('\n');
     expect(t).toContain('ATDT');
     expect(t).not.toContain(BBS_NUMBER);

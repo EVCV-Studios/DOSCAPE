@@ -5,6 +5,7 @@
 import type { Line } from './game';
 import { BRAND as B } from '../brand';
 import { SEALED_DIR } from './glyphtext.ts';
+import { SHOP_NUMBER } from './mail.ts';
 
 type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: number; text?: string; run?: Launch; fall?: string; date?: string; time?: string };
 /** What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves). */
@@ -61,6 +62,10 @@ const DRIVE = d({
       'ATDT      Dial by tone:  ATDT <number>',
       'ATH       Hang up',
       'ATZ       Reset the modem',
+      '',
+      'NUMBERS',
+      `${SHOP_NUMBER}  ${B.company} Mail Order`,
+      '(the rest of this page has been torn off)',
     ].join('\n')),
   }),
   GAMES: d({

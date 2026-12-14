@@ -5,7 +5,7 @@
 # 1, 2, 3 ... with no gaps. After the last one, no more story mail arrives.
 #
 # Names come from tags, never typed in: <NET> <COMPANY> <PC> <GUI> <EXE> <GAME>,
-# <BBS> (the board's phone number), <PATIENCE> (the card game's code), <DAY>.
+# <BBS> (the board's phone number), <SHOP> (the shop's), <PATIENCE> (the card game's code), <DAY>.
 # A hunt may use <FILE> for its file's name.
 #
 # The side story, in short: the PC in your hands sat in Building 4 of
@@ -97,6 +97,9 @@ days:
       - ""
       - "Type that at the DOS prompt. It will make a noise."
       - "That is normal. Do not touch the phone."
+      - ""
+      - "(<COMPANY> Mail Order is <SHOP>. That line"
+      - "is for shopping. Mine is for talking.)"
       - ""
       - "Be polite. I log everything."
 

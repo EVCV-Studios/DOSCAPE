@@ -1,18 +1,19 @@
 // The bulletin board: a dial-up BBS you reach from the DOS prompt with
 // ATDT <number>. Pure: no screen, no clock, no sound. Two parts:
-//   1. the modem (atStep): AT commands, dialling, BUSY / NO CARRIER
+//   1. the modem (atStep): AT commands, dialling, BUSY / NO CARRIER. It also reaches the shop.
 //   2. the board (bbsStart / bbsStep): a text-mode menu, run one line at a time
 // so both can sit inside the DOS prompt loop. See docs/EASTER-EGGS.md.
 
 import { BRAND as B } from '../brand';
 import type { Line } from '../engine/types';
-import { BBS_NUMBER } from '../engine/mail';
+import { BBS_NUMBER, SHOP_NUMBER } from '../engine/mail';
 
 // The board's number lives in src/engine/mail.ts (day 5's mail gives it), so the mail and the
 // board can never disagree. Re-exported here for the modem and its tests.
 export { BBS_NUMBER };
 /** The number with only digits, which is what the modem compares. */
 export const BBS_DIGITS = BBS_NUMBER.replace(/\D/g, '');
+const SHOP_DIGITS = SHOP_NUMBER.replace(/\D/g, '');
 export const BBS_NAME = 'THE KEYHOLE';
 export const BBS_SYSOP = 'TUMBLER';
 export const BAUD = 2400;
@@ -28,8 +29,8 @@ export interface TimedLine { text: string; ms: number; kind?: Line['kind'] }
 export interface AtResult {
   /** Everything printed at once (modem replies). Empty when `seq` is used. */
   lines: Line[];
-  /** The board answered: print `seq` line by line, then call bbsStart(). */
-  connect?: boolean;
+  /** Who answered: print `seq` line by line, then call bbsStart() for the board, or open Mail order for the shop. */
+  connect?: 'bbs' | 'shop';
   /** A paced sequence (dialling, rings, CONNECT). Always set when `connect` is. */
   seq?: TimedLine[];
   /** Which sound the caller may play: dial tones, handshake, busy tone. */
@@ -81,10 +82,11 @@ export function atStep(input: string): AtResult | null {
   const dialling: TimedLine[] = [
     { text: `DIALING ${shown}...`, ms: 400 },
   ];
-  if (digits === BBS_DIGITS) {
+  const connect = digits === BBS_DIGITS ? 'bbs' : digits === SHOP_DIGITS ? 'shop' : undefined;
+  if (connect) {
     return {
       lines: [],
-      connect: true,
+      connect,
       sound: 'dial-connect',
       seq: [
         ...dialling,
@@ -93,6 +95,11 @@ export function atStep(input: string): AtResult | null {
         { text: '', ms: 1200 },
         { text: `CONNECT ${BAUD}`, ms: 1800, kind: 'sys' },
         { text: '', ms: 300 },
+        ...(connect === 'shop' ? [
+          { text: `${B.company.toUpperCase()} MAIL ORDER`, ms: 300, kind: 'title' as const },
+          { text: 'An operator is fetching the catalog...', ms: 400 },
+          { text: '', ms: 900 },
+        ] : []),
       ],
     };
   }

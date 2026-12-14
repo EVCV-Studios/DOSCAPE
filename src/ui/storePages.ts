@@ -15,6 +15,7 @@ import { CHANNEL, buy, displayPrice, restorePurchases, sellsHere, type PurchaseR
 import { storefrontName } from '../billing/none';
 import type { Profile } from '../profile';
 import { BRAND as B } from '../brand';
+import { SHOP_NUMBER } from '../engine/mail';
 import { ownsChapterDisk, CHAPTERS_PER_DISK } from '../diskgate';
 import { getChapter } from '../engine/chapters';
 
@@ -55,15 +56,19 @@ function productItem(app: App, p: Product): Item {
   };
 }
 
-export function storePage(app: App): Page {
+/** The shop's front page. `onLeave`: where Back goes when it was not opened from a menu (the modem hangs up and returns to DOS). */
+export function storePage(app: App, onLeave?: () => void): Page {
   const n = (list: Product[]) => list.filter((d) => owns(app.profile, d.id)).length;
   return {
     title: `${B.company.toUpperCase()} MAIL ORDER`,
+    back: onLeave,
     body: () => [
       `Thank you for playing ${B.game}!`,
       '',
       'The story goes on across many disks, ten chapters on each. Order the next disk and it arrives in your drive at once.',
       ...(isMember(app.profile) ? ['', `${B.net} member: every disk out now is already yours.`] : []),
+      '',
+      `Order by modem, day or night: ATDT ${SHOP_NUMBER}`,
     ],
     items: () => [
       { label: 'Story disks', value: () => `${n(DISKS)}/${DISKS.length}`, info: () => 'New chapters, ten per disk.', act: () => app.menu.open(disksPage(app)) },

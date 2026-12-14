@@ -39,7 +39,7 @@ day, and a player can hold at most 2. The mail itself stores no streak.
 | `file` | hunt. `dir`, `name` (8.3) and `text` (story), or `base`, `ext`, `text` (pools: the day number is added to `base`; the message must say `<FILE>`). The text must hold an answer |
 | `file.run: fall`, `file.fall` | A program (`.COM`/`.EXE`) with no text. Running it leaves up to 3 lines (40 characters) on a cleared screen, and they hold the answer |
 
-Never type a name: use `<NET>`, `<COMPANY>`, `<PC>`, `<GUI>`, `<EXE>`, `<GAME>`, `<BBS>`
+Never type a name: use `<NET>`, `<COMPANY>`, `<PC>`, `<GUI>`, `<EXE>`, `<GAME>`, `<BBS>`, `<SHOP>`
 (the board's phone number), `<PATIENCE>` (the card game's code), `<DAY>`. Every riddle must be
 solvable in the game or from common knowledge: nothing that needs a search.
 

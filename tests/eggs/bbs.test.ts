@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   atStep, bbsStart, bbsStep, bbsPrompt, BBS_NUMBER, BBS_DIGITS, BOARDS, BULLETINS, wrongNumberReply, cleanNumber,
 } from '../../src/eggs/bbs';
+import { SHOP_NUMBER } from '../../src/engine/mail';
 
 const txt = (r: { lines: { text: string }[] }) => r.lines.map((l) => l.text).join('\n');
 
@@ -9,10 +10,21 @@ describe('modem', () => {
   it('connects on the real number, however it is typed', () => {
     for (const cmd of [`ATDT ${BBS_NUMBER}`, 'ATDT5550193', 'ATDT 5550193', 'atdt 555-0193', 'ATDP 555-0193', 'ATD 555 0193', 'ATDT 555.0193']) {
       const r = atStep(cmd);
-      expect(r?.connect, cmd).toBe(true);
+      expect(r?.connect, cmd).toBe('bbs');
       expect(r?.seq?.some((l) => l.text === 'CONNECT 2400')).toBe(true);
     }
     expect(cleanNumber(BBS_NUMBER)).toBe(BBS_DIGITS);
+  });
+  it('reaches the shop on its own number, and never the board', () => {
+    for (const cmd of [`ATDT ${SHOP_NUMBER}`, `atdt${cleanNumber(SHOP_NUMBER)}`, `ATDP ${SHOP_NUMBER}`]) {
+      const r = atStep(cmd);
+      expect(r?.connect, cmd).toBe('shop');
+      expect(r?.sound).toBe('dial-connect');
+      expect(r?.seq?.some((l) => l.text === 'CONNECT 2400')).toBe(true);
+      expect(r?.seq?.some((l) => l.text.endsWith('MAIL ORDER'))).toBe(true);
+    }
+    expect(SHOP_NUMBER).toMatch(/^555-01\d\d$/); // the range kept for fiction: never a real phone
+    expect(atStep(`ATDT ${BBS_NUMBER}`)?.seq?.some((l) => l.text.endsWith('MAIL ORDER'))).toBe(false);
   });
   it('answers wrong numbers with BUSY or NO CARRIER, the same way every time', () => {
     const seen = new Set<string>();

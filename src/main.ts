@@ -11,7 +11,7 @@ import { setupMain } from './ui/setup';
 import { openSlide } from './ui/slide';
 import { openWires } from './ui/wires';
 import { buildKeyboard, quickBbs, QUICK_GAME, QUICK_MENU, QUICK_DOS, type QuickSet } from './ui/keyboard';
-import { createMenu } from './ui/menu';
+import { createMenu, type Page } from './ui/menu';
 import { mainPage, helpPage, message, type App } from './ui/pages';
 import { insertDiskPage, storePage, packsPage } from './ui/storePages';
 import { productById } from './store';
@@ -160,19 +160,24 @@ function mailMetLines(met: string[]): Line[] {
   return [{ text: '', kind: 'text' }, { text: `${BRAND.net} MAIL: ${met.length === 1 ? 'a challenge' : met.length + ' challenges'} met. See your inbox.`, kind: 'sys' }];
 }
 
-/**
- * The mail program, started from the DOS prompt or from PANES. Back or ESC from the inbox goes back to where it
- * was started from: the same C:\> prompt (same folder), or the PANES desktop. (The main menu's own Mail item opens
- * the inbox over the menu instead, so it goes back to the menu.)
- */
-function openMail(from: 'dos' | 'panes') {
+/** Open one page on its own, with no main menu under it. The page says where leaving it goes. */
+function openAlone(page: Page) {
   menu.close();
   activeMenu = menu;
   mode = 'menu';
   setQuick(QUICK_MENU);
   setInput('');
   updateStatus();
-  menu.open(inboxPage(app, 0, { onLeave: from === 'dos' ? backToDos : backToPanes }));
+  menu.open(page);
+}
+
+/**
+ * The mail program, started from the DOS prompt or from PANES. Back or ESC from the inbox goes back to where it
+ * was started from: the same C:\> prompt (same folder), or the PANES desktop. (The main menu's own Mail item opens
+ * the inbox over the menu instead, so it goes back to the menu.)
+ */
+function openMail(from: 'dos' | 'panes') {
+  openAlone(inboxPage(app, 0, { onLeave: from === 'dos' ? backToDos : backToPanes }));
 }
 
 /** Leave the mail for the DOS prompt it was typed at, with the same folder and the screen as it was. */
@@ -738,7 +743,16 @@ async function runBbs(text: string) {
   refreshPrompt();
 }
 
-/** An AT command: the modem answers. Dialling the board's number connects to it. */
+/** The shop answered the modem: Mail order opens over the DOS prompt, and leaving it hangs up. */
+function openShop() {
+  openAlone(storePage(app, () => {
+    addLine('text', 'NO CARRIER');
+    addLine('text', '');
+    backToDos();
+  }));
+}
+
+/** An AT command: the modem answers. Dialling the board's number connects to it, and the shop's opens Mail order. */
 async function runModem(text: string, at: AtResult) {
   addLine('echo', `${promptOf(cwd)}${text}`);
   const instant = reduced || profile.settings.speed === 'instant';
@@ -756,6 +770,7 @@ async function runModem(text: string, at: AtResult) {
       busy = false;
       crt.classList.remove('busy');
     }
+    if (at.connect === 'shop') { openShop(); return; } // not a secret: the number is printed in plain sight
     const s = bbsStart(profile.name);
     bbs = s.state;
     setQuick(quickFor());
