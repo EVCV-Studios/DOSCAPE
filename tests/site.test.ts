@@ -129,6 +129,19 @@ describe('facts the website repeats', () => {
     expect(readFileSync('site/src/config.ts', 'utf8')).toContain("SITE_URL = 'https://playdoscape.com'");
   });
 
+  it('visit statistics can load on the website but never in the game (the privacy policy says so)', () => {
+    // The policy a path's rule sets: the Content-Security-Policy line under it.
+    const rules = readFileSync('site/public/_headers', 'utf8').split(/\r?\n(?=\/)/);
+    const rule = (path: string) => rules.find((r) => r.split(/\r?\n/)[0] === path) ?? '';
+    const csp = (path: string) => /^  Content-Security-Policy: (.+)$/m.exec(rule(path))?.[1] ?? '';
+    expect(csp('/*')).toContain('https://static.cloudflareinsights.com');
+    expect(csp('/play/*')).toContain("script-src 'self' 'unsafe-inline';");
+    expect(csp('/play/*')).not.toContain('cloudflareinsights');
+    // Without this the site-wide policy would apply to the game as well.
+    expect(rule('/play/*')).toContain('  ! Content-Security-Policy');
+    expect(readFileSync('site/legal/privacy-policy.md', 'utf8')).toContain('no analytics inside the game');
+  });
+
   it('only chapter titles reach the website, never a chapter file', () => {
     for (const f of readdirSync('site/src', { recursive: true }) as string[]) {
       if (!/\.(tsx?|css)$/.test(f)) continue;
