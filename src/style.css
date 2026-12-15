@@ -262,6 +262,31 @@ html, body {
   opacity: 0.7;
   -webkit-font-smoothing: antialiased;
 }
+/* The badge is also the boss key on a phone: a button that still looks like a moulded label. */
+button.badge { background: none; border: 0; padding: 6px 4px; margin: -6px -4px; cursor: pointer; touch-action: manipulation; }
+.chin-r { display: flex; align-items: center; gap: 8px; }
+/* The case's TURBO button with its little red MHz display, and the monitor's degauss button. */
+.turbo, .degauss {
+  display: flex; align-items: center; gap: 4px;
+  height: 22px; padding: 0 6px;
+  font-family: Arial, Helvetica, sans-serif; font-size: 8px; font-weight: 700; letter-spacing: 0.1em;
+  color: var(--legend); -webkit-font-smoothing: antialiased;
+  background: linear-gradient(180deg, var(--key), oklch(0.86 0.025 85));
+  border: 0; border-radius: 3px;
+  box-shadow: 0 2px 0 var(--key-dark), 0 3px 3px oklch(0 0 0 / 0.2);
+  touch-action: manipulation; cursor: pointer;
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out;
+}
+.turbo:active, .degauss:active, .turbo[aria-pressed='true'] { transform: translateY(2px); box-shadow: 0 0 0 var(--key-dark), 0 1px 2px oklch(0 0 0 / 0.3); }
+.mhz {
+  font-family: var(--font); font-size: 12px; letter-spacing: 0; line-height: 1;
+  padding: 1px 2px; border-radius: 2px; white-space: pre;
+  background: oklch(0.18 0.03 25); color: oklch(0.68 0.24 28); text-shadow: 0 0 4px oklch(0.68 0.24 28 / 0.8);
+}
+.turbo[aria-pressed='false'] .mhz { color: oklch(0.78 0.17 75); text-shadow: 0 0 4px oklch(0.78 0.17 75 / 0.8); }
+.turbo:focus-visible, .degauss:focus-visible, button.badge:focus-visible { outline: 2px solid var(--legend); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .turbo, .degauss { transition: none; } }
+
 .led {
   width: 8px;
   height: 8px;

@@ -136,9 +136,14 @@
           <div class="tmenu" id="setup" hidden role="menu" aria-label="BIOS setup"></div>
           <div class="panes" id="panes" hidden></div>
         </div>
-        <div class="chin" aria-hidden="true">
-          <span class="badge">%BRAND_PC%&nbsp;&nbsp;5151</span>
-          <span class="led"></span>
+        <div class="chin">
+          <!-- Tapping the badge is the boss key on a phone (F9 on a real keyboard). -->
+          <button type="button" class="badge" id="boss" aria-label="Boss key">%BRAND_PC%&nbsp;&nbsp;5151</button>
+          <span class="chin-r">
+            <button type="button" class="turbo" id="turbo" aria-pressed="true" aria-label="Turbo"><span class="mhz" id="mhz" aria-hidden="true">66</span><span aria-hidden="true">TURBO</span></button>
+            <button type="button" class="degauss" id="degauss" aria-label="Degauss"><span aria-hidden="true">DEGAUSS</span></button>
+            <span class="led" aria-hidden="true"></span>
+          </span>
         </div>
       </div>
       <nav class="kbd" id="kbd" aria-label="Keyboard"></nav>

@@ -39,6 +39,7 @@ are kept as the design record; where the code differs, the status section wins.
 | Screensaver | `src/eggs/idle.ts`, `src/eggs/starfield.ts` | `src/ui/eggs/saver.ts` | `idle.test.ts`, `starfield.test.ts` |
 | Patience of the Ghost | `src/eggs/patience.ts` | `src/ui/eggs/patience.ts` | `patience.test.ts` |
 | LEAVES.COM (falling letters) | `src/eggs/fall.ts` | `src/ui/eggs/fall.ts` | `fall.test.ts` |
+| Retro touches (6) | `src/eggs/retro.ts`, `src/eggs/defrag.ts` | `src/ui/eggs/defrag.ts`, `src/ui/eggs/boss.ts` | `retro.test.ts` |
 
 All styling is in `src/ui/eggs/eggs.css`. Each UI module imports it itself, so
 no change to `style.css` is needed. It uses `--fg`, `--fg-hi`, `--fg-lo` and
@@ -283,6 +284,24 @@ The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one*
   `helped` on the run for good, and `src/session.ts` then records nothing for it.
 - **Saved** as `Profile.cheats` (`found` and `on`). It is not a secret and earns no achievement;
   PROGRESS shows "Cheats found" once there is one.
+
+## 6. Retro touches
+
+Small things people remember from real PCs. None is a secret or a cheat: they work in every
+mode, change nothing in a game, and never touch a save. Sounds are in `src/eggs/retrosound.ts`.
+
+| Touch | How to get it | What it does |
+|---|---|---|
+| TURBO | The button on the phone's chin, or `TURBO`, `TURBO ON`, `TURBO OFF` | The red display shows 66 or 8 MHz. Off, text crawls (`printMs`). For this session only |
+| Degauss | The button on the phone's chin, or `DEGAUSS` | Click, thunk and hum; the picture wobbles and a rainbow swirls over it. Again within 8 seconds and the relay only clicks |
+| `DEFRAG` | `DEFRAG` from any folder (`C:\DOS\DEFRAG.EXE`) | A text-mode optimiser tidies a made-up drive in about 20 seconds, with drive chatter. Any key or tap stops it |
+| Boss key | F9, or tap the LOCK-PC badge on a phone | A dull spreadsheet (LOCKCALC) fills the monitor at once. Any key or tap puts everything back |
+| The phone is picked up | Type on THE KEYHOLE | After 4 lines in a call, a 12% chance each line, once a session at most: junk, `+++`, `NO CARRIER`, and why |
+
+- `C:\DOS\MONITOR.TXT` explains DEGAUSS and TURBO, and HELP lists DEFRAG. A saver hint
+  gives the boss key. `TURBO`, `DEGAUSS` and `DEFRAG` are reserved names, so no hunt can use them.
+- With reduced motion, degauss only fades the colour, and DEFRAG shows the tidy drive at once.
+- The chin is only drawn on a phone or tablet, so a desktop uses the commands and F9.
 
 ## Open questions for the designer
 
