@@ -136,7 +136,8 @@ They are small, instantly recognised, and good in a short video.
 
 1. The shop's phone number: **done**
 2. The trainer, the "does not count" rule and four toys: **done**
-3. The first five retro touches: **done** (see section 6 of `EASTER-EGGS.md`)
+3. The first five retro touches: **done** (see section 6 of `EASTER-EGGS.md`). Then the quit
+   screen, `SCANDISK` and the sound card setup: **done** too
 4. Helpers, and codes hidden in the existing secrets. A chapter won with a helper is not
    recorded, so decide whether "Press ENTER for the next chapter" should still work after it
 5. The first Disk 0 level, with its cracktro

@@ -10,9 +10,10 @@ import { SHOP_NUMBER } from './mail.ts';
 type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: number; text?: string; run?: Launch; fall?: string; date?: string; time?: string };
 /**
  * What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves).
- * 'defrag' = the disk optimiser (src/ui/eggs/defrag.ts).
+ * 'defrag' = the disk optimiser (src/ui/eggs/defrag.ts). 'scandisk' and 'shutdown': see src/eggs/power.ts.
+ * 'sndsetup' = the sound card setup (src/eggs/sndsetup.ts).
  */
-export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag';
+export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag' | 'scandisk' | 'shutdown' | 'sndsetup';
 
 /** A file that is not part of the fixed drive: a hunt's file, or ACHIEVE.LOG. It is added for one command. */
 export interface ExtraFile {
@@ -59,6 +60,7 @@ const DRIVE = d({
     'MEM.EXE': exe(32150),
     'FORMAT.COM': exe(22916),
     'DEFRAG.EXE': exe(75033, 'defrag'),
+    'SCANDISK.EXE': exe(124262, 'scandisk'),
     // TURBO and DEGAUSS are answered by retroStep in src/eggs/retro.ts, before this drive is asked.
     'MONITOR.TXT': f([
       `${B.pc} 5151 COLOUR MONITOR`,
@@ -85,6 +87,19 @@ const DRIVE = d({
       'NUMBERS',
       `${SHOP_NUMBER}  ${B.company} Mail Order`,
       '(the rest of this page has been torn off)',
+    ].join('\n')),
+  }),
+  SOUND: d({
+    'SNDSETUP.EXE': exe(48911, 'sndsetup'),
+    'README.TXT': f([
+      `${B.maker.toUpperCase()}-SOUND 16`,
+      '',
+      'No sound? Bleeps where the music',
+      'should be? Run SNDSETUP and answer',
+      'its questions.',
+      '',
+      'If in doubt, ask whoever installed',
+      'it. They will not know either.',
     ].join('\n')),
   }),
   GAMES: d({
@@ -123,7 +138,7 @@ const DRIVE = d({
 /** Commands the prompt answers itself, or hands to the modem or the game: a program can never be run under one of these names. */
 export const RESERVED_COMMANDS: readonly string[] = [
   'CLS', 'VER', 'HELP', 'DIR', 'MEM', 'DATE', 'TIME', 'ECHO', 'CD', 'CHDIR', 'TYPE', 'DEL', 'ERASE', 'RD', 'RMDIR', 'MD', 'MKDIR',
-  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', 'TURBO', 'DEGAUSS', 'DEFRAG', B.exe,
+  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', 'TURBO', 'DEGAUSS', 'DEFRAG', 'SCANDISK', 'SHUTDOWN', B.exe,
 ];
 /** The modem takes AT, ATZ, ATH, ATI, ATE and ATD... (see atStep in src/eggs/bbs.ts), whatever follows. */
 export const MODEM_NAME = /^AT(?:[DZHIE]|$)/;
@@ -151,6 +166,7 @@ export const HELP = [
   'VER       DOS version          MEM       Memory',
   'DATE      Today\'s date         TIME      The time',
   'MAIL      Read your mail       DEFRAG    Tidy the drive',
+  'SCANDISK  Check the drive      SHUTDOWN  Switch off',
   `${B.exe.padEnd(10)}Back to the game`,
 ];
 
@@ -295,6 +311,8 @@ export function dosStep(cwd: string[], input: string, now = new Date(), extras: 
   if (name === B.exe || name === 'MENU') return res([], { launch: 'menu' });
   if (name === 'MAIL') return res([], { launch: 'mail' });
   if (name === 'DEFRAG') return res([], { launch: 'defrag' }); // it lives in C:\DOS, which is on the PATH
+  if (name === 'SCANDISK') return res([], { launch: 'scandisk' }); // so does this
+  if (name === 'SHUTDOWN') return res([], { launch: 'shutdown' });
   for (const p of tryPaths) {
     const n = p && nodeAt(root, p);
     if (n && !n.dir && n.run) return res([], n.run === 'fall' ? { launch: 'fall', fallMessage: n.fall ?? '' } : { launch: n.run });

@@ -39,7 +39,7 @@ are kept as the design record; where the code differs, the status section wins.
 | Screensaver | `src/eggs/idle.ts`, `src/eggs/starfield.ts` | `src/ui/eggs/saver.ts` | `idle.test.ts`, `starfield.test.ts` |
 | Patience of the Ghost | `src/eggs/patience.ts` | `src/ui/eggs/patience.ts` | `patience.test.ts` |
 | LEAVES.COM (falling letters) | `src/eggs/fall.ts` | `src/ui/eggs/fall.ts` | `fall.test.ts` |
-| Retro touches (6) | `src/eggs/retro.ts`, `src/eggs/defrag.ts` | `src/ui/eggs/defrag.ts`, `src/ui/eggs/boss.ts` | `retro.test.ts` |
+| Retro touches (6) | `src/eggs/retro.ts`, `src/eggs/defrag.ts`, `src/eggs/power.ts`, `src/eggs/sndsetup.ts` | `src/ui/eggs/defrag.ts`, `src/ui/eggs/boss.ts` | `retro.test.ts`, `power.test.ts` |
 
 All styling is in `src/ui/eggs/eggs.css`. Each UI module imports it itself, so
 no change to `style.css` is needed. It uses `--fg`, `--fg-hi`, `--fg-lo` and
@@ -297,11 +297,18 @@ mode, change nothing in a game, and never touch a save. Sounds are in `src/eggs/
 | `DEFRAG` | `DEFRAG` from any folder (`C:\DOS\DEFRAG.EXE`) | A text-mode optimiser tidies a made-up drive in about 20 seconds, with drive chatter. Any key or tap stops it |
 | Boss key | F9, or tap the LOCK-PC badge on a phone | A dull spreadsheet (LOCKCALC) fills the monitor at once. Any key or tap puts everything back |
 | The phone is picked up | Type on THE KEYHOLE | After 4 lines in a call, a 12% chance each line, once a session at most: junk, `+++`, `NO CARRIER`, and why |
+| `SHUTDOWN` | `SHUTDOWN` from any folder | Saves, parks the heads, then "It's now safe to turn off your computer" in orange. Any key or tap switches off, back to the power button and a fresh start at `C:\` |
+| `SCANDISK` | Close the game without `SHUTDOWN`, or type `SCANDISK` (`C:\DOS\SCANDISK.EXE`) | A joke drive check: no problems, one odd sock. At start-up only with the full start-up on, and at most once every 3 days. Any key or tap prints the rest |
+| Sound card setup | `C:\SOUND\SNDSETUP.EXE` | Asks for an IRQ (2, 5, 7, 10) and a DMA (0, 1, 3), plays a test chord, and the card always works perfectly. It owns the prompt while it asks; Q gives up |
 
 - `C:\DOS\MONITOR.TXT` explains DEGAUSS and TURBO, and HELP lists DEFRAG. A saver hint
   gives the boss key. `TURBO`, `DEGAUSS` and `DEFRAG` are reserved names, so no hunt can use them.
 - With reduced motion, degauss only fades the colour, and DEFRAG shows the tidy drive at once.
 - The chin is only drawn on a phone or tablet, so a desktop uses the commands and F9.
+- Whether the PC was shut down is kept under `doscape.power.v1`, apart from the profile:
+  `{ on, scan }`. A missing or damaged log counts as switched off, so the first start is never
+  scolded. ScanDisk's dirty message ends "Your real device is fine", so nobody worries.
+- HELP lists SCANDISK and SHUTDOWN, which are reserved names. SNDSETUP is only in `C:\SOUND`, to be found.
 
 ## Open questions for the designer
 

@@ -77,3 +77,27 @@ export function lineCrackle(seconds = 1.2) {
     src.stop(t + seconds);
   });
 }
+
+/** The sound card's test: a quick, slightly buzzy rising chord, like an FM chip saying hello. */
+export function testChord() {
+  safe(() => {
+    const ctx = audio();
+    const t = ctx.currentTime + 0.02;
+    [261.63, 329.63, 392, 523.25].forEach((f, i) => {
+      const at = t + i * 0.12;
+      const o = ctx.createOscillator();
+      o.type = 'square';
+      o.frequency.value = f;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2200;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(0.07, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.9 - i * 0.12);
+      o.connect(lp).connect(g).connect(ctx.destination);
+      o.start(at);
+      o.stop(at + 1);
+    });
+  });
+}
