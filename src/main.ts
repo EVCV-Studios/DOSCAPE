@@ -52,7 +52,9 @@ import { startSaver } from './ui/eggs/saver';
 import { nextGenericHint } from './eggs/hints';
 import { saverLine } from './engine/saver';
 import { degaussReady, lineNoise, mhzText, pickupDue, printMs, retroStep, type RetroResult } from './eggs/retro';
-import { degaussHum, lineCrackle, relayClick } from './eggs/retrosound';
+import { degaussHum, lineCrackle, relayClick, testChord } from './eggs/retrosound';
+import { POWER_KEY, readPower, scandiskDue, scandiskLines, shutdownLines, SAFE_TEXT, type PowerLog } from './eggs/power';
+import { sndStart, sndStep, sndPrompt, type SndState } from './eggs/sndsetup';
 import { runDefrag } from './ui/eggs/defrag';
 import { showBoss } from './ui/eggs/boss';
 
@@ -103,6 +105,11 @@ let lastDegauss: number | null = null;
 let bbsTurns = 0;
 let pickupSpent = false;
 let boss: { close(): void } | null = null;
+/** SNDSETUP while it is asking: like the board, it owns the prompt. */
+let sndset: SndState | null = null;
+/** Switched on and not shut down yet, and when SCANDISK last ran at start-up (src/eggs/power.ts). */
+let power: PowerLog = { on: false, scan: null };
+const savePower = () => setItem(POWER_KEY, JSON.stringify(power));
 const history: string[] = [];
 let histIdx = 0;
 let setQuick: (q: QuickSet) => void = () => {};
@@ -247,7 +254,7 @@ function updateStatus() {
 
 function setPrompt(text: string) { ps.textContent = text; }
 function refreshPrompt() {
-  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs) : promptOf(cwd)) : '');
+  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs) : sndset ? sndPrompt(sndset) : promptOf(cwd)) : '');
 }
 
 /** Typewriter print. Tap / any key skips to the end. */
@@ -390,6 +397,11 @@ async function boot() {
   updateStatus();
   setPrompt('');
   await waitForPower();
+  // Switched on: if it was never shut down last time, a full start-up may begin with SCANDISK.
+  power = readPower(await getItem(POWER_KEY));
+  const scanNow = scandiskDue(power, Date.now());
+  power.on = true;
+  savePower();
   // The player's first day is the first power-on, whether or not the start-up is shown.
   mailToday();
   saveProfile();
@@ -406,6 +418,13 @@ async function boot() {
   if (!full) { screen.replaceChildren(); showMenu(); return; }
   // SAVE & EXIT in SETUP restarts the machine, like the real thing.
   while (await post()) { /* reboot */ }
+  // Not shut down last time: check the pretend drive first (any key or tap prints the rest).
+  if (scanNow) {
+    await scandisk(true);
+    power.scan = Date.now();
+    savePower();
+    addLine('text', '');
+  }
   // You've got mail: said once, after the self test.
   const unread = unreadOf(app);
   if (unread > 0) { addLine('sys', bootMailLine(unread)); snd('post'); }
@@ -670,6 +689,7 @@ function toDos(clear = true) {
   menu.close();
   mode = 'dos';
   bbs = null;
+  sndset = null;
   setQuick(quickFor());
   if (clear) screen.replaceChildren();
   updateStatus();
@@ -906,6 +926,7 @@ async function runTrainer(text: string, r: TrainerResult) {
 
 async function runDos(text: string) {
   if (bbs) { await runBbs(text); return; }
+  if (sndset) { await runSndSetup(text); return; }
   const at = atStep(text);
   if (at) { await runModem(text, at); return; }
   const unseal = unsealStep(profile, text);
@@ -936,7 +957,85 @@ async function runDos(text: string) {
     if (res.launch === 'mail') openMail('dos');
     if (res.launch === 'fall') await leaves(res.fallMessage ?? '');
     if (res.launch === 'defrag') await defrag();
+    if (res.launch === 'scandisk') { await scandisk(false); addLine('text', ''); refreshPrompt(); }
+    if (res.launch === 'sndsetup') {
+      const s = sndStart();
+      sndset = s.state;
+      await print(s.lines, 0);
+      refreshPrompt();
+    }
+    if (res.launch === 'shutdown') await shutdown();
   }
+}
+
+/** Print timed lines (SCANDISK, SHUTDOWN): any key or tap prints the rest at once. */
+async function playLines(seq: Parameters<typeof playTimed>[0]) {
+  const instant = reduced || profile.settings.speed === 'instant';
+  const was = busy;
+  busy = true;
+  skip = false;
+  crt.classList.add('busy');
+  try {
+    await playTimed(seq, { print: (l) => { addLine(l.kind, l.text); scrollDown(); }, instant, aborted: () => skip });
+  } finally {
+    skip = false;
+    busy = was;
+    crt.classList.remove('busy');
+  }
+}
+
+/** SCANDISK: a joke check of the pretend drive, with the disk chattering. */
+async function scandisk(dirty: boolean) {
+  if (profile.settings.sound) drives.seek(reduced || profile.settings.speed === 'instant' ? 400 : 4500);
+  await playLines(scandiskLines(dirty));
+}
+
+/** One line typed while SNDSETUP is asking. */
+async function runSndSetup(text: string) {
+  if (!sndset) return;
+  addLine('echo', `${sndPrompt(sndset)}${text}`);
+  const r = sndStep(sndset, text, profile.settings.sound);
+  sndset = r.state;
+  snd('enter');
+  await print(r.lines, 0);
+  if (r.test) {
+    if (profile.settings.sound) testChord();
+    if (!reduced) { busy = true; await sleep(1000); busy = false; }
+    await print(r.after ?? [], 0);
+  }
+  if (!sndset) addLine('text', '');
+  refreshPrompt();
+  scrollDown();
+}
+
+/** SHUTDOWN: save, park the heads, then the famous last screen. Any key or tap switches the PC off. */
+async function shutdown() {
+  saveRun();
+  saveProfile();
+  power.on = false;
+  savePower();
+  mode = 'boot';
+  updateStatus();
+  setPrompt('');
+  await playLines(shutdownLines());
+  if (profile.settings.sound) drives.quiet(1.2);
+  if (!reduced) await sleep(900);
+  screen.replaceChildren();
+  const safe = document.createElement('div');
+  safe.className = 'eg-safe';
+  safe.setAttribute('role', 'status');
+  for (const t of SAFE_TEXT) {
+    const p = document.createElement('p');
+    p.textContent = t;
+    safe.appendChild(p);
+  }
+  crt.appendChild(safe);
+  if (!reduced) await sleep(400); // a stray key from typing SHUTDOWN must not switch it off at once
+  await anyKey();
+  safe.remove();
+  skip = false;
+  cwd = []; // a fresh start begins at C:\
+  await boot();
 }
 
 /** TURBO or DEGAUSS typed at the prompt: the same as the buttons on the case and the monitor. */
