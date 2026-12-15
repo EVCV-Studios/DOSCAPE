@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { CHEATS, foundCheats, helperOn, isOn, markHelped, trainerStep, type Cheat } from '../../src/eggs/cheats';
+import { CHEATS, RUMOURS, foundCheats, helperOn, isOn, markHelped, trainerStep, type Cheat } from '../../src/eggs/cheats';
 import { IDLE_EVERY, REMARKS, newNarrator, remark } from '../../src/eggs/narrator';
 import { BOARDS } from '../../src/eggs/bbs';
 import { RESERVED_COMMANDS, dosStep } from '../../src/engine/dos';
@@ -22,7 +22,7 @@ function withHelper(test: () => void) {
 }
 
 describe('released codes (never remove or change one: players share them)', () => {
-  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo']])('%s switches on %s', (code, id) => {
+  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga']])('%s switches on %s', (code, id) => {
     const p = newProfile(0);
     expect(trainerStep(p, `TRAINER ${code}`)).toMatchObject({ changed: true, on: id });
     expect(isOn(p, id)).toBe(true);
@@ -38,6 +38,7 @@ describe('released codes (never remove or change one: players share them)', () =
       melt: BOARDS.flatMap((b) => b.posts).flatMap((x) => x.body).join('\n'),
       rude: source('src/ui/panes.ts'),
       kazoo: source('src/ui/setup.ts'),
+      cga: said(dosStep(['MAGS'], 'type floppy37.txt')),
     };
     for (const c of CHEATS) expect(places[c.id], c.id).toContain(c.code);
   });
@@ -52,13 +53,13 @@ describe('the TRAINER command', () => {
   });
   it('finds a code once, then switches it by code or number', () => {
     const p = newProfile(0);
-    expect(said(trainerStep(p, 'trainer kazoo'))).toContain('CHEAT FOUND: 1 of 4');
-    expect(said(trainerStep(p, 'trainer pan-cake'))).toContain('CHEAT FOUND: 2 of 4');
+    expect(said(trainerStep(p, 'trainer kazoo'))).toContain(`CHEAT FOUND: 1 of ${CHEATS.length}`);
+    expect(said(trainerStep(p, 'trainer pan-cake'))).toContain(`CHEAT FOUND: 2 of ${CHEATS.length}`);
     expect(said(trainerStep(p, 'trainer 1'))).toBe('SILLY BOOT: off');
     expect(p.cheats).toEqual({ found: ['kazoo', 'flip'], on: ['flip'] });
     expect(said(trainerStep(p, 'trainer KAZOO'))).not.toContain('FOUND');
     expect(isOn(p, 'kazoo')).toBe(true);
-    expect(said(trainerStep(p, 'trainer'))).toContain('Cheats found: 2 of 4');
+    expect(said(trainerStep(p, 'trainer'))).toContain(`Cheats found: 2 of ${CHEATS.length}`);
     trainerStep(p, 'trainer off');
     expect(p.cheats).toEqual({ found: ['kazoo', 'flip'], on: [] });
   });
@@ -141,5 +142,30 @@ describe('the rude narrator', () => {
   it('wraps round instead of running out', () => {
     const n = newNarrator();
     for (let i = 0; i < 50; i++) expect(remark(n, { hint: false, bad: true })!.text).toMatch(/^\(.+\)$/);
+  });
+});
+
+describe('the magazine (C:\\MAGS\\FLOPPY37.TXT)', () => {
+  const mag = () => said(dosStep(['MAGS'], 'type floppy37.txt'));
+  it('fits a phone, and prints every rumour beside the one real code', () => {
+    for (const l of mag().split('\n')) expect(l.length, l).toBeLessThanOrEqual(38);
+    for (const code of Object.keys(RUMOURS)) expect(mag()).toContain(code);
+    expect(said(dosStep([], 'dir'))).toMatch(/MAGS\s+<DIR>/);
+  });
+  it('rumours are never real codes, and answer without finding or switching anything', () => {
+    for (const code of Object.keys(RUMOURS)) {
+      expect(CHEATS.some((c) => c.code === code), code).toBe(false);
+      const p = newProfile(0);
+      const r = trainerStep(p, `TRAINER ${code}`)!;
+      expect(r.changed).toBeUndefined();
+      expect(said(r)).not.toMatch(/does nothing|FOUND/);
+      expect(p.cheats).toEqual({ found: [], on: [] });
+    }
+  });
+  it('GOLDFISH only teases on a Tuesday', () => {
+    const tue = new Date(2026, 11, 15); // a Tuesday
+    const wed = new Date(2026, 11, 16);
+    expect(said(trainerStep(newProfile(0), 'trainer goldfish', tue))).toBe('It is Tuesday. Still no fish.');
+    expect(said(trainerStep(newProfile(0), 'trainer goldfish', wed))).toBe('Try again on a Tuesday.');
   });
 });

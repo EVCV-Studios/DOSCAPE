@@ -275,10 +275,14 @@ them all off. The program and its notes are in `C:\GAMES`.
 | Melting text | Old words sag when the next command is typed; the newest text stays crisp | KEYHOLE board, AFTER HOURS |
 | Rude narrator | Remarks about the player in story chapters, never about the room | PANES About box |
 | Silly boot | A kazoo, a boing and a slide whistle at power on | BIOS supervisor password |
+| Four colours | The old four-colour graphics card: cyan text, white bright text, magenta dim text, on black, whatever the phosphor setting (`body.ch-cga`) | The magazine `C:\MAGS\FLOPPY37.TXT`, the one tip that works |
 
 The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one**:
 `tests/eggs/cheats.test.ts` holds them all. For App Review, copy that list into the notes.
 
+- **Playground rumours.** The magazine also prints codes that were never real (`RUMOURS` in
+  `src/eggs/cheats.ts`). TRAINER gives each its own answer but finds and switches nothing. GOLDFISH
+  says "Try again on a Tuesday", and on a Tuesday, "Still no fish". A rumour must never be a real code.
 - **Toys are off in the daily disk and the weekly challenge.** `cheating(id)` in `src/main.ts` decides.
 - **Helper rule.** There are no helpers yet, but the rule is in: a turn taken with one on sets
   `helped` on the run for good, and `src/session.ts` then records nothing for it.

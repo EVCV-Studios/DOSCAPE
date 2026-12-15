@@ -139,3 +139,14 @@ body.ch-flip :is(.eg-defrag, .eg-boss) { transform: rotate(180deg); }
 @keyframes eg-safe-in { from { opacity: 0; } to { opacity: 1; } }
 body.ch-flip .eg-safe { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .eg-safe { animation: none; } }
+
+/* FOUR COLOURS (trainer toy 'cga'): the old four-colour graphics card. Black, cyan, magenta and white, flat and bright,
+   whatever the phosphor setting. Normal text is cyan, bright text white, dim text magenta. */
+body.ch-cga {
+  --bg: oklch(0.13 0 0);
+  --bg-edge: oklch(0.08 0 0);
+  --fg: oklch(0.89 0.13 195);
+  --fg-hi: oklch(0.97 0 0);
+  --fg-lo: oklch(0.7 0.25 328);
+  --glow: 0 0 1px oklch(0.89 0.13 195 / 0.7), 0 0 5px oklch(0.89 0.13 195 / 0.25);
+}
