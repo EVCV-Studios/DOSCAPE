@@ -8,8 +8,11 @@ import { SEALED_DIR } from './glyphtext.ts';
 import { SHOP_NUMBER } from './mail.ts';
 
 type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: number; text?: string; run?: Launch; fall?: string; date?: string; time?: string };
-/** What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves). */
-export type Launch = 'menu' | 'panes' | 'mail' | 'fall';
+/**
+ * What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves).
+ * 'defrag' = the disk optimiser (src/ui/eggs/defrag.ts).
+ */
+export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag';
 
 /** A file that is not part of the fixed drive: a hunt's file, or ACHIEVE.LOG. It is added for one command. */
 export interface ExtraFile {
@@ -55,6 +58,22 @@ const DRIVE = d({
     'EDIT.COM': exe(413),
     'MEM.EXE': exe(32150),
     'FORMAT.COM': exe(22916),
+    'DEFRAG.EXE': exe(75033, 'defrag'),
+    // TURBO and DEGAUSS are answered by retroStep in src/eggs/retro.ts, before this drive is asked.
+    'MONITOR.TXT': f([
+      `${B.pc} 5151 COLOUR MONITOR`,
+      '',
+      'Picture blotchy or tinted?',
+      'Press DEGAUSS on the front.',
+      '(No button? Type DEGAUSS.)',
+      '',
+      'Wait a few seconds before you',
+      'press it again. The coil needs',
+      'to cool down.',
+      '',
+      'Everything slow? Check the TURBO',
+      'button on the case, or type TURBO.',
+    ].join('\n')),
     'MODEM.TXT': f([
       `${B.maker.toUpperCase()}-MODEM 2400`,
       '',
@@ -104,7 +123,7 @@ const DRIVE = d({
 /** Commands the prompt answers itself, or hands to the modem or the game: a program can never be run under one of these names. */
 export const RESERVED_COMMANDS: readonly string[] = [
   'CLS', 'VER', 'HELP', 'DIR', 'MEM', 'DATE', 'TIME', 'ECHO', 'CD', 'CHDIR', 'TYPE', 'DEL', 'ERASE', 'RD', 'RMDIR', 'MD', 'MKDIR',
-  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', B.exe,
+  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', 'TURBO', 'DEGAUSS', 'DEFRAG', B.exe,
 ];
 /** The modem takes AT, ATZ, ATH, ATI, ATE and ATD... (see atStep in src/eggs/bbs.ts), whatever follows. */
 export const MODEM_NAME = /^AT(?:[DZHIE]|$)/;
@@ -131,7 +150,7 @@ export const HELP = [
   'TYPE      Show a text file     CLS       Clear the screen',
   'VER       DOS version          MEM       Memory',
   'DATE      Today\'s date         TIME      The time',
-  'MAIL      Read your mail',
+  'MAIL      Read your mail       DEFRAG    Tidy the drive',
   `${B.exe.padEnd(10)}Back to the game`,
 ];
 
@@ -275,6 +294,7 @@ export function dosStep(cwd: string[], input: string, now = new Date(), extras: 
   ];
   if (name === B.exe || name === 'MENU') return res([], { launch: 'menu' });
   if (name === 'MAIL') return res([], { launch: 'mail' });
+  if (name === 'DEFRAG') return res([], { launch: 'defrag' }); // it lives in C:\DOS, which is on the PATH
   for (const p of tryPaths) {
     const n = p && nodeAt(root, p);
     if (n && !n.dir && n.run) return res([], n.run === 'fall' ? { launch: 'fall', fallMessage: n.fall ?? '' } : { launch: n.run });

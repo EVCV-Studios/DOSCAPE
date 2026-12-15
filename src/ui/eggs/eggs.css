@@ -73,3 +73,57 @@ body.ch-melt .eg-melt.gone > span { transform: translateY(var(--dy)) skewX(var(-
   .eg-fall-msg { transition: none; }
   .eg-btn:active { transform: none; }
 }
+
+/* ── Retro touches (src/eggs/retro.ts) ────────────────────────────────── */
+/* DEFRAG: a text-mode optimiser over the whole monitor. Intensities stand in for the colours. */
+.eg-defrag, .eg-boss {
+  position: absolute; inset: 0; z-index: 4; overflow: hidden; padding: 0.5em 0;
+  background: var(--bg-edge); color: var(--fg); white-space: pre; line-height: 1; cursor: default; touch-action: none;
+}
+.eg-defrag > div, .eg-df-grid > div, .eg-df-status > div { padding-left: 1ch; }
+.eg-df-grid > div, .eg-df-status > div { padding-left: 0; }
+.eg-df-title, .eg-boss-bar { background: var(--fg); color: var(--bg-edge); text-shadow: none; }
+.eg-df-used { color: var(--fg); }
+.eg-df-free { color: var(--fg-lo); opacity: 0.6; }
+.eg-df-fixed, .eg-df-bad { color: var(--fg-hi); }
+.eg-df-rw { background: var(--fg-hi); color: var(--bg-edge); text-shadow: none; }
+.eg-df-status { margin-top: 0.5em; color: var(--fg-hi); }
+.eg-df-done {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
+  background: var(--bg-edge); color: var(--fg-hi); padding: 0.25em 0;
+}
+
+/* The boss key: the spreadsheet. */
+.eg-boss { padding: 0; }
+.eg-boss > div { padding-left: 0.5ch; }
+.eg-boss-cell { background: var(--fg-hi); color: var(--bg-edge); text-shadow: none; }
+
+/* Flipped by the trainer: these turn round with the text. */
+body.ch-flip :is(.eg-defrag, .eg-boss) { transform: rotate(180deg); }
+
+/* Degauss: the picture wobbles and a rainbow swirls across it, then settles. (warm-up stays in the list so it does not replay.) */
+.crt.eg-degauss { animation: warm-up 1.2s ease-out both, eg-degauss 1s cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes eg-degauss {
+  0% { transform: none; }
+  8% { transform: scale(1.02, 0.97) skewX(2deg); }
+  20% { transform: scale(0.98, 1.03) skewX(-2deg); }
+  35% { transform: scale(1.01, 0.99) skewX(1deg); }
+  55% { transform: scale(0.995, 1.005) skewX(-0.5deg); }
+  100% { transform: none; }
+}
+.eg-swirl {
+  position: absolute; inset: -30%; z-index: 6; pointer-events: none; mix-blend-mode: color;
+  background: conic-gradient(oklch(0.7 0.25 30), oklch(0.85 0.2 100), oklch(0.8 0.25 150), oklch(0.75 0.2 220), oklch(0.6 0.25 290), oklch(0.7 0.25 350), oklch(0.7 0.25 30));
+  animation: eg-swirl 1s ease-out both;
+}
+@keyframes eg-swirl {
+  0% { opacity: 0; transform: rotate(0deg) scale(0.6); }
+  12% { opacity: 0.9; }
+  100% { opacity: 0; transform: rotate(240deg) scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt.eg-degauss { animation: none; }
+  .eg-swirl { animation: eg-swirl-still 0.8s ease-out both; }
+  @keyframes eg-swirl-still { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+}

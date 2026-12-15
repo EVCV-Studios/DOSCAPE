@@ -51,6 +51,10 @@ import { idleTracker, SAVER_IDLE_MS } from './eggs/idle';
 import { startSaver } from './ui/eggs/saver';
 import { nextGenericHint } from './eggs/hints';
 import { saverLine } from './engine/saver';
+import { degaussReady, lineNoise, mhzText, pickupDue, printMs, retroStep, type RetroResult } from './eggs/retro';
+import { degaussHum, lineCrackle, relayClick } from './eggs/retrosound';
+import { runDefrag } from './ui/eggs/defrag';
+import { showBoss } from './ui/eggs/boss';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
 // prompt, or the hidden PANES desktop.
@@ -92,6 +96,13 @@ let bbs: BbsState | null = null;
 let busy = false;
 let skip = false;
 let puzzleOpen = false;
+// The retro touches (src/eggs/retro.ts). For this session only: TURBO always starts on.
+let turbo = true;
+let lastDegauss: number | null = null;
+/** Lines typed on the board in this call, and whether somebody has already picked up the phone this session. */
+let bbsTurns = 0;
+let pickupSpent = false;
+let boss: { close(): void } | null = null;
 const history: string[] = [];
 let histIdx = 0;
 let setQuick: (q: QuickSet) => void = () => {};
@@ -248,14 +259,15 @@ async function print(lines: Line[], charMs = SPEED_MS[profile.settings.speed]) {
     if (line.text === '\u0000CLS') { screen.replaceChildren(); continue; }
     if (line.text.startsWith('\u0000PUZZLE:')) { puzzle = line.text.slice(8); continue; }
     const el = addLine(line.kind);
-    if (skip || reduced || charMs === 0 || !line.text) {
+    const ms = printMs(charMs, turbo);
+    if (skip || reduced || ms === 0 || !line.text) {
       el.textContent = line.text;
     } else {
       for (let i = 1; i <= line.text.length; i += 2) {
         if (skip) break;
         el.textContent = line.text.slice(0, i + 1);
         scrollDown();
-        await sleep(charMs);
+        await sleep(ms);
       }
       el.textContent = line.text;
       if (line.kind === 'title') snd('title');
@@ -765,7 +777,29 @@ async function runBbs(text: string) {
   snd('enter');
   await print(r.lines, 0);
   if (r.hangup) addLine('text', '');
+  else if (pickupDue(++bbsTurns, pickupSpent, Math.random)) await pickedUp();
   refreshPrompt();
+}
+
+/** Somebody picked up the phone downstairs: junk on the line, then the modem gives up. Once a session at most. */
+async function pickedUp() {
+  pickupSpent = true;
+  bbs = null;
+  setQuick(quickFor());
+  if (profile.settings.sound) lineCrackle();
+  const instant = reduced || profile.settings.speed === 'instant';
+  busy = true;
+  skip = false;
+  crt.classList.add('busy');
+  try {
+    await playTimed(lineNoise(screenSize().cols, Math.random), { print: (l) => { addLine(l.kind, l.text); scrollDown(); }, instant, aborted: () => skip });
+  } finally {
+    skip = false;
+    busy = false;
+    crt.classList.remove('busy');
+  }
+  addLine('text', '');
+  scrollDown();
 }
 
 /** The shop answered the modem: Mail order opens over the DOS prompt, and leaving it hangs up. */
@@ -798,6 +832,7 @@ async function runModem(text: string, at: AtResult) {
     if (at.connect === 'shop') { openShop(); return; } // not a secret: the number is printed in plain sight
     const s = bbsStart(profile.name);
     bbs = s.state;
+    bbsTurns = 0;
     setQuick(quickFor());
     addSecret('bbs');
     await print(s.lines, 0);
@@ -877,6 +912,8 @@ async function runDos(text: string) {
   if (unseal) { await runUnseal(text, unseal); return; }
   const trainer = trainerStep(profile, text);
   if (trainer) { await runTrainer(text, trainer); return; }
+  const retro = retroStep(text, turbo);
+  if (retro) { await runRetro(text, retro); return; }
   const prompt = promptOf(cwd);
   addLine('echo', `${prompt}${text}`);
   const res = dosStep(cwd, text, new Date(), dosExtras(profile));
@@ -898,7 +935,82 @@ async function runDos(text: string) {
     if (res.launch === 'panes') toPanes();
     if (res.launch === 'mail') openMail('dos');
     if (res.launch === 'fall') await leaves(res.fallMessage ?? '');
+    if (res.launch === 'defrag') await defrag();
   }
+}
+
+/** TURBO or DEGAUSS typed at the prompt: the same as the buttons on the case and the monitor. */
+async function runRetro(text: string, r: RetroResult) {
+  addLine('echo', `${promptOf(cwd)}${text}`);
+  if (r.turbo !== undefined) setTurbo(r.turbo);
+  else if (!r.degauss) snd('enter');
+  if (r.degauss) degauss();
+  await print(r.lines, 0);
+  if (r.lines.length) addLine('text', '');
+  refreshPrompt();
+}
+
+/** DEFRAG: tidy the pretend drive, over the whole monitor. Any key or tap stops it. */
+async function defrag() {
+  busy = true;
+  try {
+    const { cols, rows } = screenSize();
+    await runDefrag(crt, {
+      cols, rows, reduced,
+      title: `${BRAND.dos} Disk Optimizer`,
+      chatter: (ms) => { if (profile.settings.sound) drives.seek(ms); },
+    });
+  } finally {
+    busy = false;
+    skip = false;
+    setInput('');
+  }
+  refreshPrompt();
+  scrollDown();
+  focus();
+}
+
+// ── The case and monitor buttons, and the boss key ─────────────────────
+function setTurbo(on: boolean) {
+  turbo = on;
+  $('mhz').textContent = mhzText(on);
+  $('turbo').setAttribute('aria-pressed', String(on));
+  snd('key');
+}
+
+/** Degauss: thunk, wobble and a colour swirl. Again too soon and the relay only clicks. */
+function degauss() {
+  const now = Date.now();
+  if (!degaussReady(lastDegauss, now)) { if (profile.settings.sound) relayClick(); return; }
+  lastDegauss = now;
+  if (profile.settings.sound) degaussHum();
+  const swirl = document.createElement('div');
+  swirl.className = 'eg-swirl';
+  crt.appendChild(swirl);
+  crt.classList.remove('eg-degauss');
+  void crt.offsetWidth;
+  crt.classList.add('eg-degauss');
+  setTimeout(() => { swirl.remove(); crt.classList.remove('eg-degauss'); }, 1100);
+}
+
+/** The boss key: a dull spreadsheet, at once. Any key or tap puts everything back. Not at boot, and not twice. */
+function bossKey() {
+  if (boss || mode === 'boot') return;
+  const { cols, rows } = screenSize();
+  boss = showBoss(crt, { cols, rows: rows + 3 }, () => { boss = null; idle.touch(Date.now()); setTimeout(focus, 0); });
+}
+
+addEventListener('keydown', (e) => {
+  if (e.key !== 'F9' || boss) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  bossKey();
+}, true);
+// The chin's buttons act on a click (so a keyboard can press them too), and never take the focus from the prompt.
+for (const [id, act] of [['boss', bossKey], ['turbo', () => setTurbo(!turbo)], ['degauss', degauss]] as const) {
+  const b = $(id);
+  b.addEventListener('pointerdown', (e) => e.preventDefault());
+  b.addEventListener('click', () => { act(); if (profile.settings.vibrate) navigator.vibrate?.(8); focus(); });
 }
 
 async function submit(text: string) {
@@ -1166,7 +1278,7 @@ setInterval(() => {
   if (!profile.settings.screensaver || document.visibilityState === 'hidden') { idle.touch(Date.now()); return; }
   if (saver || !idle.fire(Date.now())) return;
   // Not at boot, in PANES or a menu, with a puzzle open, or while something is printing: try again after another full period.
-  if ((mode !== 'dos' && mode !== 'game') || puzzleOpen || busy) { idle.touch(Date.now()); return; }
+  if ((mode !== 'dos' && mode !== 'game') || puzzleOpen || busy || boss) { idle.touch(Date.now()); return; }
   saver = startSaver(crt, {
     reduced,
     hintLine: (() => { try { return saverLine(profile, new Date()); } catch { return undefined; } })() ?? nextGenericHint(),
