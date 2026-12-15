@@ -29,7 +29,20 @@ export const CHEATS: readonly Cheat[] = [
   { id: 'rude', code: 'MOODSWING', name: 'RUDE NARRATOR', kind: 'toy', says: 'The narrator has opinions now. They are all about you.' },
   // Found in BIOS SETUP, behind the supervisor password
   { id: 'kazoo', code: 'KAZOO', name: 'SILLY BOOT', kind: 'toy', says: 'Listen next time you switch this PC on.' },
+  // Found in C:\MAGS\FLOPPY37.TXT, the one tip in the magazine that works
+  { id: 'cga', code: 'CANDYFLOSS', name: 'FOUR COLOURS', kind: 'toy', says: 'Cyan, magenta, white and black. Your eyes will adjust.' },
 ];
+
+/**
+ * Playground rumours: codes printed in the magazine (C:\MAGS\FLOPPY37.TXT) that were never real.
+ * Each gets its own answer, but nothing is found or switched. `now` is for the one that only "works" on a Tuesday.
+ */
+export const RUMOURS: Readonly<Record<string, (now: Date) => string>> = {
+  BIGHEADS: () => 'Every head stays the size it was. Sorry, Wayne.',
+  JETPACK: () => 'You rise an inch, then the batteries run out.',
+  GOLDFISH: (now) => (now.getDay() === 2 ? 'It is Tuesday. Still no fish.' : 'Try again on a Tuesday.'),
+  TAKEMEHOME: () => 'Nice try. The only way out is through.',
+};
 
 export const byId = (id: string) => CHEATS.find((c) => c.id === id);
 const clean = (t: string) => t.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -80,7 +93,7 @@ export interface TrainerResult {
 }
 
 /** Is this line for TRAINER.COM? Null if not. It runs from any folder. A switched cheat is changed in the profile. */
-export function trainerStep(p: Profile, input: string): TrainerResult | null {
+export function trainerStep(p: Profile, input: string, now = new Date()): TrainerResult | null {
   const m = input.trim().match(/^(?:C:)?\\?(?:GAMES\\)?TRAINER(?:\.COM)?(?:\s+(.*))?$/i);
   if (!m) return null;
   const typed = clean(m[1] ?? '');
@@ -93,6 +106,7 @@ export function trainerStep(p: Profile, input: string): TrainerResult | null {
   }
   const number = /^\d+$/.test(typed);
   const cheat = number ? found[Number(typed) - 1] : CHEATS.find((c) => c.code === typed);
+  if (!cheat && RUMOURS[typed]) return { lines: [line(RUMOURS[typed](now))] };
   if (!cheat) return { lines: [line(number ? 'No cheat has that number.' : 'That code does nothing. Who told you that?')] };
   const fresh = !p.cheats.found.includes(cheat.id);
   if (fresh) p.cheats.found = [...p.cheats.found, cheat.id];

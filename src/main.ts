@@ -176,6 +176,7 @@ const cheating = (id: string) => isOn(profile, id) && !(mode === 'game' && (week
 function showCheats() {
   document.body.classList.toggle('ch-flip', cheating('flip'));
   document.body.classList.toggle('ch-melt', cheating('melt'));
+  document.body.classList.toggle('ch-cga', cheating('cga'));
 }
 const narrator = newNarrator();
 const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
