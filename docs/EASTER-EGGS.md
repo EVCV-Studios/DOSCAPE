@@ -304,6 +304,7 @@ mode, change nothing in a game, and never touch a save. Sounds are in `src/eggs/
 | The phone is picked up | Type on THE KEYHOLE | After 4 lines in a call, a 12% chance each line, once a session at most: junk, `+++`, `NO CARRIER`, and why |
 | `SHUTDOWN` | `SHUTDOWN` from any folder | Saves, parks the heads, then "It's now safe to turn off your computer" in orange. Any key or tap switches off, back to the power button and a fresh start at `C:\` |
 | `SCANDISK` | Close the game without `SHUTDOWN`, or type `SCANDISK` (`C:\DOS\SCANDISK.EXE`) | A joke drive check: no problems, one odd sock. At start-up only with the full start-up on, and at most once every 3 days. Any key or tap prints the rest |
+| Printer | `PRINT` (a progress report) or `PRINT <file>`, from any folder | A 9-pin dot-matrix printer screeches a sheet out of its slot a line at a time, on green-bar tractor-feed paper. SHARE sends it as a PNG; TEAR OFF closes it. Programs are refused; past one sheet the paper jams. Any key or tap prints the rest |
 | Sound card setup | `C:\SOUND\SNDSETUP.EXE` | Asks for an IRQ (2, 5, 7, 10) and a DMA (0, 1, 3), plays a test chord, and the card always works perfectly. It owns the prompt while it asks; Q gives up |
 
 - `C:\DOS\MONITOR.TXT` explains DEGAUSS and TURBO, and HELP lists DEFRAG. A saver hint
@@ -313,6 +314,11 @@ mode, change nothing in a game, and never touch a save. Sounds are in `src/eggs/
 - Whether the PC was shut down is kept under `doscape.power.v1`, apart from the profile:
   `{ on, scan }`. A missing or damaged log counts as switched off, so the first start is never
   scolded. ScanDisk's dirty message ends "Your real device is fine", so nobody worries.
+- **Sharing the printout** (`src/ui/share.ts`): in the apps the PNG is written to the cache with
+  `@capacitor/filesystem` and handed to `@capacitor/share`; in a browser it uses the Web Share API
+  when that takes files, and otherwise downloads the PNG. The report has times, moves, hints and ranks,
+  never a room or an answer. The iOS app's `PrivacyInfo.xcprivacy` gives Apple the reasons for the
+  file-timestamp (Filesystem) and UserDefaults (Preferences) calls.
 - HELP lists SCANDISK and SHUTDOWN, which are reserved names. SNDSETUP is only in `C:\SOUND`, to be found.
 
 **The code wheel** (`src/eggs/codewheel.ts`, picture in `src/ui/eggs/codewheel.ts`). `C:\BADGER` holds

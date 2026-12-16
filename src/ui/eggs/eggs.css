@@ -192,3 +192,30 @@ body.ch-inv.crtfx .crt { --glow: none; }
 .eg-wheel-foot { color: var(--fg-lo); }
 .eg-wheel-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 body.ch-flip .eg-wheel { transform: rotate(180deg); }
+
+/* PRINT: the dot-matrix printer. The paper comes up out of the slot a line at a time, then the feed scrolls. */
+.eg-printer {
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column;
+  background: var(--bg-edge); color: var(--fg); cursor: default;
+}
+.eg-pr-feed { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 0 0.5em; }
+.eg-pr-paper { margin-top: auto; width: min(100%, 440px); transition: transform 100ms linear; will-change: transform; }
+.eg-pr-sheet { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px oklch(0 0 0 / 0.25); }
+.eg-printer.eg-pr-done .eg-pr-feed { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.eg-printer.eg-pr-done .eg-pr-paper { transition: none; will-change: auto; }
+.eg-pr-slot {
+  position: relative; z-index: 1; margin: 0 0.5em; padding: 0.4em 1ch; text-align: center;
+  background: var(--fg-lo); color: var(--bg-edge); text-shadow: none; border-top: 3px solid var(--fg);
+}
+.eg-pr-status { padding: 0.4em 1ch 0; color: var(--fg-hi); text-align: center; min-height: 1.6em; }
+.eg-pr-controls { display: flex; justify-content: center; gap: 1ch; padding: 0.4em 0 0.6em; }
+.eg-pr-controls button {
+  font: inherit; color: var(--bg-edge); background: var(--fg); border: 0; padding: 0.35em 1.5ch; min-height: 44px;
+  cursor: pointer; text-shadow: none;
+}
+.eg-pr-controls button:disabled { opacity: 0.4; cursor: default; }
+.eg-pr-controls button:focus-visible { outline: 2px solid var(--fg-hi); outline-offset: 2px; }
+.eg-pr-controls button:not(:disabled):active { background: var(--fg-hi); }
+.eg-pr-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .eg-pr-paper { transition: none; } }
+body.ch-flip .eg-printer { transform: rotate(180deg); }

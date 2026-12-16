@@ -52,11 +52,14 @@ import { startSaver } from './ui/eggs/saver';
 import { nextGenericHint } from './eggs/hints';
 import { saverLine } from './engine/saver';
 import { degaussReady, lineNoise, mhzText, pickupDue, printMs, retroStep, type RetroResult } from './eggs/retro';
-import { degaussHum, lineCrackle, relayClick, testChord } from './eggs/retrosound';
+import { degaussHum, lineCrackle, relayClick, testChord, printerLine, paperTear } from './eggs/retrosound';
 import { POWER_KEY, readPower, scandiskDue, scandiskLines, shutdownLines, SAFE_TEXT, type PowerLog } from './eggs/power';
 import { sndStart, sndStep, sndPrompt, type SndState } from './eggs/sndsetup';
 import { runDefrag } from './ui/eggs/defrag';
 import { showCodeWheel } from './ui/eggs/codewheel';
+import { runPrinter } from './ui/eggs/printer';
+import { reportLines, sheet } from './eggs/printer';
+import type { PrintJob } from './engine/dos';
 import { askQuestion, badgerStart, badgerStep, BADGER_PROMPT, type BadgerState, type Question } from './eggs/codewheel';
 import { showBoss } from './ui/eggs/boss';
 
@@ -954,6 +957,7 @@ async function runDos(text: string) {
   await print(res.lines, 0);
   if (res.lines.length) addLine('text', '');
   refreshPrompt();
+  if (res.print) await printOut(res.print);
   if (res.launch) {
     // The hard disk chatters while the program loads.
     if (profile.settings.sound) drives.seek(650);
@@ -999,6 +1003,30 @@ async function runBadger(text: string) {
   if (!badger) addLine('text', '');
   refreshPrompt();
   scrollDown();
+}
+
+/** PRINT: the sheet comes out of the dot-matrix printer, to share as a picture or tear off. */
+async function printOut(job: PrintJob) {
+  const now = new Date();
+  const page = sheet(job.title, job.lines ?? reportLines(profile, now), now);
+  busy = true;
+  try {
+    await runPrinter(crt, {
+      reduced: reduced || profile.settings.speed === 'instant',
+      lines: page.lines,
+      fileName: 'doscape-printout.png',
+      title: `${BRAND.game} printout`,
+      line: (ms) => { if (profile.settings.sound) printerLine(ms); },
+      tear: () => { if (profile.settings.sound) paperTear(); },
+    });
+  } finally {
+    busy = false;
+    setInput('');
+  }
+  if (page.jammed) addLine('sys', 'The rest of the file jammed in the printer.');
+  refreshPrompt();
+  scrollDown();
+  focus();
 }
 
 /** The code wheel from BADGER'S CASTLE's box, over the monitor until it is put back. */
