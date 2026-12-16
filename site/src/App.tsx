@@ -5,6 +5,7 @@ import { Router, usePath } from './router';
 import { Layout } from './components/Layout';
 import { PageFor } from './routes';
 import { applyHead } from './head';
+import { HOMEPAGE_PATH } from './homepage';
 
 function Page() {
   const path = usePath();
@@ -16,12 +17,16 @@ function Page() {
   return <PageFor path={path} />;
 }
 
+/** Every page in the site's layout, but for the 1996 home page, which brings its own. */
+function Framed() {
+  const path = usePath();
+  return path === HOMEPAGE_PATH ? <Page /> : <Layout><Page /></Layout>;
+}
+
 export function App() {
   return (
     <Router>
-      <Layout>
-        <Page />
-      </Layout>
+      <Framed />
     </Router>
   );
 }

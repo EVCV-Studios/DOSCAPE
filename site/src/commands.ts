@@ -7,6 +7,7 @@
 import { BRAND } from '../../src/brand';
 import { PHOSPHORS, type Phosphor } from './display';
 import { GEMS, gemById, gemsLog, type GemId } from './secrets';
+import { HOMEPAGE_PATH, KEYHOLE_NUMBER } from './homepage';
 
 export interface Ctx {
   /** A question waiting for Y or N. */
@@ -165,6 +166,13 @@ export function run(line: string, ctx: Ctx = NEW_CTX): Result {
   /** A switch like /A or /C, read from what was typed (clean() turns "/" into "\"). */
   const sw = (x: string) => new RegExp(`(^|\\s)[/-]${x}\\b`, 'i').test(arg);
 
+  if (/^ATD[TP]?/.test(cmd)) {
+    // The modem. THE KEYHOLE's number (found in the game) leads to where its sysop went next.
+    const digits = (cmd.replace(/^ATD[TP]?/, '') + arg).replace(/\D/g, '');
+    if (!digits) return { out: ['NO DIALTONE'] };
+    if (digits !== KEYHOLE_NUMBER.replace(/\D/g, '')) return { out: [`DIALING ${digits}...`, 'NO CARRIER'] };
+    return { out: [`DIALING ${digits}...`, 'NUMBER DISCONNECTED. THE KEYHOLE CLOSED IN 1996.', `A message on the line: "Find me on the Web: ${HOMEPAGE_PATH}"`], go: HOMEPAGE_PATH };
+  }
   if (cmd === 'HELP' || cmd === '?') return { out: HELP };
   if (cmd === 'DIR' || cmd === 'LS') {
     if (/^FOUND(\.000)?\\?$/.test(a)) return { out: ctx.recovered ? foundDir() : ['File not found'] };

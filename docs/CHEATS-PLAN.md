@@ -141,7 +141,8 @@ They are small, instantly recognised, and good in a short video.
    four-colour mode, whose code is the magazine's one real tip: **done**. Then the code wheel, guarding a
    made-up game whose box holds the code for a reverse video toy: **done**. Then the dot-matrix
    printer, with sharing in the apps: **done**. Then the BBS door game, THE MERIDIAN: **done**. Then the music tracker,
-   BLIPTRAK, whose one tune hides a toy's code in its note names: **done**
+   BLIPTRAK, whose one tune hides a toy's code in its note names: **done**. Then the 1996 homepage,
+   TUMBLER's, found by dialling the board's number at the website's prompt: **done**
 4. Helpers, and codes hidden in the existing secrets. A chapter won with a helper is not
    recorded, so decide whether "Press ENTER for the next chapter" should still work after it
 5. The first Disk 0 level, with its cracktro

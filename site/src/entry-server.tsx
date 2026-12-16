@@ -9,6 +9,7 @@ import { Layout } from './components/Layout';
 import { PageFor } from './routes';
 import { markPlaceholders, renderedLegal } from './pages/Legal';
 import { LEGAL_PAGES, loadLegal } from './legal';
+import { HOMEPAGE_PATH } from './homepage';
 
 export { pageMeta, pageSchema, INDEXED_PATHS, SITEMAP_PATHS, PAGES } from './seo';
 export { NEWS, newsDay, KIND_LABEL } from './news';
@@ -28,9 +29,11 @@ for (const p of LEGAL_PAGES) {
 export function render(path: string): string {
   return renderToString(
     <Router initialPath={path}>
-      <Layout>
-        <PageFor path={path} />
-      </Layout>
+      {path === HOMEPAGE_PATH ? <PageFor path={path} /> : (
+        <Layout>
+          <PageFor path={path} />
+        </Layout>
+      )}
     </Router>,
   );
 }

@@ -66,6 +66,13 @@ export const PAGES: Record<string, PageMeta> = {
     ...HOME_IMAGE,
     crumb: 'Press kit',
   },
+  // A hidden page (site/src/homepage.ts): kept out of search results and the sitemap.
+  '/~tumbler': {
+    title: "TUMBLER's Home Page",
+    description: 'Welcome to my home page on the World Wide Web! Under construction.',
+    ...HOME_IMAGE,
+    noindex: true,
+  },
 };
 
 export const NOT_FOUND: PageMeta = { title: `File not found | ${G}`, description: 'Bad command or file name.', ...HOME_IMAGE, noindex: true };
