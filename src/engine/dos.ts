@@ -188,7 +188,7 @@ const DRIVE = d({
 /** Commands the prompt answers itself, or hands to the modem or the game: a program can never be run under one of these names. */
 export const RESERVED_COMMANDS: readonly string[] = [
   'CLS', 'VER', 'HELP', 'DIR', 'MEM', 'DATE', 'TIME', 'ECHO', 'CD', 'CHDIR', 'TYPE', 'DEL', 'ERASE', 'RD', 'RMDIR', 'MD', 'MKDIR',
-  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', 'TURBO', 'DEGAUSS', 'DEFRAG', 'SCANDISK', 'SHUTDOWN', B.exe,
+  'COPY', 'REN', 'FORMAT', 'EDIT', 'EXIT', 'WIN', 'MAIL', 'MENU', 'UNSEAL', 'TRAINER', 'TURBO', 'DEGAUSS', 'DEFRAG', 'SCANDISK', 'SHUTDOWN', 'PRINT', B.exe,
 ];
 /** The modem takes AT, ATZ, ATH, ATI, ATE and ATD... (see atStep in src/eggs/bbs.ts), whatever follows. */
 export const MODEM_NAME = /^AT(?:[DZHIE]|$)/;
@@ -217,6 +217,7 @@ export const HELP = [
   'DATE      Today\'s date         TIME      The time',
   'MAIL      Read your mail       DEFRAG    Tidy the drive',
   'SCANDISK  Check the drive      SHUTDOWN  Switch off',
+  'PRINT     Print a report       PRINT <f> Print a file',
   `${B.exe.padEnd(10)}Back to the game`,
 ];
 
@@ -297,7 +298,10 @@ function dir(root: Node, cwd: string[], arg: string): Line[] {
   return lines;
 }
 
-export interface DosResult { lines: Line[]; cwd: string[]; launch?: Launch; cls?: boolean; fallMessage?: string }
+/** What PRINT sends to the printer: a file's lines, or (with no lines) the progress report, which the caller writes. */
+export interface PrintJob { title: string; lines?: string[] }
+
+export interface DosResult { lines: Line[]; cwd: string[]; launch?: Launch; cls?: boolean; fallMessage?: string; print?: PrintJob }
 
 /**
  * Run one command. `extras` are files that exist only for this player right now
@@ -342,6 +346,16 @@ export function dosStep(cwd: string[], input: string, now = new Date(), extras: 
       if (n.dir) return res([out('Access denied')]);
       if (!n.text) return res([out('\u263a\u2665\u2666\u2663\u2660\u2022\u25d8\u25cb\u25d9\u2642\u2640\u266a\u266b\u263c\u25ba\u25c4\u2195\u203c')]);
       return res(n.text.split('\n').map((l) => out(l)));
+    }
+    case 'PRINT': {
+      if (!arg) return res([out('Printing PROGRESS REPORT on LPT1:')], { print: { title: 'PROGRESS REPORT' } });
+      const p = resolve(cwd, arg);
+      const n = p && nodeAt(root, p);
+      if (!p || !n) return res([out('File not found')]);
+      if (n.dir) return res([out('Access denied')]);
+      const name = p[p.length - 1];
+      if (!n.text) return res([out(`${name} is a program. The printer`), out('refuses on principle.')]);
+      return res([out(`Printing ${name} on LPT1:`)], { print: { title: `C:\\${p.join('\\')}`, lines: n.text.split('\n') } });
     }
     case 'DEL': case 'ERASE': case 'RD': case 'RMDIR': case 'MD': case 'MKDIR': case 'COPY': case 'REN':
       return res([out('Write protect error writing drive C'), out('Abort, Retry, Fail?')]);

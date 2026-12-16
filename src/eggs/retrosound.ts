@@ -101,3 +101,74 @@ export function testChord() {
     });
   });
 }
+
+/**
+ * One line of a 9-pin dot-matrix printer: the head screeches across (noise chopped into dot strikes),
+ * then the platen clunks the paper up a line. `ms` is how long the line takes.
+ */
+export function printerLine(ms: number) {
+  safe(() => {
+    const ctx = audio();
+    const t = ctx.currentTime + 0.005;
+    const run = Math.max(0.04, (ms / 1000) * 0.75);
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(ctx, run);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2200, t);
+    bp.frequency.linearRampToValueAtTime(2700, t + run);
+    bp.Q.value = 3;
+    // The dot strikes: a square wave opening and closing the gain about 450 times a second.
+    const strikes = ctx.createGain();
+    strikes.gain.value = 0;
+    const lfo = ctx.createOscillator();
+    lfo.type = 'square';
+    lfo.frequency.value = 430 + Math.random() * 60;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.5;
+    const bias = ctx.createConstantSource();
+    bias.offset.value = 0.5;
+    lfo.connect(depth).connect(strikes.gain);
+    bias.connect(strikes.gain);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.01);
+    g.gain.setValueAtTime(0.16, t + run - 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + run);
+    src.connect(bp).connect(strikes).connect(g).connect(ctx.destination);
+    // The line feed: a short low thump.
+    const feed = ctx.createOscillator();
+    feed.type = 'triangle';
+    const ft = t + run + 0.01;
+    feed.frequency.setValueAtTime(140, ft);
+    feed.frequency.exponentialRampToValueAtTime(70, ft + 0.05);
+    const fg = ctx.createGain();
+    fg.gain.setValueAtTime(0.12, ft);
+    fg.gain.exponentialRampToValueAtTime(0.0001, ft + 0.06);
+    feed.connect(fg).connect(ctx.destination);
+    for (const n of [src, lfo, bias]) { n.start(t); n.stop(t + run); }
+    feed.start(ft);
+    feed.stop(ft + 0.07);
+  });
+}
+
+/** Tearing the sheet off along the perforations. */
+export function paperTear() {
+  safe(() => {
+    const ctx = audio();
+    const t = ctx.currentTime + 0.01;
+    const len = 0.35;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(ctx, len);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(900, t);
+    hp.frequency.linearRampToValueAtTime(3000, t + len);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(hp).connect(g).connect(ctx.destination);
+    src.start(t);
+  });
+}
