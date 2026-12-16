@@ -52,11 +52,13 @@ import { startSaver } from './ui/eggs/saver';
 import { nextGenericHint } from './eggs/hints';
 import { saverLine } from './engine/saver';
 import { degaussReady, lineNoise, mhzText, pickupDue, printMs, retroStep, type RetroResult } from './eggs/retro';
-import { degaussHum, lineCrackle, relayClick, testChord, printerLine, paperTear } from './eggs/retrosound';
+import { degaussHum, lineCrackle, relayClick, testChord, printerLine, paperTear, pianoNote } from './eggs/retrosound';
 import { POWER_KEY, readPower, scandiskDue, scandiskLines, shutdownLines, SAFE_TEXT, type PowerLog } from './eggs/power';
 import { sndStart, sndStep, sndPrompt, type SndState } from './eggs/sndsetup';
 import { runDefrag } from './ui/eggs/defrag';
 import { showCodeWheel } from './ui/eggs/codewheel';
+import { showTracker } from './ui/eggs/tracker';
+import { freq, keyNote } from './eggs/tracker';
 import { runPrinter } from './ui/eggs/printer';
 import { reportLines, sheet } from './eggs/printer';
 import type { PrintJob } from './engine/dos';
@@ -988,6 +990,7 @@ async function runDos(text: string) {
       refreshPrompt();
     }
     if (res.launch === 'codewheel') await codeWheel();
+    if (res.launch === 'tracker') await tracker();
   }
 }
 
@@ -1035,6 +1038,20 @@ async function codeWheel() {
   busy = true;
   try {
     await showCodeWheel(crt, { reduced, tick: () => snd('key') });
+  } finally {
+    busy = false;
+    setInput('');
+  }
+  refreshPrompt();
+  scrollDown();
+  focus();
+}
+
+/** BLIPTRAK, the music tracker in C:\SOUND, over the monitor until it is left. */
+async function tracker() {
+  busy = true;
+  try {
+    await showTracker(crt, { sound: profile.settings.sound, tick: () => snd('key') });
   } finally {
     busy = false;
     setInput('');
@@ -1347,7 +1364,11 @@ form.addEventListener('submit', (e) => {
 input.addEventListener('input', () => {
   if (mode === 'menu') { setInput(''); return; }
   mirror.textContent = input.value;
-  if (input.value) snd('key');
+  if (!input.value) return;
+  // PIANO KEYS (the CABBAGE toy): the key just typed plays its note instead of the click.
+  const note = cheating('keys') ? keyNote(input.value.slice(-1)) : null;
+  if (note && profile.settings.sound) pianoNote(freq(note));
+  else snd('key');
 });
 
 input.addEventListener('keydown', (e) => {

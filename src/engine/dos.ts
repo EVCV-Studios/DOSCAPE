@@ -13,8 +13,9 @@ type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: numb
  * 'defrag' = the disk optimiser (src/ui/eggs/defrag.ts). 'scandisk' and 'shutdown': see src/eggs/power.ts.
  * 'sndsetup' = the sound card setup (src/eggs/sndsetup.ts).
  * 'badger' = BADGER'S CASTLE and its copy protection; 'codewheel' = the wheel from its box (src/eggs/codewheel.ts).
+ * 'tracker' = BLIPTRAK, the music tracker (src/eggs/tracker.ts).
  */
-export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag' | 'scandisk' | 'shutdown' | 'sndsetup' | 'badger' | 'codewheel';
+export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag' | 'scandisk' | 'shutdown' | 'sndsetup' | 'badger' | 'codewheel' | 'tracker';
 
 /** A file that is not part of the fixed drive: a hunt's file, or ACHIEVE.LOG. It is added for one command. */
 export interface ExtraFile {
@@ -92,6 +93,10 @@ const DRIVE = d({
   }),
   SOUND: d({
     'SNDSETUP.EXE': exe(48911, 'sndsetup'),
+    'BLIPTRAK.EXE': exe(61230, 'tracker'),
+    'DISKSWAP.BLP': exe(8214),
+    'RAINY.BLP': exe(6902),
+    'VEGPATCH.BLP': exe(7350),
     'README.TXT': f([
       `${B.maker.toUpperCase()}-SOUND 16`,
       '',
@@ -101,6 +106,9 @@ const DRIVE = d({
       '',
       'If in doubt, ask whoever installed',
       'it. They will not know either.',
+      '',
+      'The .BLP files are songs. Type',
+      'BLIPTRAK to play them.',
     ].join('\n')),
   }),
   BADGER: d({
