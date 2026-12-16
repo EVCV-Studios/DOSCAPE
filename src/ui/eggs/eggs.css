@@ -150,3 +150,45 @@ body.ch-cga {
   --fg-lo: oklch(0.7 0.25 328);
   --glow: 0 0 1px oklch(0.89 0.13 195 / 0.7), 0 0 5px oklch(0.89 0.13 195 / 0.25);
 }
+
+/* REVERSE VIDEO (trainer toy 'inv'): dark text on a light screen, in the phosphor's own colour. No glow. */
+body.ch-inv {
+  --bg: oklch(0.84 calc(0.12 * var(--c)) var(--h));
+  --bg-edge: oklch(0.76 calc(0.12 * var(--c)) var(--h));
+  --fg: oklch(0.22 calc(0.08 * var(--c)) var(--h));
+  --fg-hi: oklch(0.12 calc(0.06 * var(--c)) var(--h));
+  --fg-lo: oklch(0.42 calc(0.1 * var(--c)) var(--h));
+  --glow: none;
+}
+body.ch-inv.crtfx .crt { --glow: none; }
+
+/* The code wheel from BADGER'S CASTLE: a cardboard wheel over the monitor. */
+.eg-wheel {
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.6em; padding: 0.75em; background: var(--bg-edge); color: var(--fg); cursor: default; touch-action: none;
+}
+.eg-wheel-head { background: var(--fg); color: var(--bg-edge); text-shadow: none; padding: 0 1ch; }
+.eg-wheel-svg { width: min(92%, 62vh, 420px); height: auto; aspect-ratio: 1; touch-action: none; }
+.eg-wheel-svg text {
+  font: 10px var(--font); text-anchor: middle; dominant-baseline: central; fill: var(--fg); text-shadow: none;
+  user-select: none;
+}
+.eg-wh-base { fill: var(--bg); stroke: var(--fg-lo); stroke-width: 1.5; }
+.eg-wh-rim { fill: none; stroke: var(--fg-lo); stroke-width: 1; stroke-dasharray: 2 3; }
+.eg-wheel-svg .eg-wh-outer { fill: var(--fg-hi); font-size: 9px; }
+.eg-wheel-svg .eg-wh-num { fill: var(--fg-hi); }
+.eg-wh-disc { fill: var(--fg-lo); stroke: var(--fg); stroke-width: 1.5; }
+.eg-wh-hole { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.eg-wheel-svg .eg-wh-animal, .eg-wheel-svg .eg-wh-winlabel { fill: var(--bg-edge); font-size: 9px; }
+.eg-wheel-svg .eg-wh-winlabel { font-size: 8px; }
+.eg-wh-pin { fill: var(--bg-edge); stroke: var(--fg); stroke-width: 1.5; }
+.eg-wheel-controls { display: flex; gap: 1ch; }
+.eg-wheel-controls button {
+  font: inherit; color: var(--bg-edge); background: var(--fg); border: 0; padding: 0.35em 1.2ch; min-height: 44px; min-width: 44px;
+  cursor: pointer; text-shadow: none;
+}
+.eg-wheel-controls button:focus-visible { outline: 2px solid var(--fg-hi); outline-offset: 2px; }
+.eg-wheel-controls button:active { background: var(--fg-hi); }
+.eg-wheel-foot { color: var(--fg-lo); }
+.eg-wheel-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body.ch-flip .eg-wheel { transform: rotate(180deg); }

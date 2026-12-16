@@ -12,8 +12,9 @@ type Node = { dir: true; kids: Record<string, Node> } | { dir: false; size: numb
  * What running a program does. 'fall' = the falling-letters program (DosResult.fallMessage is what it leaves).
  * 'defrag' = the disk optimiser (src/ui/eggs/defrag.ts). 'scandisk' and 'shutdown': see src/eggs/power.ts.
  * 'sndsetup' = the sound card setup (src/eggs/sndsetup.ts).
+ * 'badger' = BADGER'S CASTLE and its copy protection; 'codewheel' = the wheel from its box (src/eggs/codewheel.ts).
  */
-export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag' | 'scandisk' | 'shutdown' | 'sndsetup';
+export type Launch = 'menu' | 'panes' | 'mail' | 'fall' | 'defrag' | 'scandisk' | 'shutdown' | 'sndsetup' | 'badger' | 'codewheel';
 
 /** A file that is not part of the fixed drive: a hunt's file, or ACHIEVE.LOG. It is added for one command. */
 export interface ExtraFile {
@@ -100,6 +101,24 @@ const DRIVE = d({
       '',
       'If in doubt, ask whoever installed',
       'it. They will not know either.',
+    ].join('\n')),
+  }),
+  BADGER: d({
+    'BADGER.EXE': exe(212480, 'badger'),
+    'CODEWHL.EXE': exe(30516, 'codewheel'),
+    'README.TXT': f([
+      "BADGER'S CASTLE  Version 1.1",
+      '(c) 1993 LANTERN SOFT',
+      '',
+      'Type BADGER to play.',
+      '',
+      'This game is protected. You will',
+      'need the code wheel from the box.',
+      'Lost the box? We scanned the wheel',
+      'for you: type CODEWHL.',
+      '',
+      'Copying games is a crime. So is',
+      'losing the code wheel, nearly.',
     ].join('\n')),
   }),
   MAGS: d({

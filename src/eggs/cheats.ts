@@ -31,6 +31,8 @@ export const CHEATS: readonly Cheat[] = [
   { id: 'kazoo', code: 'KAZOO', name: 'SILLY BOOT', kind: 'toy', says: 'Listen next time you switch this PC on.' },
   // Found in C:\MAGS\FLOPPY37.TXT, the one tip in the magazine that works
   { id: 'cga', code: 'CANDYFLOSS', name: 'FOUR COLOURS', kind: 'toy', says: 'Cyan, magenta, white and black. Your eyes will adjust.' },
+  // Found in BADGER'S CASTLE (C:\BADGER), on the slip that falls out once the code wheel question is answered
+  { id: 'inv', code: 'BRAMBLE', name: 'REVERSE VIDEO', kind: 'toy', says: 'Dark on light, like the manual. Same game, other way round.' },
 ];
 
 /**
