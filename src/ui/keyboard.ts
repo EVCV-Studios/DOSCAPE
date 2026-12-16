@@ -25,10 +25,11 @@ export const QUICK_DOS: QuickSet = [
   ['DIR', 'dir'], ['CD..', 'cd..'], ['CLS', 'cls'], ['HELP', 'help'], ['MAIL', 'mail'], [BRAND.exe, BRAND.exe.toLowerCase()],
 ];
 /** While the bulletin board has the prompt, the top row holds the board's own commands (see bbsStep): ENTER is an empty line. */
-export function quickBbs(screen: Screen): QuickSet {
+export function quickBbs(screen: Screen, guest = false): QuickSet {
   const G: [string, string] = ['G', 'g'];
   switch (screen) {
-    case 'main': return [['M', 'm'], ['B', 'b'], ['W', 'w'], ['?', '?'], G];
+    case 'main': return [['M', 'm'], ['B', 'b'], ['D', 'd'], ['W', 'w'], ['?', '?'], G];
+    case 'door': return guest ? [['BOW', 'b'], ['SLIP', 's'], ['?', '?'], G] : [['O', 'o'], ['U', 'u'], ['T', 't'], ['I', 'i'], ['Q', 'q'], G];
     case 'post': return [['N', 'n'], ['P', 'p'], ['Q', 'q'], G];
     case 'bulletin': case 'who': return [['ENTER', ''], G];
     default: return [['Q', 'q'], G]; // boards, one board, bulletins: pick a number on the keys, or Q

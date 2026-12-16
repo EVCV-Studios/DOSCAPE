@@ -36,6 +36,7 @@ are kept as the design record; where the code differs, the status section wins.
 | Egg | Pure logic | DOM | Tests |
 |---|---|---|---|
 | BBS dial-up | `src/eggs/bbs.ts` | `src/ui/eggs/bbs.ts` (pacing only) | `tests/eggs/bbs.test.ts` |
+| BBS door game | `src/eggs/door.ts` | none (runs inside the board) | `tests/eggs/door.test.ts` |
 | Screensaver | `src/eggs/idle.ts`, `src/eggs/starfield.ts` | `src/ui/eggs/saver.ts` | `idle.test.ts`, `starfield.test.ts` |
 | Patience of the Ghost | `src/eggs/patience.ts` | `src/ui/eggs/patience.ts` | `patience.test.ts` |
 | LEAVES.COM (falling letters) | `src/eggs/fall.ts` | `src/ui/eggs/fall.ts` | `fall.test.ts` |
@@ -126,6 +127,26 @@ volume with filtered noise. The `AtResult.sound` field says which to play:
 **Clue the owner still needs to place:** the day-5 mail from the sysop containing
 `555-0193`, and ideally one line in an earlier chapter or file that mentions a
 "board" or a modem, so players know `ATDT` exists. (Nothing else is needed.)
+
+### The door game: THE MERIDIAN
+
+`D` on the board's main menu lists the doors; `1` opens THE MERIDIAN, a turn-a-day text game.
+The player is the night porter of a hotel nobody stays at, climbing 13 floors to Room 4.
+
+- **Turns.** 10 a night. The night turns over at UTC midnight (the same clock as the daily
+  disk), whatever the phone's clock says. Out of turns, the door says how long until the next shift.
+- **A floor.** Four doors, then a locked stairwell. `O` opens the next door (1 turn), `U` climbs
+  (1 turn and a key). Behind a door: an empty room, a key, lamp oil (+3 turns) or a guest.
+  Every floor has exactly one way to a key; on floor 13 the last door is Room 4 and needs it.
+- **Guests.** Bow (`B`) if the guest has noticed you, slip past (`S`) if not. Wrong costs 2 turns
+  (a key guest still hands the key over). The rule is in TUMBLER's post "new door: THE MERIDIAN"
+  in AFTER HOURS, so it is found by exploring, not by Googling.
+- **The hotel is the same for everyone** (a fixed hash of floor and door), so players can compare notes.
+  A full climb takes about a week of nights. Room 4 starts a new shift on floor 1 and counts on
+  `T`, TOP PORTERS, next to four made-up callers.
+- **The save.** `profile.door` (`fixDoor` repairs it). The game is pure: `bbsStep(state, input,
+  { door, now })` returns the new `door`, and `runBbs` in `src/main.ts` saves it. It does not
+  touch ranks, records, achievements or cheats, and works in every mode.
 
 ## 2. Screensaver
 
