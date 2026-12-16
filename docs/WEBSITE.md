@@ -45,6 +45,21 @@ and nothing flashes more than three times a second (the cheat-code glitch is
 four slow jumps for that reason). Everything is reachable by keyboard and
 announced to screen readers.
 
+### TUMBLER's home page, circa 1996
+
+`/~tumbler` is the home page the sysop of THE KEYHOLE (the game's made-up board)
+put up after closing it: a marquee, an under-construction sign, a hit counter, a
+guestbook and the Night Shift Webring, in a grey page with the browser's default
+serif, outside the site's layout and with no monitor glass. Dialling the board's
+number at the prompt (`ATDT` and the number from the game) leads there; other
+numbers get `NO CARRIER`. It is `noindex` and kept out of the sitemap.
+
+All of it is made up and fixed: nobody can sign the guestbook (the button says it
+is full), the web ring's sites are fictional and go nowhere, and the counter is a
+starting number plus this browser's own visits (`doscape.site.hits`). Nothing is
+sent anywhere. The texts: `site/src/homepage.ts`; the page: `pages/Tumbler.tsx`.
+The marquee and the "NEW!" blink stop for reduced motion.
+
 ## How the site is built
 
 - `site/src/routes.tsx` picks the page from the path (`site/src/router.tsx` is a tiny History-API router). Pages: Home `/`, How to play `/how-to-play`, Disks `/disks`, News `/news`, Help & support `/support`, Press kit `/press`, the legal pages `/legal/<name>`.

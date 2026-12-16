@@ -10,6 +10,8 @@ import { Support } from './pages/Support';
 import { Press } from './pages/Press';
 import { Legal } from './pages/Legal';
 import { NotFound } from './pages/NotFound';
+import { Tumbler } from './pages/Tumbler';
+import { HOMEPAGE_PATH } from './homepage';
 
 export function PageFor({ path }: { path: string }) {
   if (path === '/') return <Home />;
@@ -18,6 +20,7 @@ export function PageFor({ path }: { path: string }) {
   if (path === '/news') return <News />;
   if (path === '/support') return <Support />;
   if (path === '/press') return <Press />;
+  if (path === HOMEPAGE_PATH) return <Tumbler />;
   const legal = /^\/legal\/([a-z-]+)$/.exec(path);
   if (legal) return <Legal slug={legal[1]} />;
   return <NotFound />;

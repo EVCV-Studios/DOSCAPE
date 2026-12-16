@@ -727,3 +727,64 @@ body.menu-open { overflow: hidden; }
   body::before, body::after, .menubar, .prompt, .demo { display: none; }
   body { background: #fff; color: #111; text-shadow: none; }
 }
+
+/* /~tumbler: a 1996 home page (pages/Tumbler.tsx), outside the site's own look on purpose.
+   Period grey, the browser's default serif, link blue. Not pure black or white, and every
+   colour pair passes WCAG AA. Motion stops for reduced motion. */
+.hp96 {
+  --hp-bg: oklch(0.82 0 0);
+  --hp-ink: oklch(0.16 0 0);
+  --hp-link: oklch(0.38 0.22 264);
+  --hp-visited: oklch(0.36 0.2 320);
+  --hp-hi: oklch(0.88 0.17 98);
+  --hp-navy: oklch(0.26 0.1 265);
+  min-height: 100vh; background: var(--hp-bg); color: var(--hp-ink);
+  font: 1.0625rem/1.45 'Times New Roman', Times, serif; text-shadow: none;
+}
+.hp96 strong, .hp96 b, .hp96 em, .hp96 small, .hp96 h1, .hp96 h2, .hp96 p, .hp96 li { color: inherit; }
+.hp96-banner h1 { color: var(--hp-hi); }
+/* No monitor glass in 1996: this page is a web browser, not the old PC. */
+body:has(.hp96)::before, body:has(.hp96)::after { display: none; }
+body:has(.hp96) { background: oklch(0.82 0 0); }
+.hp96-page { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+.hp96 a { color: var(--hp-link); text-decoration: underline; }
+.hp96 a:visited { color: var(--hp-visited); }
+.hp96 a:focus-visible, .hp96-btn:focus-visible { outline: 2px dotted var(--hp-ink); outline-offset: 2px; }
+.hp96 h1, .hp96 h2 { font-family: inherit; letter-spacing: 0; text-transform: none; }
+.hp96 h2 { font-size: 1.4rem; margin: 1.2rem 0 0.4rem; }
+.hp96 hr { border: 0; height: 4px; margin: 1.4rem 0; border-top: 2px solid oklch(0.6 0 0); border-bottom: 2px solid oklch(0.95 0 0); }
+.hp96-banner {
+  text-align: center; color: var(--hp-hi); padding: 1rem 0.5rem; border: 3px ridge oklch(0.7 0 0);
+  background: var(--hp-navy) radial-gradient(oklch(0.95 0 0) 0.6px, transparent 1.2px) 0 0 / 23px 19px;
+}
+.hp96-banner h1 { font-size: clamp(1.4rem, 5.5vw, 2.1rem); line-height: 1.15; margin: 0; }
+.hp96-name { color: oklch(0.85 0.12 200); font-style: italic; }
+.hp96-marquee { overflow: hidden; white-space: nowrap; margin: 0.8rem 0; background: oklch(0.16 0 0); color: oklch(0.85 0.2 145); font: 1rem/1.6 ui-monospace, 'Courier New', monospace; }
+.hp96-marquee span { display: inline-block; padding-left: 100%; animation: hp96-scroll 18s linear infinite; }
+@keyframes hp96-scroll { to { transform: translateX(-100%); } }
+.hp96-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hp96-construct { display: flex; align-items: center; gap: 0.6rem; justify-content: center; margin-top: 1rem; }
+.hp96-construct strong { font-family: Arial, Helvetica, sans-serif; letter-spacing: 0.06em; }
+.hp96-stripes { width: 4rem; height: 1.3rem; border: 2px solid var(--hp-ink); background: repeating-linear-gradient(45deg, var(--hp-hi) 0 8px, var(--hp-ink) 8px 16px); }
+.hp96-center { text-align: center; }
+.hp96-new { color: oklch(0.45 0.2 28); font-weight: bold; animation: hp96-blink 1.2s steps(1) infinite; }
+@keyframes hp96-blink { 50% { visibility: hidden; } }
+.hp96-table { border: 3px outset oklch(0.9 0 0); border-collapse: separate; border-spacing: 2px; margin: 0 auto; }
+.hp96-table th, .hp96-table td { border: 1px inset oklch(0.9 0 0); padding: 0.15rem 0.8rem; }
+.hp96-table th { background: oklch(0.72 0 0); }
+.hp96-book { padding-left: 1.4rem; }
+.hp96-book li { margin-bottom: 0.7rem; }
+.hp96-book p { margin: 0; }
+.hp96-btn {
+  font: 0.95rem Arial, Helvetica, sans-serif; color: var(--hp-ink); background: oklch(0.86 0 0);
+  border: 2px outset oklch(0.95 0 0); padding: 0.35rem 0.8rem; min-height: 44px; cursor: pointer;
+}
+.hp96-btn:active { border-style: inset; }
+.hp96-foot { text-align: center; }
+.hp96-counter { display: inline-flex; gap: 1px; vertical-align: middle; }
+.hp96-counter span { background: oklch(0.16 0 0); color: oklch(0.8 0.17 75); font: bold 1.1rem/1.4 ui-monospace, 'Courier New', monospace; padding: 0 0.25rem; }
+@media (prefers-reduced-motion: reduce) {
+  .hp96-marquee span { animation: none; padding-left: 0; white-space: normal; }
+  .hp96-marquee { white-space: normal; }
+  .hp96-new { animation: none; }
+}
