@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { CHEATS, RUMOURS, foundCheats, helperOn, isOn, markHelped, trainerStep, type Cheat } from '../../src/eggs/cheats';
+import { CHEATS, RUMOURS, byId, foundCheats, helperOn, isOn, markHelped, trainerStep, type Cheat } from '../../src/eggs/cheats';
 import { IDLE_EVERY, REMARKS, newNarrator, remark } from '../../src/eggs/narrator';
 import { BOARDS } from '../../src/eggs/bbs';
 import { RESERVED_COMMANDS, dosStep } from '../../src/engine/dos';
@@ -11,6 +11,9 @@ import { finishTurn, glyphTurn, noteWin } from '../../src/session';
 import { applyCloud, forUpload } from '../../src/locknet/sync';
 import { SECRETS, exportCode, fixProfile, importCode, newProfile } from '../../src/profile';
 import type { Line } from '../../src/engine/types';
+import { answerOf, badgerStart, badgerStep } from '../../src/eggs/codewheel';
+
+const Q = { inner: 3, outer: 7, window: 1 };
 
 const said = (r: { lines: Line[] } | null) => r!.lines.map((l) => l.text).join('\n');
 const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -22,7 +25,7 @@ function withHelper(test: () => void) {
 }
 
 describe('released codes (never remove or change one: players share them)', () => {
-  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga']])('%s switches on %s', (code, id) => {
+  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv']])('%s switches on %s', (code, id) => {
     const p = newProfile(0);
     expect(trainerStep(p, `TRAINER ${code}`)).toMatchObject({ changed: true, on: id });
     expect(isOn(p, id)).toBe(true);
@@ -39,6 +42,8 @@ describe('released codes (never remove or change one: players share them)', () =
       rude: source('src/ui/panes.ts'),
       kazoo: source('src/ui/setup.ts'),
       cga: said(dosStep(['MAGS'], 'type floppy37.txt')),
+      // The slip in BADGER'S CASTLE's box, once its copy protection is passed (main.ts hands it this toy's code).
+      inv: source('src/main.ts').includes("badgerStep(badger, text, byId('inv')") ? said(badgerStep(badgerStart(Q).state, String(answerOf(Q)), byId('inv')!.code)) : '',
     };
     for (const c of CHEATS) expect(places[c.id], c.id).toContain(c.code);
   });

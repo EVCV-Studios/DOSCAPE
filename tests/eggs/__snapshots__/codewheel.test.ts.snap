@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the code wheel > the numbers on the base never change (players write them down) 1`] = `
+[
+  "417,862,105,739,284,950,361,628,573,196,845,302",
+  "538,271,904,166,723,489,812,357,640,995,128,476",
+  "649,383,217,758,932,104,565,871,296,437,780,613",
+]
+`;

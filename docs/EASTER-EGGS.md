@@ -276,6 +276,7 @@ them all off. The program and its notes are in `C:\GAMES`.
 | Rude narrator | Remarks about the player in story chapters, never about the room | PANES About box |
 | Silly boot | A kazoo, a boing and a slide whistle at power on | BIOS supervisor password |
 | Four colours | The old four-colour graphics card: cyan text, white bright text, magenta dim text, on black, whatever the phosphor setting (`body.ch-cga`) | The magazine `C:\MAGS\FLOPPY37.TXT`, the one tip that works |
+| Reverse video | Dark text on a light screen in the phosphor's own colour, no glow (`body.ch-inv`) | `C:\BADGER\BADGER.EXE`: the slip in the box, once the code wheel question is answered |
 
 The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one**:
 `tests/eggs/cheats.test.ts` holds them all. For App Review, copy that list into the notes.
@@ -313,6 +314,15 @@ mode, change nothing in a game, and never touch a save. Sounds are in `src/eggs/
   `{ on, scan }`. A missing or damaged log counts as switched off, so the first start is never
   scolded. ScanDisk's dirty message ends "Your real device is fine", so nobody worries.
 - HELP lists SCANDISK and SHUTDOWN, which are reserved names. SNDSETUP is only in `C:\SOUND`, to be found.
+
+**The code wheel** (`src/eggs/codewheel.ts`, picture in `src/ui/eggs/codewheel.ts`). `C:\BADGER` holds
+BADGER'S CASTLE, a made-up 1993 game by LANTERN SOFT, with `CODEWHL.EXE` (the wheel from its box) and
+a README. The game asks which number shows in window 1, 2 or 3 when an animal on the inner disc sits
+under a thing on the outer ring. WHEEL at its prompt, or CODEWHL at DOS, brings out the wheel: arrow
+buttons, arrow keys or a swipe turn it a notch. The question stays the same until it is answered, so
+leaving to find the wheel is fair. Three wrong numbers go back to DOS. The right one "runs" the game
+(the rest is on Disk 2) and prints the reverse video code. The numbers on the base (`BASE`) must never
+change. Screen readers hear every pairing and all three windows after each turn.
 
 ## Open questions for the designer
 

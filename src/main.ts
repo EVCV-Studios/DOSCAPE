@@ -43,7 +43,7 @@ import { dayNumber } from './engine/mail';
 import { atStep, bbsStart, bbsStep, bbsPrompt, type AtResult, type BbsState } from './eggs/bbs';
 import { playTimed } from './ui/eggs/bbs';
 import { runFall } from './ui/eggs/fall';
-import { isOn, markHelped, trainerStep, type TrainerResult } from './eggs/cheats';
+import { byId, isOn, markHelped, trainerStep, type TrainerResult } from './eggs/cheats';
 import { newNarrator, remark } from './eggs/narrator';
 import { boing, kazoo, slideWhistle } from './eggs/sillysound';
 import { meltOld, wrapWords } from './ui/eggs/melt';
@@ -56,6 +56,8 @@ import { degaussHum, lineCrackle, relayClick, testChord } from './eggs/retrosoun
 import { POWER_KEY, readPower, scandiskDue, scandiskLines, shutdownLines, SAFE_TEXT, type PowerLog } from './eggs/power';
 import { sndStart, sndStep, sndPrompt, type SndState } from './eggs/sndsetup';
 import { runDefrag } from './ui/eggs/defrag';
+import { showCodeWheel } from './ui/eggs/codewheel';
+import { askQuestion, badgerStart, badgerStep, BADGER_PROMPT, type BadgerState, type Question } from './eggs/codewheel';
 import { showBoss } from './ui/eggs/boss';
 
 // What's on screen: the boot sequence, the main menu, the game, the DOS
@@ -107,6 +109,10 @@ let pickupSpent = false;
 let boss: { close(): void } | null = null;
 /** SNDSETUP while it is asking: like the board, it owns the prompt. */
 let sndset: SndState | null = null;
+/** BADGER.EXE while it asks its copy protection question. */
+let badger: BadgerState | null = null;
+/** The question BADGER.EXE asks, kept until it is answered (leaving to find the wheel must not change it). */
+let badgerQ: Question | null = null;
 /** Switched on and not shut down yet, and when SCANDISK last ran at start-up (src/eggs/power.ts). */
 let power: PowerLog = { on: false, scan: null };
 const savePower = () => setItem(POWER_KEY, JSON.stringify(power));
@@ -177,6 +183,7 @@ function showCheats() {
   document.body.classList.toggle('ch-flip', cheating('flip'));
   document.body.classList.toggle('ch-melt', cheating('melt'));
   document.body.classList.toggle('ch-cga', cheating('cga'));
+  document.body.classList.toggle('ch-inv', cheating('inv'));
 }
 const narrator = newNarrator();
 const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };
@@ -255,7 +262,7 @@ function updateStatus() {
 
 function setPrompt(text: string) { ps.textContent = text; }
 function refreshPrompt() {
-  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs) : sndset ? sndPrompt(sndset) : promptOf(cwd)) : '');
+  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs) : sndset ? sndPrompt(sndset) : badger ? BADGER_PROMPT : promptOf(cwd)) : '');
 }
 
 /** Typewriter print. Tap / any key skips to the end. */
@@ -691,6 +698,7 @@ function toDos(clear = true) {
   mode = 'dos';
   bbs = null;
   sndset = null;
+  badger = null;
   setQuick(quickFor());
   if (clear) screen.replaceChildren();
   updateStatus();
@@ -928,6 +936,7 @@ async function runTrainer(text: string, r: TrainerResult) {
 async function runDos(text: string) {
   if (bbs) { await runBbs(text); return; }
   if (sndset) { await runSndSetup(text); return; }
+  if (badger) { await runBadger(text); return; }
   const at = atStep(text);
   if (at) { await runModem(text, at); return; }
   const unseal = unsealStep(profile, text);
@@ -966,7 +975,44 @@ async function runDos(text: string) {
       refreshPrompt();
     }
     if (res.launch === 'shutdown') await shutdown();
+    if (res.launch === 'badger') {
+      badgerQ ??= askQuestion(Math.random);
+      const s = badgerStart(badgerQ);
+      badger = s.state;
+      await print(s.lines, 0);
+      refreshPrompt();
+    }
+    if (res.launch === 'codewheel') await codeWheel();
   }
+}
+
+/** One line typed at BADGER.EXE's copy protection prompt. */
+async function runBadger(text: string) {
+  if (!badger) return;
+  addLine('echo', `${BADGER_PROMPT}${text}`);
+  const r = badgerStep(badger, text, byId('inv')?.code ?? '');
+  badger = r.state;
+  snd(r.failed ? 'error' : r.passed ? 'title' : 'enter');
+  await print(r.lines, 0);
+  if (r.passed) badgerQ = null;
+  if (r.wheel) await codeWheel();
+  if (!badger) addLine('text', '');
+  refreshPrompt();
+  scrollDown();
+}
+
+/** The code wheel from BADGER'S CASTLE's box, over the monitor until it is put back. */
+async function codeWheel() {
+  busy = true;
+  try {
+    await showCodeWheel(crt, { reduced, tick: () => snd('key') });
+  } finally {
+    busy = false;
+    setInput('');
+  }
+  refreshPrompt();
+  scrollDown();
+  focus();
 }
 
 /** Print timed lines (SCANDISK, SHUTDOWN): any key or tap prints the rest at once. */
