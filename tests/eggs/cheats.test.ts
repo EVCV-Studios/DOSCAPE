@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
+import { SONGS, leadLetters } from '../../src/eggs/tracker';
 import { CHEATS, RUMOURS, byId, foundCheats, helperOn, isOn, markHelped, trainerStep, type Cheat } from '../../src/eggs/cheats';
 import { IDLE_EVERY, REMARKS, newNarrator, remark } from '../../src/eggs/narrator';
 import { BOARDS } from '../../src/eggs/bbs';
@@ -25,7 +26,7 @@ function withHelper(test: () => void) {
 }
 
 describe('released codes (never remove or change one: players share them)', () => {
-  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv']])('%s switches on %s', (code, id) => {
+  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv'], ['CABBAGE', 'keys']])('%s switches on %s', (code, id) => {
     const p = newProfile(0);
     expect(trainerStep(p, `TRAINER ${code}`)).toMatchObject({ changed: true, on: id });
     expect(isOn(p, id)).toBe(true);
@@ -43,6 +44,8 @@ describe('released codes (never remove or change one: players share them)', () =
       kazoo: source('src/ui/setup.ts'),
       cga: said(dosStep(['MAGS'], 'type floppy37.txt')),
       // The slip in BADGER'S CASTLE's box, once its copy protection is passed (main.ts hands it this toy's code).
+      // The lead line of VEGPATCH.BLP in BLIPTRAK: its note names.
+      keys: leadLetters(SONGS.find((x) => x.file === 'VEGPATCH.BLP')!),
       inv: source('src/main.ts').includes("badgerStep(badger, text, byId('inv')") ? said(badgerStep(badgerStart(Q).state, String(answerOf(Q)), byId('inv')!.code)) : '',
     };
     for (const c of CHEATS) expect(places[c.id], c.id).toContain(c.code);

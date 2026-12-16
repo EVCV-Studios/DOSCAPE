@@ -172,3 +172,24 @@ export function paperTear() {
     src.start(t);
   });
 }
+
+/** PIANO KEYS: one short, slightly buzzy note, like a sound card's organ voice. */
+export function pianoNote(hz: number) {
+  safe(() => {
+    const ctx = audio();
+    const t = ctx.currentTime + 0.005;
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.value = hz;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2400;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(lp).connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.25);
+  });
+}

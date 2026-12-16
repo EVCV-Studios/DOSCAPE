@@ -298,6 +298,7 @@ them all off. The program and its notes are in `C:\GAMES`.
 | Silly boot | A kazoo, a boing and a slide whistle at power on | BIOS supervisor password |
 | Four colours | The old four-colour graphics card: cyan text, white bright text, magenta dim text, on black, whatever the phosphor setting (`body.ch-cga`) | The magazine `C:\MAGS\FLOPPY37.TXT`, the one tip that works |
 | Reverse video | Dark text on a light screen in the phosphor's own colour, no glow (`body.ch-inv`) | `C:\BADGER\BADGER.EXE`: the slip in the box, once the code wheel question is answered |
+| Piano keys | Each key typed plays a note instead of the click: A to G play their own note, anything else a note of C major | `C:\SOUND\VEGPATCH.BLP` in BLIPTRAK: the lead line's note names, with the sample names saying "read the lead, then TRAINER it" |
 
 The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one**:
 `tests/eggs/cheats.test.ts` holds them all. For App Review, copy that list into the notes.
@@ -327,6 +328,7 @@ mode, change nothing in a game, and never touch a save. Sounds are in `src/eggs/
 | `SCANDISK` | Close the game without `SHUTDOWN`, or type `SCANDISK` (`C:\DOS\SCANDISK.EXE`) | A joke drive check: no problems, one odd sock. At start-up only with the full start-up on, and at most once every 3 days. Any key or tap prints the rest |
 | Printer | `PRINT` (a progress report) or `PRINT <file>`, from any folder | A 9-pin dot-matrix printer screeches a sheet out of its slot a line at a time, on green-bar tractor-feed paper. SHARE sends it as a PNG; TEAR OFF closes it. Programs are refused; past one sheet the paper jams. Any key or tap prints the rest |
 | Sound card setup | `C:\SOUND\SNDSETUP.EXE` | Asks for an IRQ (2, 5, 7, 10) and a DMA (0, 1, 3), plays a test chord, and the card always works perfectly. It owns the prompt while it asks; Q gives up |
+| Music tracker | `C:\SOUND\BLIPTRAK.EXE` (`src/eggs/tracker.ts`, `src/ui/eggs/tracker.ts`) | BLIPTRAK 1.3 plays three of our own four-channel tunes (`.BLP` files) on square, triangle, saw and noise voices, the pattern scrolling past the playing row. Arrows pick a song, SPACE plays or stops, ESC leaves; stopped, UP and DOWN (or a swipe) move through the rows. With the sound off the rows still scroll, so the notes can be read |
 
 - `C:\DOS\MONITOR.TXT` explains DEGAUSS and TURBO, and HELP lists DEFRAG. A saver hint
   gives the boss key. `TURBO`, `DEGAUSS` and `DEFRAG` are reserved names, so no hunt can use them.

@@ -193,6 +193,21 @@ body.ch-inv.crtfx .crt { --glow: none; }
 .eg-wheel-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 body.ch-flip .eg-wheel { transform: rotate(180deg); }
 
+/* BLIPTRAK: the music tracker. The pattern scrolls past the highlighted row. */
+.eg-tracker {
+  position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.5em; padding: 0.75em; background: var(--bg-edge); color: var(--fg); cursor: default;
+}
+.eg-tr-head { background: var(--fg); color: var(--bg-edge); text-shadow: none; padding: 0 1ch; }
+.eg-tracker pre { font: inherit; margin: 0; white-space: pre; }
+.eg-tr-info { color: var(--fg-hi); min-width: 30ch; }
+.eg-tr-cols { color: var(--fg-lo); }
+.eg-tr-grid { touch-action: none; user-select: none; border: 1px solid var(--fg-lo); padding: 0.2em 0.5ch; min-width: 30ch; }
+.eg-tr-grid span { display: block; min-height: 1.2em; }
+.eg-tr-grid .eg-tr-now { background: var(--fg); color: var(--bg-edge); text-shadow: none; }
+.eg-tr-foot { color: var(--fg-lo); text-align: center; }
+body.ch-flip .eg-tracker { transform: rotate(180deg); }
+
 /* PRINT: the dot-matrix printer. The paper comes up out of the slot a line at a time, then the feed scrolls. */
 .eg-printer {
   position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column;
