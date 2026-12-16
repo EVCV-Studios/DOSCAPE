@@ -9,6 +9,7 @@ import { newStreak, fixStreak, fixDailyResult, type Streak, type DailyResult } f
 import { fixMail, newMail, type MailState } from './engine/mailstate';
 
 import { fixWallet, fixPaidHints } from './entitlements';
+import { fixDoor, newDoor, type DoorState } from './eggs/door';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
 /** green, amber, white are free; the rest are cosmetics bought in the shop (see entitlements.ts). */
@@ -93,6 +94,8 @@ export interface Profile {
   paidHints: Record<string, string[]>;
   /** Cheats found with TRAINER.COM, and the ones switched on (src/eggs/cheats.ts). */
   cheats: CheatState;
+  /** THE MERIDIAN, the door game on the BBS (src/eggs/door.ts). Added later; old saves start on floor 1. */
+  door: DoorState;
 }
 
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
@@ -112,6 +115,7 @@ export function newProfile(now = Date.now()): Profile {
     streak: newStreak(), daily: null,
     tokens: { free: 3, day: '', paid: 0 }, member: null, paidHints: {},
     cheats: { found: [], on: [] },
+    door: newDoor(),
   };
 }
 
@@ -205,6 +209,7 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     ...fixWallet(p),
     paidHints: fixPaidHints(p.paidHints),
     cheats: fixCheats(p.cheats),
+    door: fixDoor(p.door),
   };
 }
 

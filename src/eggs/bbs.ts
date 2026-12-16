@@ -7,6 +7,7 @@
 import { BRAND as B } from '../brand';
 import type { Line } from '../engine/types';
 import { BBS_NUMBER, SHOP_NUMBER } from '../engine/mail';
+import { DOOR_NAME, TURNS_PER_NIGHT, doorEnter, doorPrompt, doorStep, newDoor, type DoorState } from './door';
 
 // The board's number lives in src/engine/mail.ts (day 5's mail gives it), so the mail and the
 // board can never disagree. Re-exported here for the modem and its tests.
@@ -253,6 +254,17 @@ export const BOARDS: Board[] = [
         ],
       },
       {
+        from: BBS_SYSOP, to: 'ALL', date: '11-02-93', subject: 'new door: THE MERIDIAN',
+        body: [
+          'There is a door game now. D from the main menu.',
+          'You are a porter. You climb. Ten turns a night.',
+          '',
+          'Manners, since NIGHTJAR keeps asking: if a guest has',
+          'seen you, bow. If they have not, do not wake them.',
+          'Slip past. Nobody likes a porter who bows at a back.',
+        ],
+      },
+      {
         from: 'ROOM4', to: 'ALL', date: '11-03-93', subject: 'trainer codes',
         body: [
           'My cousin says there is a trainer code that gives you',
@@ -305,7 +317,7 @@ export const CALLERS: Caller[] = [
 
 // ── The board, one line at a time ────────────────────────────────────────
 
-export type Screen = 'main' | 'boards' | 'board' | 'post' | 'bulletins' | 'bulletin' | 'who';
+export type Screen = 'main' | 'boards' | 'board' | 'post' | 'bulletins' | 'bulletin' | 'who' | 'doors' | 'door';
 
 export interface BbsState {
   screen: Screen;
@@ -319,13 +331,20 @@ export interface BbsResult {
   state: BbsState;
   /** The call is over: put the DOS prompt back. */
   hangup?: boolean;
+  /** The door game's new state, to save. */
+  door?: DoorState;
 }
+
+/** What the door game needs from outside: its saved state and the time. */
+export interface DoorCtx { door: DoorState; now: number }
 
 const RULE = out('-'.repeat(60), 'dim');
 
-export function bbsPrompt(s: BbsState): string {
+export function bbsPrompt(s: BbsState, door?: DoorState): string {
   switch (s.screen) {
-    case 'main': return 'MAIN (M,B,W,G,?) > ';
+    case 'main': return 'MAIN (M,B,D,W,G,?) > ';
+    case 'doors': return 'DOORS (number, Q) > ';
+    case 'door': return doorPrompt(door ?? newDoor());
     case 'boards': return 'BOARDS (number, Q) > ';
     case 'board': return `${BOARDS[s.board].id.toUpperCase()} (number, Q) > `;
     case 'post': return 'READ (N,P,Q) > ';
@@ -339,6 +358,7 @@ const mainMenu = (): Line[] => [
   blank,
   out(`  M  Message boards`, 'text'),
   out(`  B  Bulletins`, 'text'),
+  out(`  D  Doors (games)`, 'text'),
   out(`  W  Who is online`, 'text'),
   out(`  G  Goodbye (log off)`, 'text'),
   out(`  ?  This menu`, 'dim'),
@@ -393,6 +413,12 @@ const showPost = (bi: number, pi: number): Line[] => {
   ];
 };
 
+const doorList = (): Line[] => [
+  blank, out('DOORS', 'title'), RULE,
+  out(` 1. ${DOOR_NAME.padEnd(14)} Night porter wanted. ${TURNS_PER_NIGHT} turns a night.`),
+  RULE, out('Pick a number, or Q to go back.', 'dim'),
+];
+
 const bulletinList = (): Line[] => [
   blank, out('BULLETINS', 'title'), RULE,
   ...BULLETINS.map((b, i) => out(`${String(i + 1).padStart(2)}. ${b.title}`)),
@@ -408,8 +434,8 @@ const whoScreen = (handle: string): Line[] => [
   RULE, out('Press ENTER to go back.', 'dim'),
 ];
 
-/** One line of input. Pure: the same state and input always give the same result. */
-export function bbsStep(state: BbsState, input: string): BbsResult {
+/** One line of input. Pure: the same state, input and door context always give the same result. */
+export function bbsStep(state: BbsState, input: string, ctx: DoorCtx = { door: newDoor(), now: 0 }): BbsResult {
   const cmd = input.trim().toUpperCase();
   const num = /^\d+$/.test(cmd) ? parseInt(cmd, 10) : NaN;
   const go = (screen: Screen, lines: Line[], patch: Partial<BbsState> = {}): BbsResult =>
@@ -437,6 +463,7 @@ export function bbsStep(state: BbsState, input: string): BbsResult {
       if (cmd === '' || cmd === '?' || cmd === 'H' || cmd === 'HELP') return stay(mainMenu());
       if (cmd === 'M') return go('boards', boardList());
       if (cmd === 'B') return go('bulletins', bulletinList());
+      if (cmd === 'D') return go('doors', doorList());
       if (cmd === 'W') return go('who', whoScreen(state.handle));
       return huh();
     case 'boards':
@@ -474,5 +501,16 @@ export function bbsStep(state: BbsState, input: string): BbsResult {
       return go('bulletins', bulletinList());
     case 'who':
       return go('main', mainMenu());
+    case 'doors':
+      if (cmd === 'Q' || cmd === '') return go('main', mainMenu());
+      if (num === 1) {
+        const r = doorEnter(ctx.door, ctx.now);
+        return { ...go('door', r.lines), door: r.door };
+      }
+      return huh();
+    case 'door': {
+      const r = doorStep(ctx.door, input, ctx.now, state.handle);
+      return r.leave ? { ...go('doors', [...r.lines, ...doorList()]), door: r.door } : { lines: r.lines, state, door: r.door };
+    }
   }
 }

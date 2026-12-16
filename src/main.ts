@@ -265,7 +265,7 @@ function updateStatus() {
 
 function setPrompt(text: string) { ps.textContent = text; }
 function refreshPrompt() {
-  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs) : sndset ? sndPrompt(sndset) : badger ? BADGER_PROMPT : promptOf(cwd)) : '');
+  setPrompt(mode === 'game' && run ? promptFor(run) : mode === 'dos' ? (bbs ? bbsPrompt(bbs, profile.door) : sndset ? sndPrompt(sndset) : badger ? BADGER_PROMPT : promptOf(cwd)) : '');
 }
 
 /** Typewriter print. Tap / any key skips to the end. */
@@ -694,7 +694,7 @@ function continueGame() {
 }
 
 /** The quick-key row for the DOS prompt: the board's commands while the BBS has the prompt, else the DOS ones. */
-const quickFor = (): QuickSet => (bbs ? quickBbs(bbs.screen) : QUICK_DOS);
+const quickFor = (): QuickSet => (bbs ? quickBbs(bbs.screen, profile.door.pending) : QUICK_DOS);
 
 function toDos(clear = true) {
   menu.close();
@@ -802,9 +802,10 @@ async function runGame(text: string) {
 /** One line typed while the modem is connected: it goes to the board, not to DOS. */
 async function runBbs(text: string) {
   if (!bbs) return;
-  addLine('echo', `${bbsPrompt(bbs)}${text}`);
-  const r = bbsStep(bbs, text);
+  addLine('echo', `${bbsPrompt(bbs, profile.door)}${text}`);
+  const r = bbsStep(bbs, text, { door: profile.door, now: Date.now() });
   bbs = r.hangup ? null : r.state;
+  if (r.door) { profile.door = r.door; saveProfile(); }
   setQuick(quickFor()); // the board's keys, or the DOS ones again after hanging up
   snd('enter');
   await print(r.lines, 0);

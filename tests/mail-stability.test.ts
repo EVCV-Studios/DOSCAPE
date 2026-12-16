@@ -566,6 +566,8 @@ describe('the modem and the board', () => {
     states.bulletins = bbsStep(start, 'b').state;
     states.bulletin = bbsStep(states.bulletins, '1').state;
     states.who = bbsStep(start, 'w').state;
+    states.doors = bbsStep(start, 'd').state;
+    states.door = bbsStep(states.doors, '1').state;
     for (const screen of Object.keys(states) as Screen[]) {
       expect(states[screen].screen).toBe(screen);
       const keys = quickBbs(screen);
@@ -577,7 +579,7 @@ describe('the modem and the board', () => {
         expect(label.length).toBeLessThanOrEqual(5);
       }
     }
-    expect(quickBbs('main').map(([l]) => l)).toEqual(['M', 'B', 'W', '?', 'G']);
+    expect(quickBbs('main').map(([l]) => l)).toEqual(['M', 'B', 'D', 'W', '?', 'G']);
     expect(quickBbs('post').map(([l]) => l)).toEqual(['N', 'P', 'Q', 'G']);
   });
   it('the dial-up sequence is skippable by key or tap', async () => {
