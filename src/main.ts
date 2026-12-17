@@ -1,6 +1,6 @@
 import './style.css';
 import { step, intro, nightVision, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, continuationSeed, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
+import { startChapter, continuationSeed, isSideChapter, LAST_CHAPTER, DAILY_CHAPTER, DISK0_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep, modem, type ModemSound } from './sound';
@@ -58,6 +58,8 @@ import { sndStart, sndStep, sndPrompt, type SndState } from './eggs/sndsetup';
 import { runDefrag } from './ui/eggs/defrag';
 import { showCodeWheel } from './ui/eggs/codewheel';
 import { showTracker } from './ui/eggs/tracker';
+import { showCracktro } from './ui/eggs/cracktro';
+import { driveAStep, startDisk0, type DriveAResult } from './disk0';
 import { freq, keyNote } from './eggs/tracker';
 import { runPrinter } from './ui/eggs/printer';
 import { reportLines, sheet } from './eggs/printer';
@@ -128,6 +130,7 @@ let setQuick: (q: QuickSet) => void = () => {};
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
   if (weekly) { saveWeekly(weekly); return; } // the weekly challenge never overwrites the story save
+  if (run?.chapter === DISK0_CHAPTER) return; // Disk 0 is played in one sitting: never saved, never over the story
   if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
     if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
     else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
@@ -583,8 +586,8 @@ let activeMenu = menu;
 /** Leave the daily disk, if it is what is being played, and bring the story run back. */
 function endDaily() {
   if (weekly) { saveRun(); weekly = null; run = stash; stash = null; return; } // the weekly challenge is set aside like the daily
-  if (run?.chapter !== DAILY_CHAPTER) return;
-  saveRun(); // keeps an unfinished daily for next time
+  if (!isSideChapter(run?.chapter)) return;
+  saveRun(); // keeps an unfinished daily for next time (Disk 0 is not kept)
   run = stash;
   stash = null;
 }
@@ -652,7 +655,7 @@ function beginChapter(n: number, classic = false, after?: State) {
 }
 
 function beginDaily(day = todayNumber(Date.now())) {
-  if (run && run.chapter !== DAILY_CHAPTER) stash = run;
+  if (run && !isSideChapter(run.chapter)) stash = run;
   // The same day left unfinished (closed, reloaded, or MENU) carries on where it was.
   if (savedDaily && dayOfRun(savedDaily) === day) { loadDaily(day, day === todayNumber(Date.now())); run = savedDaily; }
   else run = startDaily(day);
@@ -663,7 +666,7 @@ function beginDaily(day = todayNumber(Date.now())) {
 /** Start (or resume) this week's LOCKNET challenge: its chapter and seed, kept apart from the story. */
 function beginWeekly(c: Challenge) {
   if (refuseWithoutDisk(c.chapter, () => beginWeekly(c))) return; // the weekly chapter can be on a disk the player does not have
-  if (run && !weekly && run.chapter !== DAILY_CHAPTER) stash = run;
+  if (run && !weekly && !isSideChapter(run.chapter)) stash = run;
   weekly = weeklyFor(c, savedWeekly());
   run = weekly.run;
   run.sound = profile.settings.sound;
@@ -690,6 +693,7 @@ async function postWeekly() {
 
 function continueGame() {
   if (!run) return;
+  if (run.chapter === DISK0_CHAPTER) { endDaily(); toDos(); return; } // back to the prompt it was run from
   if (run.chapter === DAILY_CHAPTER || weekly) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
@@ -777,7 +781,8 @@ async function runGame(text: string) {
   const was: string = run.mode;
   // The daily disk is the free daily puzzle: its hints never cost a token.
   // (and in the weekly challenge, whose replay on LOCKNET has no token gate)
-  const gate = run.chapter === DAILY_CHAPTER || weekly ? undefined : hintGate(profile, Date.now(), saveProfile, run);
+  // Disk 0 too: a secret level never asks for a token.
+  const gate = isSideChapter(run.chapter) || weekly ? undefined : hintGate(profile, Date.now(), saveProfile, run);
   const sent = weekly ? noteCommand(weekly, cmd) : cmd; // the weekly challenge records exactly what the engine is given
   if (!weekly && run.chapter !== DAILY_CHAPTER) markHelped(profile, run);
   const hinted = run.hints;
@@ -956,6 +961,8 @@ async function runDos(text: string) {
   if (trainer) { await runTrainer(text, trainer); return; }
   const retro = retroStep(text, turbo);
   if (retro) { await runRetro(text, retro); return; }
+  const driveA = driveAStep(text);
+  if (driveA) { await runDriveA(text, driveA); return; }
   const prompt = promptOf(cwd);
   addLine('echo', `${prompt}${text}`);
   const res = dosStep(cwd, text, new Date(), dosExtras(profile));
@@ -997,6 +1004,36 @@ async function runDos(text: string) {
     if (res.launch === 'codewheel') await codeWheel();
     if (res.launch === 'tracker') await tracker();
   }
+}
+
+/** The cover disk in drive A: (src/disk0.ts): list it, read its NFO, or run UNIT7 (the crack intro, then Disk 0). */
+async function runDriveA(text: string, r: NonNullable<DriveAResult>) {
+  addLine('echo', `${promptOf(cwd)}${text}`);
+  if (profile.settings.sound) drives.floppy();
+  if (!reduced) { busy = true; await sleep(600); busy = false; }
+  await print(r.lines, 0);
+  if (!r.run) { addLine('text', ''); refreshPrompt(); scrollDown(); return; }
+  busy = true;
+  let go = false;
+  try {
+    go = await showCracktro(crt, { sound: profile.settings.sound, reduced });
+  } finally {
+    busy = false;
+    setInput('');
+  }
+  if (go) { beginDisk0(); return; }
+  addLine('text', '');
+  refreshPrompt();
+  scrollDown();
+  focus();
+}
+
+/** Disk 0: set the story run aside, like the daily disk, and play the secret level. */
+function beginDisk0() {
+  if (run && !weekly && !isSideChapter(run.chapter)) stash = run;
+  run = startDisk0();
+  run.sound = profile.settings.sound;
+  void enterGame();
 }
 
 /** One line typed at BADGER.EXE's copy protection prompt. */

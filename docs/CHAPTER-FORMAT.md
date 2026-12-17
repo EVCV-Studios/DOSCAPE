@@ -4,6 +4,8 @@ A chapter is one text file in the `chapters/` folder: `ch01.yaml`, `ch02.yaml`, 
 
 Chapters are sold in disks of ten (`ch01`-`ch10` is disk 1). The same file format works for all of them, including chapters downloaded later.
 
+Secret levels, which are never in the menus, use the same format but live in the `secret/` folder with a high chapter number of their own (Disk 0 is `secret/disk0.yaml`, chapter 99998; see `src/disk0.ts`). They are checked, stripped and tested exactly like the others.
+
 - [The rules of the road](#the-rules-of-the-road)
 - [Testing your chapter](#testing-your-chapter)
 - [A little about the file format (YAML)](#a-little-about-the-file-format-yaml)

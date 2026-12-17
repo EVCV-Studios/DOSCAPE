@@ -2,7 +2,7 @@
 
 import { isUnlocked, recordWin, type Profile } from './profile';
 import { rankFor, type Line, type State } from './engine/game';
-import { DAILY_CHAPTER, LAST_CHAPTER } from './engine/chapters';
+import { DAILY_CHAPTER, DISK0_CHAPTER, LAST_CHAPTER, isSideChapter } from './engine/chapters';
 import { dailyLines, recordDaily } from './daily';
 import { checkChallenges } from './engine/mailstate';
 import { BOOK } from './engine/mailbook';
@@ -19,7 +19,7 @@ import { glyphMissedLines, noteGlyph } from './engine/glyphs';
  */
 export function noteWin(profile: Profile, run: State, modeBefore: string, now = Date.now(), met?: string[]): boolean {
   if (modeBefore === 'won' || (run.mode as string) !== 'won') return false;
-  if (run.chapter === DAILY_CHAPTER) return false; // the daily disk is scored by finishTurn
+  if (isSideChapter(run.chapter)) return false; // the daily disk and Disk 0 are scored by finishTurn
   if (run.helped) return false; // a helper cheat was on: nothing is recorded
   recordWin(profile, run);
   const at = run.finishedAt || now;
@@ -71,6 +71,12 @@ export function finishTurn(profile: Profile, run: State, modeBefore: string, lin
     lines.push({ text: '', kind: 'text' }, { text: 'TRAINED RUN: you got out, but it does not count.', kind: 'sys' });
     if (lockedAfterHelp(profile, run)) lines.push({ text: lockedLine(run), kind: 'dim' });
     return false;
+  }
+  if (run.chapter === DISK0_CHAPTER) {
+    // Disk 0 keeps no record: escaping it is a secret of its own, with its achievement (src/disk0.ts).
+    if (profile.secrets.includes('disk0')) return false;
+    profile.secrets.push('disk0');
+    return true;
   }
   if (run.chapter !== DAILY_CHAPTER) return noteWin(profile, run, modeBefore, Date.now(), met);
   const change = recordDaily(profile, run);

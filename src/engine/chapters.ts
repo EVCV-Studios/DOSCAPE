@@ -25,6 +25,10 @@ const transient = new Map<number, Chapter>();
 
 /** The chapter number the daily disk's puzzle uses. It is never in CHAPTER_META. */
 export const DAILY_CHAPTER = 99999;
+/** Disk 0, the secret level on the magazine's cover disk (secret/disk0.yaml, src/disk0.ts). Never in the menus. */
+export const DISK0_CHAPTER = 99998;
+/** A chapter played apart from the story: never in the menus, never recorded as a chapter, never saved over the story run. */
+export const isSideChapter = (n: number | undefined) => n === DAILY_CHAPTER || n === DISK0_CHAPTER;
 
 /** One entry per loaded chapter, in order. The array is updated in place when chapters are added. */
 export const CHAPTER_META: ChapterMeta[] = [];

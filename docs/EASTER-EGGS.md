@@ -365,6 +365,36 @@ leaving to find the wheel is fair. Three wrong numbers go back to DOS. The right
 (the rest is on Disk 2) and prints the reverse video code. The numbers on the base (`BASE`) must never
 change. Screen readers hear every pairing and all three windows after each turn.
 
+## 7. Disk 0: secret levels
+
+The magazine `C:\MAGS\FLOPPY37.TXT` ends with a note about its cover disk, DISK 0, "a level they left off
+the release": lost cover disks are in drive A:, and this one never came out. At the DOS prompt `A:` (or
+`DIR A:`) lists it and stays on C:, `TYPE A:NFO.TXT` reads the crew's notes, and `A:UNIT7` runs it.
+`B:` is not ready. All of it is answered by `driveAStep` in `src/disk0.ts`, before DOS is asked.
+
+**The crack intro** (`src/eggs/cracktro.ts`, on screen `src/ui/eggs/cracktro.ts`): THE NIGHT SHIFT's logo
+over moving raster bars, a starfield, a sine-wave scroller with made-up credits and greetings (MOTHBALL,
+LANTERN, DOT and NIGHTJAR, the same night shift as the website's mainframe), and a looping three-channel
+chiptune played with BLIPTRAK's note maths. ENTER, any key or a tap starts the level; ESC goes back to
+DOS. Reduced motion stills the bars and stars and sets the scroller's words out in full. Sound off: silent.
+
+**UNIT 7** (`secret/disk0.yaml`, chapter 99998): the storage room at LOCK SYSTEMS, where Unit 7 was boxed
+up for not staying switched off. The empty slots on the back shelf (4, 7, 9) open the cage's lock, the
+night shift's log says the power lead is in the desk drawer, and plugging Unit 7 in and switching it on
+wins: its screen shows a C:\> prompt. Some walls are labelled unfinished. Par 25.
+
+How it plays, compared with a chapter in the menus:
+
+- It is a side chapter like the daily disk (`isSideChapter` in `src/engine/chapters.ts`): the story run
+  is set aside and comes back after, nothing is recorded in `p.chapters`, no rank is shown, and there is
+  no glyph. Its hints are free.
+- It is never saved: closing the game or typing MENU leaves it, and `A:UNIT7` starts it again.
+- Escaping it adds `disk0` to `p.secrets` (not one of the five counted in `SECRETS`) and earns the hidden
+  achievement `disk0-escape`, UNIT 7 IS ON. A helped run earns neither. ENTER goes back to DOS.
+- Its file lives in `secret/`, not `chapters/`, so it is not numbered with the menus. The chapter plugin
+  checks it and strips its solution exactly like the others, and `tests/chapters.test.ts` plays it through.
+- Rule 4 of `CHEATS-PLAN.md`: it must be listed in the App Review notes with how to reach it.
+
 ## Open questions for the designer
 
 - Where is `LEAVES.COM` hidden, and what does its message say?

@@ -7,7 +7,7 @@
 //   first_escape  chapter_NN  ghost_any  found_panes  found_setup
 //   mail_first  mail_solved_10  streak_7  streak_30  challenge_first  hunt_first
 //   bbs-connect  patience-register  patience-win  leaves-run
-//   glyph_first  glyphs_disk1  unseal_disk1
+//   glyph_first  glyphs_disk1  unseal_disk1  disk0-escape
 // Only the optional secrets are hidden. Story steps never are (a chapter's NAME shows only once
 // that chapter is unlocked, so the log never spoils the next one).
 // Once earned, an id is kept in the profile (p.achieved): an achievement never goes away again, even
@@ -86,6 +86,8 @@ export function achievements(p: Profile, env: AchieveEnv = defaultEnv(p)): Achie
     a('glyph_first', 'FOUND A GLYPH', glyphsOf(p).length > 0),
     a('glyphs_disk1', 'ALL TEN GLYPHS OF DISK 1', Array.from({ length: 10 }, (_, i) => i + 1).every((n) => glyphsOf(p).includes(n)), true),
     a('unseal_disk1', 'OPENED THE SEAL', unsealedOf(p).includes(1), true),
+    // Disk 0, the secret level on the magazine's cover disk (src/disk0.ts). Like 'patience-win', a flag in p.secrets that is not in SECRETS.
+    a('disk0-escape', 'UNIT 7 IS ON', p.secrets.includes('disk0'), true),
   ];
 }
 

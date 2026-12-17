@@ -6,7 +6,7 @@
 
 import { parse, matches } from './parser';
 import { BRAND as B } from '../brand';
-import { chapterOf, getChapter, startChapter, layoutOf, DAILY_CHAPTER, LAST_CHAPTER } from './chapters';
+import { chapterOf, getChapter, startChapter, layoutOf, isSideChapter, DAILY_CHAPTER, DISK0_CHAPTER, LAST_CHAPTER } from './chapters';
 import { handleRoom, makeCtx, roomOf, solveVisual } from './interp';
 import { holds } from './conditions';
 import { quizOf, type VisualPuzzle } from './kinds';
@@ -120,7 +120,7 @@ export function intro(s: State): Line[] {
     look();
     return out.lines;
   }
-  out.sys(ch.n === DAILY_CHAPTER ? ch.title : `CHAPTER ${ch.n}: ${ch.title}`).gap();
+  out.sys(isSideChapter(ch.n) ? ch.title : `CHAPTER ${ch.n}: ${ch.title}`).gap();
   for (const line of ch.intro) out.say(line);
   out.gap();
   look();
@@ -157,6 +157,18 @@ export function winScreen(s: State, out: Out) {
     out.sys(`TIME ......... ${fmtTime(s.finishedAt - s.startedAt)}`);
     out.sys(`MOVES ........ ${s.moves}`);
     out.sys(`HINTS USED ... ${s.hints}`);
+    return;
+  }
+  if (n === DISK0_CHAPTER) {
+    // The secret level: no rank or record is kept, and it goes back to the DOS prompt it was run from.
+    out.say(win?.title ?? '*** DISK 0 ***', 'title');
+    for (const line of win?.lines ?? []) out.say(line);
+    out.gap();
+    out.sys(`TIME ......... ${fmtTime(s.finishedAt - s.startedAt)}`);
+    out.sys(`MOVES ........ ${s.moves}`);
+    out.sys(`HINTS USED ... ${s.hints}`);
+    out.gap();
+    out.dim('Press ENTER to go back to DOS.');
     return;
   }
   out.say(win?.title ?? (n >= LAST_CHAPTER ? '*** YOU ESCAPED ***' : `*** CHAPTER ${n} COMPLETE ***`), 'title');
