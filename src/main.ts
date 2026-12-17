@@ -1,6 +1,6 @@
 import './style.css';
 import { step, intro, nightVision, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
-import { startChapter, continuationSeed, isSideChapter, LAST_CHAPTER, DAILY_CHAPTER, DISK0_CHAPTER } from './engine/chapters';
+import { startChapter, continuationSeed, isSideChapter, isDisk0Chapter, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
 import { beep, modem, type ModemSound } from './sound';
@@ -130,7 +130,7 @@ let setQuick: (q: QuickSet) => void = () => {};
 // ── Saving ──────────────────────────────────────────────────────────────
 function saveRun() {
   if (weekly) { saveWeekly(weekly); return; } // the weekly challenge never overwrites the story save
-  if (run?.chapter === DISK0_CHAPTER) return; // Disk 0 is played in one sitting: never saved, never over the story
+  if (isDisk0Chapter(run?.chapter)) return; // Disk 0 is played in one sitting: never saved, never over the story
   if (run?.chapter === DAILY_CHAPTER) { // the daily disk never overwrites the story save
     if (run.mode === 'won') { savedDaily = null; removeItem(DAILY_KEY); }
     else { savedDaily = run; setItem(DAILY_KEY, JSON.stringify(run)); }
@@ -693,7 +693,7 @@ async function postWeekly() {
 
 function continueGame() {
   if (!run) return;
-  if (run.chapter === DISK0_CHAPTER) { endDaily(); toDos(); return; } // back to the prompt it was run from
+  if (isDisk0Chapter(run.chapter)) { endDaily(); toDos(); return; } // back to the prompt it was run from
   if (run.chapter === DAILY_CHAPTER || weekly) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
@@ -961,7 +961,7 @@ async function runDos(text: string) {
   if (trainer) { await runTrainer(text, trainer); return; }
   const retro = retroStep(text, turbo);
   if (retro) { await runRetro(text, retro); return; }
-  const driveA = driveAStep(text);
+  const driveA = driveAStep(text, profile.secrets);
   if (driveA) { await runDriveA(text, driveA); return; }
   const prompt = promptOf(cwd);
   addLine('echo', `${prompt}${text}`);
@@ -1006,7 +1006,7 @@ async function runDos(text: string) {
   }
 }
 
-/** The cover disk in drive A: (src/disk0.ts): list it, read its NFO, or run UNIT7 (the crack intro, then Disk 0). */
+/** The cover disk in drive A: (src/disk0.ts): list it, read its NFO, or run a level (the crack intro, then that level). */
 async function runDriveA(text: string, r: NonNullable<DriveAResult>) {
   addLine('echo', `${promptOf(cwd)}${text}`);
   if (profile.settings.sound) drives.floppy();
@@ -1021,17 +1021,17 @@ async function runDriveA(text: string, r: NonNullable<DriveAResult>) {
     busy = false;
     setInput('');
   }
-  if (go) { beginDisk0(); return; }
+  if (go) { beginDisk0(r.run); return; }
   addLine('text', '');
   refreshPrompt();
   scrollDown();
   focus();
 }
 
-/** Disk 0: set the story run aside, like the daily disk, and play the secret level. */
-function beginDisk0() {
+/** Disk 0: set the story run aside, like the daily disk, and play one of its secret levels. */
+function beginDisk0(chapter: number) {
   if (run && !weekly && !isSideChapter(run.chapter)) stash = run;
-  run = startDisk0();
+  run = startDisk0(Date.now(), chapter);
   run.sound = profile.settings.sound;
   void enterGame();
 }

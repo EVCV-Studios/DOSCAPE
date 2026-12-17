@@ -150,8 +150,8 @@ They are small, instantly recognised, and good in a short video.
    FROZEN PATROL. Decided: after a chapter won with a helper, ENTER only goes on if the next chapter
    was already unlocked, so a helper never opens a chapter for good
 5. The first Disk 0 level, with its cracktro: **done**. UNIT 7, the storage room, on the magazine's
-   cover disk in drive A: (`EASTER-EGGS.md`, section 7). The night shift's office and the unfinished
-   test room are still to come
+   cover disk in drive A: (`EASTER-EGGS.md`, section 7). Then NIGHT SHIFT, the night shift's office: **done**.
+   The unfinished test room is still to come
 6. The website mainframe and its code: **done**
 7. TardiGeddon
 

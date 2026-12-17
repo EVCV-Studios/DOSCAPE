@@ -6,7 +6,7 @@
 
 import { parse, matches } from './parser';
 import { BRAND as B } from '../brand';
-import { chapterOf, getChapter, startChapter, layoutOf, isSideChapter, DAILY_CHAPTER, DISK0_CHAPTER, LAST_CHAPTER } from './chapters';
+import { chapterOf, getChapter, startChapter, layoutOf, isSideChapter, isDisk0Chapter, DAILY_CHAPTER, LAST_CHAPTER } from './chapters';
 import { handleRoom, makeCtx, roomOf, solveVisual } from './interp';
 import { holds } from './conditions';
 import { quizOf, type VisualPuzzle } from './kinds';
@@ -159,8 +159,8 @@ export function winScreen(s: State, out: Out) {
     out.sys(`HINTS USED ... ${s.hints}`);
     return;
   }
-  if (n === DISK0_CHAPTER) {
-    // The secret level: no rank or record is kept, and it goes back to the DOS prompt it was run from.
+  if (isDisk0Chapter(n)) {
+    // A secret level: no rank or record is kept, and it goes back to the DOS prompt it was run from.
     out.say(win?.title ?? '*** DISK 0 ***', 'title');
     for (const line of win?.lines ?? []) out.say(line);
     out.gap();

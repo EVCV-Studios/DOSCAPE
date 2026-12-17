@@ -395,6 +395,15 @@ How it plays, compared with a chapter in the menus:
   checks it and strips its solution exactly like the others, and `tests/chapters.test.ts` plays it through.
 - Rule 4 of `CHEATS-PLAN.md`: it must be listed in the App Review notes with how to reach it.
 
+**NIGHT SHIFT** (`secret/disk0-night.yaml`, chapter 99997): the second level. UNIT 7's win says a file has
+turned up on the disk, and from then on `A:` lists `NIGHT.EXE` too (before that, `A:NIGHT` is a bad
+command). The night shift's office at 3:12 in the morning: the phone is dead until DOT's switchboard is
+rewired (a `wires` puzzle), the extension list says the gatehouse number is the same as the stopped
+clock (312), the porter unlocks the night door but only after clocking off, and the blank clock card is
+in the locker room. Par 30. It plays exactly like UNIT 7, earns `disk0-night` and the hidden achievement
+CLOCKED OFF. The levels are listed in `DISK0_LEVELS` (`src/disk0.ts`), each with the level before it,
+and their numbers and secrets in `DISK0_SECRETS` (`src/engine/chapters.ts`).
+
 ## Open questions for the designer
 
 - Where is `LEAVES.COM` hidden, and what does its message say?
