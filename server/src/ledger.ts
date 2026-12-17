@@ -122,7 +122,11 @@ export interface Recorded {
 async function insertRow(ctx: Pick<Ctx, 'env'>, v: Verified, product: Product, accountId: string | null, now: number): Promise<void> {
   await ctx.env.LOCKNET_DB.prepare(
     `INSERT INTO purchases (platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, ref, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12) ON CONFLICT (platform, transaction_id) DO NOTHING`,
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
+       CASE WHEN EXISTS (SELECT 1 FROM refund_tombstones WHERE platform = ?1 AND ref IN (?2, ?11))
+            THEN 'revoked' ELSE ?10 END, ?11, ?12, ?12)
+     ON CONFLICT (platform, transaction_id) DO UPDATE SET status = 'revoked', updated_at = excluded.updated_at
+       WHERE excluded.status = 'revoked'`,
   ).bind(
     v.platform, v.transactionId, product.id, product.kind, accountId,
     JSON.stringify(grantedIds(product, releasedIds(ctx.env))), product.tokens ?? 0, product.plan ?? null,
@@ -184,12 +188,6 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
     row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
   }
 
-  // A refund that came before this purchase was recorded (see revokeByRef): born revoked.
-  if (v.ref && row.status === 'active' && (await refundedBefore(ctx, v.platform, v.ref))) {
-    await patchRow(ctx, row.id, { revoked: true });
-    row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
-  }
-
   return await answerFor(ctx, row, accountId, opts, replay);
 }
 
@@ -248,10 +246,11 @@ async function handOver(ctx: Ctx, row: Row, accountId: string | null, claim: str
   let now = row;
   if (now.delivered_at === null) {
     const r = await ctx.env.LOCKNET_DB.prepare(
-      'UPDATE purchases SET delivered_at = ?1, delivered_claim = ?2 WHERE id = ?3 AND delivered_at IS NULL AND (account_id IS NULL OR account_id = ?4)',
+      "UPDATE purchases SET delivered_at = ?1, delivered_claim = ?2 WHERE id = ?3 AND status = 'active' AND delivered_at IS NULL AND (account_id IS NULL OR account_id = ?4)",
     ).bind(ctx.deps.now(), claim ?? null, row.id, accountId).run();
     if (r.meta.changes === 1) return { tokens: row.tokens, delivery: 'delivered' };
     now = (await rowById(ctx, row.id)) ?? row; // someone was first (or it was attached to another account meanwhile)
+    if (now.status !== 'active') throw new HttpError(403, 'purchase_revoked');
     if (now.delivered_at === null) return { tokens: 0, delivery: 'account_only' };
   }
   return claim !== undefined && now.delivered_claim === claim
@@ -274,8 +273,7 @@ export async function claimPurchase(ctx: Ctx, accountId: string, purchaseId: num
 
 /**
  * A notification about a purchase we know (renewal, refund, expiry, ...), found by its transaction id or
- * by `ref`. Returns whether it was known. A revocation for a purchase we have not seen is the caller's to
- * keep (see `tombstone`).
+ * by `ref`. Returns whether it was known.
  */
 export async function updatePurchase(
   ctx: Pick<Ctx, 'env' | 'deps'>, platform: Platform, key: string | Key,
@@ -287,30 +285,20 @@ export async function updatePurchase(
   return true;
 }
 
-const refundedBefore = async (ctx: Pick<Ctx, 'env'>, platform: Platform, ref: string): Promise<boolean> =>
-  !!(await ctx.env.LOCKNET_DB.prepare('SELECT 1 AS x FROM refund_tombstones WHERE platform = ? AND ref = ?').bind(platform, ref).first());
-
-/**
- * A refund or dispute, found by the payment reference (Stripe: the payment intent). The purchase is revoked if we
- * know it; and the refund is ALWAYS remembered, because the purchase may be recorded afterwards (Stripe sends
- * charge.refunded and checkout.session.completed independently, in either order): recordPurchase finds the
- * reference here and records that purchase as revoked, so a refund that came first is not forgotten.
- * The order matters for two requests at the same moment: the refund is written down BEFORE the purchase is
- * looked for, and recordPurchase writes the purchase BEFORE it looks here, so at least one of them sees the other.
- */
-export async function revokeByRef(ctx: Pick<Ctx, 'env' | 'deps'>, platform: Platform, ref: string): Promise<boolean> {
-  await ctx.env.LOCKNET_DB.prepare('INSERT INTO refund_tombstones (platform, ref, created_at) VALUES (?, ?, ?) ON CONFLICT (platform, ref) DO NOTHING')
-    .bind(platform, ref, ctx.deps.now()).run();
-  return updatePurchase(ctx, platform, { ref }, { revoked: true });
-}
-
-/**
- * Remember a refund for a purchase we never saw (its notification came before the player's own check),
- * so the receipt cannot be used afterwards.
- */
-export async function tombstone(ctx: Ctx, v: Verified): Promise<void> {
-  const product = productById(v.productId);
-  if (product) await insertRow(ctx, { ...v, revoked: true }, product, null, ctx.deps.now());
+/** Use one transaction so an insert either sees the marker or is covered by the update. */
+export async function revokePurchase(ctx: Pick<Ctx, 'env' | 'deps'>, platform: Platform, key: Key): Promise<boolean> {
+  const db = ctx.env.LOCKNET_DB;
+  const now = ctx.deps.now();
+  const field = 'transactionId' in key ? 'transaction_id' : 'ref';
+  const value = 'transactionId' in key ? key.transactionId : key.ref;
+  const [, updated] = await db.batch([
+    db.prepare('INSERT OR IGNORE INTO refund_tombstones (platform, ref, created_at) VALUES (?, ?, ?)')
+      .bind(platform, value, now),
+    db.prepare(`UPDATE purchases SET status = 'revoked', updated_at = ?1,
+      expires_at = CASE WHEN kind = 'subscription' THEN MIN(COALESCE(expires_at, ?1), ?1) ELSE expires_at END
+      WHERE platform = ?2 AND ${field} = ?3`).bind(now, platform, value),
+  ]);
+  return updated.meta.changes > 0;
 }
 
 /** What an account owns: from its purchases only. `tokens` is the total bought (the server does not see them being spent); `undelivered` is what can still be collected. */

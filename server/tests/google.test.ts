@@ -544,6 +544,16 @@ describe('Google: real-time developer notifications', () => {
     expect((await status(w, token)).member).toBeNull();
   });
 
+  it('keeps repeated voids before the first verification', async () => {
+    const w = world();
+    const g = fakeGoogle(w);
+    g.products[TOKEN] = purchased();
+    const { token } = await w.signup('ALICE');
+    for (let i = 0; i < 2; i++) await push(w, { voidedPurchaseNotification: { purchaseToken: TOKEN } });
+    expect((await verify(w, 'disk02', TOKEN, token)).json.error).toBe('purchase_revoked');
+    expect((await status(w, token)).owned).toEqual([]);
+  });
+
   it('a voided purchase (refund, chargeback) takes the purchase away', async () => {
     const w = world();
     const g = fakeGoogle(w);
