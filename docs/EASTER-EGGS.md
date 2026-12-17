@@ -299,6 +299,7 @@ them all off. The program and its notes are in `C:\GAMES`.
 | Four colours | The old four-colour graphics card: cyan text, white bright text, magenta dim text, on black, whatever the phosphor setting (`body.ch-cga`) | The magazine `C:\MAGS\FLOPPY37.TXT`, the one tip that works |
 | Reverse video | Dark text on a light screen in the phosphor's own colour, no glow (`body.ch-inv`) | `C:\BADGER\BADGER.EXE`: the slip in the box, once the code wheel question is answered |
 | Piano keys | Each key typed plays a note instead of the click: A to G play their own note, anything else a note of C major | `C:\SOUND\VEGPATCH.BLP` in BLIPTRAK: the lead line's note names, with the sample names saying "read the lead, then TRAINER it" |
+| Greenbar paper | Dark ink on striped continuous paper: pale green and cream bands three lines deep that scroll with the text, no glow (`body.ch-bar`) | **On the website**, the one code that is not in the game: the vault of the LOCKNET mainframe at `/mainframe` (see `WEBSITE.md`) |
 
 | Helper | What it does | Where its code is |
 |---|---|---|

@@ -73,6 +73,13 @@ export const PAGES: Record<string, PageMeta> = {
     ...HOME_IMAGE,
     noindex: true,
   },
+  // Another (site/src/mainframe.ts): LOCKNET, the night-shift mainframe.
+  '/mainframe': {
+    title: 'LOCKNET/OS: Terminal T07',
+    description: 'LOCK SYSTEMS LTD. Night shift only.',
+    ...HOME_IMAGE,
+    noindex: true,
+  },
 };
 
 export const NOT_FOUND: PageMeta = { title: `File not found | ${G}`, description: 'Bad command or file name.', ...HOME_IMAGE, noindex: true };

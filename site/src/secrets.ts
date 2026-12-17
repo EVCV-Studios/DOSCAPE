@@ -4,7 +4,11 @@
 // button, an old cheat code). Found ones are remembered for the site only.
 //
 // Rules: nothing here may give away a puzzle in the game (no answers, no codes,
-// no route to anything the game hides). Lore and jokes only, all made up.
+// no route to anything the game hides). Lore and jokes only, all made up. The one
+// exception is the mainframe (mainframe.ts), whose vault holds a toy's code, and whose
+// number GEMS.LOG prints once all ten are recovered.
+
+import { MAINFRAME_NUMBER } from './mainframe';
 
 export type GemId = 'secret' | 'chk0' | 'chk1' | 'chk2' | 'ghost' | 'xyzzy' | 'format' | 'padlock' | 'fuse' | 'konami';
 
@@ -133,7 +137,7 @@ export const GEMS: Gem[] = [
     text: [
       'An old cheat code, on a computer that was never a games',
       'console. The screen did not know what to do with it.',
-      'There are no cheats in the game. There are hints.',
+      'The game has cheats now. None of them is this one.',
     ],
     clue: 'A famous cheat code, typed on the home page.',
   },
@@ -187,6 +191,6 @@ export function gemsLog(found: GemId[]): string[] {
     `LOST CLUSTERS RECOVERED: ${found.length} OF ${GEMS.length}`,
     '',
     ...GEMS.map((g) => (found.includes(g.id) ? `[■] ${g.file.padEnd(13)}${g.title}` : `[ ] ${'?'.repeat(8).padEnd(13)}${g.clue}`)),
-    ...(found.length === GEMS.length ? ['', 'All recovered. Unit 7 thanks you. Now go and play the game.'] : []),
+    ...(found.length === GEMS.length ? ['', 'All recovered. Unit 7 thanks you. Now go and play the game.', `Unit 7 prints one more line: LOCKNET NIGHT LINE ${MAINFRAME_NUMBER}`] : []),
   ];
 }

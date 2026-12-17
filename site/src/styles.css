@@ -788,3 +788,39 @@ body:has(.hp96) { background: oklch(0.82 0 0); }
   .hp96-marquee { white-space: normal; }
   .hp96-new { animation: none; }
 }
+
+/* /mainframe: LOCKNET, the night-shift mainframe (pages/Mainframe.tsx). An amber terminal, so it
+   reads as another machine from the site's green one. Full screen, its own command line, the
+   monitor glass kept (it is a terminal). The amber pairs pass WCAG AA on the near-black. */
+.mf {
+  --mf-bg: oklch(0.12 0.015 70);
+  --mf-ink: oklch(0.8 0.15 70);
+  --mf-hi: oklch(0.92 0.13 80);
+  --mf-lo: oklch(0.66 0.11 65);
+  min-height: 100vh; min-height: 100dvh; background: var(--mf-bg); color: var(--mf-ink);
+  font-family: 'IBM VGA', ui-monospace, monospace; font-size: 16px; line-height: 1.25;
+  text-shadow: 0 0 1px oklch(0.85 0.15 70 / 0.7), 0 0 6px oklch(0.85 0.15 70 / 0.25);
+  display: flex; cursor: text;
+}
+body:has(.mf) { background: oklch(0.12 0.015 70); }
+.mf-term { flex: 1; display: flex; flex-direction: column; max-width: calc(64ch + 2rem); box-sizing: border-box; width: 100%; margin: 0 auto; padding: 1rem 1rem 0; height: 100vh; height: 100dvh; }
+.mf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mf-log { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 0.5rem; scrollbar-width: thin; scrollbar-color: var(--mf-lo) transparent; }
+.mf-entry + .mf-entry { margin-top: 1lh; }
+.mf-typed { margin: 0; color: var(--mf-hi); overflow-wrap: anywhere; }
+.mf-out { margin: 0; font: inherit; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mf-line { display: flex; gap: 1ch; align-items: baseline; padding: 0.25rem 0; border-top: 1px solid oklch(0.8 0.15 70 / 0.3); }
+.mf-prompt { color: var(--mf-hi); }
+.mf-input {
+  flex: 1; min-width: 0; font: inherit; color: var(--mf-hi); background: transparent; border: 0; padding: 0.25rem 0;
+  text-transform: uppercase; caret-color: var(--mf-hi); text-shadow: inherit;
+}
+.mf-input:focus { outline: none; }
+.mf-line:focus-within { border-top-color: var(--mf-hi); }
+.mf-status {
+  display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; margin: 0 -1rem; padding: 0.15rem 1rem;
+  background: var(--mf-ink); color: var(--mf-bg); text-shadow: none; font-size: 16px;
+}
+@media (max-width: 30rem) { .mf-status span:last-child { display: none; } }
+/* The VGA font is crisp at 16 and 24px only: the bigger size once 64 columns fit. */
+@media (min-width: 52rem) { .mf, .mf-status { font-size: 24px; } }

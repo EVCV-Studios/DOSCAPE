@@ -117,11 +117,13 @@ They are small, instantly recognised, and good in a short video.
 ## Website
 
 - Finding all ten clusters gives one code for a **toy**. Nothing needed to finish the
-  game may live only on the site.
-- Change the Konami message, which says "There are no cheats in the game."
+  game may live only on the site. **Done**: the full `GEMS.LOG` gives the mainframe's
+  number, and the mainframe's vault gives the toy.
+- Change the Konami message, which said "There are no cheats in the game." **Done**.
 - Add a make-believe LOCKNET mainframe to break into, with made-up staff files. It sends
-  nothing and never looks like a real login.
-- Hide extra clues in `robots.txt`, the page source and the 404 page.
+  nothing and never looks like a real login. **Done**: `/mainframe` (`docs/WEBSITE.md`).
+- Hide extra clues in `robots.txt`, the page source and the 404 page. **Done** for
+  `robots.txt` and the page source (which the 404 page shares): both hold the mainframe's number.
 
 ## TardiGeddon and other games
 
@@ -148,7 +150,7 @@ They are small, instantly recognised, and good in a short video.
    FROZEN PATROL. Decided: after a chapter won with a helper, ENTER only goes on if the next chapter
    was already unlocked, so a helper never opens a chapter for good
 5. The first Disk 0 level, with its cracktro
-6. The website mainframe and its code
+6. The website mainframe and its code: **done**
 7. TardiGeddon
 
 The other retro touches arrive one or two at a time with new disks.
