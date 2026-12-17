@@ -1,6 +1,6 @@
 // The purchase ledger: the one place that records what was bought, whoever says so (a verified
 // receipt, a Stripe webhook, an App Store or Google notification). Entitlements are computed from
-// this table and nothing else.
+// purchases and the related Stripe payment and refund records.
 //
 // Rules:
 //   * (platform, transaction_id) is unique, so a replayed receipt grants nothing new.
@@ -79,7 +79,15 @@ export interface Row {
   expires_at: number | null; status: string; delivered_at: number | null; delivered_claim: string | null; settled_at: number | null;
 }
 
-const COLUMNS = 'id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, delivered_at, delivered_claim, settled_at';
+// After a refund only independently paid periods can support access. Cap them
+// at the provider expiry, including an authoritative early cancellation.
+const EXPIRY = `CASE WHEN platform = 'stripe' AND kind = 'subscription' THEN (
+  SELECT CASE WHEN COUNT(r.ref) = 0 THEN purchases.expires_at
+              ELSE MIN(purchases.expires_at, MAX(CASE WHEN r.ref IS NULL THEN p.period_end END)) END
+  FROM stripe_payments p LEFT JOIN refund_tombstones r ON r.platform = 'stripe' AND r.ref = p.intent
+  WHERE p.subscription_id = purchases.transaction_id
+) ELSE expires_at END AS expires_at`;
+const COLUMNS = `id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, ${EXPIRY}, status, delivered_at, delivered_claim, settled_at`;
 
 const rowById = (ctx: Pick<Ctx, 'env'>, id: number) =>
   ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE id = ?`).bind(id).first<Row>();
@@ -147,12 +155,12 @@ async function patchRow(
   const steps: D1PreparedStatement[] = [];
   if (change.expiresAt !== undefined && change.expiresAt !== null) {
     steps.push(change.authoritative
-      ? db.prepare(`UPDATE purchases SET expires_at = ?1, updated_at = ?2 WHERE id = ?3 AND kind = 'subscription'`).bind(change.expiresAt, now, id)
-      : db.prepare(`UPDATE purchases SET expires_at = MAX(COALESCE(expires_at, 0), ?1), updated_at = ?2 WHERE id = ?3 AND kind = 'subscription'`).bind(change.expiresAt, now, id));
+      ? db.prepare(`UPDATE purchases SET expires_at = ?1, updated_at = ?2 WHERE id = ?3 AND kind = 'subscription' AND status = 'active'`).bind(change.expiresAt, now, id)
+      : db.prepare(`UPDATE purchases SET expires_at = MAX(COALESCE(expires_at, 0), ?1), updated_at = ?2 WHERE id = ?3 AND kind = 'subscription' AND status = 'active'`).bind(change.expiresAt, now, id));
   }
   const product = productById(change.productId);
   if (product?.kind === 'subscription') {
-    steps.push(db.prepare(`UPDATE purchases SET product_id = ?1, plan = ?2, updated_at = ?3 WHERE id = ?4 AND kind = 'subscription'`).bind(product.id, product.plan ?? null, now, id));
+    steps.push(db.prepare(`UPDATE purchases SET product_id = ?1, plan = ?2, updated_at = ?3 WHERE id = ?4 AND kind = 'subscription' AND status = 'active'`).bind(product.id, product.plan ?? null, now, id));
   }
   if (change.revoked) {
     steps.push(db.prepare(
@@ -305,7 +313,7 @@ export async function revokePurchase(ctx: Pick<Ctx, 'env' | 'deps'>, platform: P
 export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Entitlements> {
   const now = ctx.deps.now();
   const { results } = await ctx.env.LOCKNET_DB.prepare(
-    `SELECT id, kind, granted, tokens, plan, expires_at, status, delivered_at FROM purchases WHERE account_id = ? ORDER BY id`,
+    `SELECT id, kind, granted, tokens, plan, ${EXPIRY}, status, delivered_at FROM purchases WHERE account_id = ? ORDER BY id`,
   ).bind(accountId).all<{ id: number; kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null; status: string; delivered_at: number | null }>();
   const owned = new Set<string>();
   const gone = new Set<string>();

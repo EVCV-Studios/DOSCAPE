@@ -137,6 +137,53 @@ export async function createCheckout(ctx: Ctx): Promise<Response> {
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 /** Turn a Checkout Session into a Verified purchase, or null if it was not paid (yet). */
+const objectId = (value: unknown) => str(isPlainObject(value) ? value.id : value);
+
+async function rememberInvoice(ctx: Ctx, invoice: Json, subscription: string, end: number) {
+  const id = str(invoice.id);
+  if (!id || !end) return;
+  const intents = new Set<string>();
+  const direct = objectId(invoice.payment_intent);
+  if (direct) intents.add(direct);
+  // Recent Stripe versions expose InvoicePayment objects instead of invoice.payment_intent.
+  let page = isPlainObject(invoice.payments) ? invoice.payments : null;
+  if (!page && !direct && Number(invoice.amount_paid) > 0) {
+    page = await stripeCall(ctx, 'GET', '/invoice_payments?invoice=' + encodeURIComponent(id));
+  }
+  while (page) {
+    const data = Array.isArray(page.data) ? page.data : [];
+    for (const entry of data) {
+      if (!isPlainObject(entry) || !isPlainObject(entry.payment) || (entry.status && entry.status !== 'paid')) continue;
+      const intent = objectId(entry.payment.payment_intent);
+      if (intent) intents.add(intent);
+    }
+    if (!page.has_more) break;
+    const cursor = objectId(data.at(-1));
+    if (!cursor) throw new HttpError(502, 'stripe_error');
+    page = await stripeCall(ctx, 'GET', '/invoice_payments?invoice=' + encodeURIComponent(id) + '&starting_after=' + encodeURIComponent(cursor));
+  }
+  const db = ctx.env.LOCKNET_DB;
+  if (intents.size) await db.batch([...intents].map(intent =>
+    db.prepare('INSERT OR IGNORE INTO stripe_payments (subscription_id, invoice_id, intent, period_end) VALUES (?, ?, ?, ?)')
+      .bind(subscription, id, intent, end)));
+}
+
+function invoicePeriod(invoice: Json) {
+  const parent = isPlainObject(invoice.parent) && isPlainObject(invoice.parent.subscription_details) ? invoice.parent.subscription_details : {};
+  const subscription = objectId(invoice.subscription) ?? objectId(parent.subscription);
+  const lines = isPlainObject(invoice.lines) && Array.isArray(invoice.lines.data) ? invoice.lines.data : [];
+  const end = Math.max(0, ...lines.map(line =>
+    isPlainObject(line) && isPlainObject(line.period) && typeof line.period.end === 'number' ? line.period.end * 1000 : 0));
+  return { subscription, end };
+}
+
+async function rememberLatest(ctx: Ctx, sub: Json, id: string, end: number | null) {
+  const latest = sub.latest_invoice;
+  if (!latest || !end) return;
+  const invoice = isPlainObject(latest) ? latest : await stripeCall(ctx, 'GET', '/invoices/' + encodeURIComponent(String(latest)));
+  if (invoice.status === 'paid' || invoice.paid === true) await rememberInvoice(ctx, invoice, id, invoicePeriod(invoice).end || end);
+}
+
 async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   const meta = isPlainObject(session.metadata) ? session.metadata : {};
   const product = productById(meta.productId);
@@ -164,6 +211,7 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   if (!subId || !/^sub_[A-Za-z0-9]+$/.test(subId)) throw new HttpError(400, 'bad_transaction');
   if (!isPlainObject(sub) || periodEndMs(sub) === null) sub = await stripeCall(ctx, 'GET', `/subscriptions/${subId}`);
   const end = isPlainObject(sub) ? periodEndMs(sub) : null;
+  if (isPlainObject(sub)) await rememberLatest(ctx, sub, subId, end);
   const dead = isPlainObject(sub) && DEAD_STATUSES.includes(String(sub.status));
   return {
     platform: 'stripe', transactionId: subId, productId: product.id, expiresAt: dead ? Math.min(end ?? 0, ctx.deps.now()) : end, revoked: false, test, owner,
@@ -210,12 +258,11 @@ async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
       return;
     }
     case 'invoice.paid': {
-      const parent = isPlainObject(obj.parent) && isPlainObject(obj.parent.subscription_details) ? obj.parent.subscription_details : {};
-      const subId = str(obj.subscription) ?? str(parent.subscription);
-      const lines = isPlainObject(obj.lines) && Array.isArray(obj.lines.data) ? obj.lines.data : [];
-      const ends = lines.map((l) => (isPlainObject(l) && isPlainObject(l.period) && typeof l.period.end === 'number' ? l.period.end * 1000 : 0));
-      const end = Math.max(0, ...ends);
-      if (subId && end > 0) await updatePurchase(ctx, 'stripe', subId, { expiresAt: end });
+      const { subscription: subId, end } = invoicePeriod(obj);
+      if (subId && end > 0) {
+        await rememberInvoice(ctx, obj, subId, end);
+        await updatePurchase(ctx, 'stripe', subId, { expiresAt: end });
+      }
       return;
     }
     case 'customer.subscription.updated': {
@@ -224,6 +271,7 @@ async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
       // Events can arrive late and out of order, so an old "updated" must never shorten access that a renewal
       // has since extended: ask Stripe for the subscription as it is now, and use that.
       const cur = await stripeCall(ctx, 'GET', `/subscriptions/${subId}`);
+      await rememberLatest(ctx, cur, subId, periodEndMs(cur));
       const dead = DEAD_STATUSES.includes(String(cur.status));
       const expiresAt = dead ? now : periodEndMs(cur);
       // A plan change (monthly to yearly in Stripe's customer portal) keeps the subscription id: follow it by price.
@@ -235,19 +283,25 @@ async function handleEvent(ctx: Ctx, type: string, obj: Json): Promise<void> {
     }
     case 'charge.refunded':
     case 'charge.dispute.created': {
-      // A one-off purchase that was refunded or disputed: take it back. (A part refund leaves it alone.)
-      // If the purchase is not recorded yet, the refund is kept, and the purchase is born revoked when it comes (see revokePurchase).
+      // Keep a marker for both one-off purchases and each subscription payment.
       const charge = type === 'charge.refunded' ? obj : null;
       const full = type === 'charge.dispute.created' || charge?.refunded === true;
-      const intent = str(obj.payment_intent);
-      if (full && intent) await revokePurchase(ctx, 'stripe', { ref: intent });
+      const intent = objectId(obj.payment_intent);
+      if (!full || !intent) return;
+      if (await revokePurchase(ctx, 'stripe', { ref: intent })) return;
+      // Older charges can identify an invoice even if we never saw invoice.paid.
+      const invoiceId = objectId(obj.invoice);
+      if (invoiceId && !(await ctx.env.LOCKNET_DB.prepare('SELECT 1 FROM stripe_payments WHERE intent = ?').bind(intent).first())) {
+        const invoice = await stripeCall(ctx, 'GET', '/invoices/' + encodeURIComponent(invoiceId));
+        const { subscription, end } = invoicePeriod(invoice);
+        if (subscription) await rememberInvoice(ctx, { ...invoice, payment_intent: intent }, subscription, end);
+      }
       return;
     }
     case 'customer.subscription.deleted': {
       const subId = str(obj.id);
       if (!subId) return;
-      const endedAt = typeof obj.ended_at === 'number' ? obj.ended_at * 1000 : now;
-      await updatePurchase(ctx, 'stripe', subId, { expiresAt: Math.min(endedAt, now), authoritative: true });
+      await revokePurchase(ctx, 'stripe', { transactionId: subId });
       return;
     }
   }
