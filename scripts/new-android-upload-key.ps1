@@ -48,7 +48,7 @@ $secrets = [ordered]@{
 }
 foreach ($k in $secrets.Keys) {
   # Through stdin, so the value never appears in a command line.
-  $secrets[$k] | gh secret set "RELEASE_$k" -R $Repo --env android-release
+  $secrets[$k] | gh secret set $k -R $Repo
   if ($LASTEXITCODE -ne 0) { throw "Couldn't set $k on $Repo." }
 }
 
@@ -58,9 +58,9 @@ Keystore file: $Name-upload.jks (keep it with this note)
 Alias: $alias
 Keystore password: $password
 Key password: the same
-GitHub: the 4 RELEASE_ANDROID_* secrets on $Repo
+GitHub: the 4 ANDROID_* secrets on $Repo
 "@ | Set-Content -Encoding utf8 $txt
 
 Remove-Variable password, secrets, bytes
-Write-Host "Done. The 4 RELEASE_ANDROID_* secrets are on $Repo."
+Write-Host "Done. The 4 ANDROID_* secrets are on $Repo."
 Write-Host "Now save both files in $dir to your password manager, then delete that folder."
