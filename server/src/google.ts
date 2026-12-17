@@ -157,8 +157,8 @@ export async function retrySettle(c: Pick<Ctx, 'env' | 'deps'>, product: Product
 export async function settleBacklog(env: Env, deps: Deps): Promise<number> {
   const c = { env, deps };
   const { results } = await env.LOCKNET_DB.prepare(
-    `SELECT transaction_id, product_id FROM purchases WHERE platform = 'google' AND settled_at IS NULL AND status = 'active' AND created_at > ? ORDER BY id LIMIT 50`,
-  ).bind(deps.now() - 3 * 86_400_000).all<{ transaction_id: string; product_id: string }>();
+    `SELECT transaction_id, product_id FROM purchases WHERE platform = 'google' AND settled_at IS NULL AND status = 'active' AND (is_test = 0 OR is_test = ?) AND created_at > ? ORDER BY id LIMIT 50`,
+  ).bind(Number(env.ACCEPT_TEST_PURCHASES === 'true'), deps.now() - 3 * 86_400_000).all<{ transaction_id: string; product_id: string }>();
   let done = 0;
   for (const r of results) {
     const product = productById(r.product_id);

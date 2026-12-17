@@ -51,6 +51,21 @@ async function receiptDerivedClaim(platform: string, transaction: string): Promi
 }
 
 describe('a hint pack is delivered to exactly one claim', () => {
+  it('blocks stored test packs, claims and delivery retries after switching to strict mode', async () => {
+    const w = new World();
+    const { token, accountId } = await w.signup('ALICE');
+    stripe(w, { ['/checkout/sessions/' + SID]: session() });
+    expect(tokensOf(await verify(w, { claimId: C1 }))).toEqual([10, 'delivered']);
+    await webhook(w, 'checkout.session.completed', session({ id: SID2, metadata: { accountId, productId: 'hints_10' } }));
+    const { undelivered } = await entitlements(w, token);
+    expect(undelivered).toHaveLength(1);
+    w.env.ACCEPT_TEST_PURCHASES = 'false';
+    expect(await entitlements(w, token)).toMatchObject({ tokens: 0, undelivered: [] });
+    expect((await claim(w, token, undelivered[0].purchaseId)).json.error).toBe('test_purchase_not_accepted');
+    expect((await verify(w, { claimId: C1, token })).json.error).toBe('test_purchase_not_accepted');
+    expect(await w.db.prepare('SELECT account_id FROM purchases WHERE transaction_id = ?').bind(SID).first('account_id')).toBeNull();
+  });
+
   it('the first claim gets the tokens, the same claim gets them again, and nobody else does (with a reason)', async () => {
     const w = new World();
     stripe(w, { [`/checkout/sessions/${SID}`]: session() });

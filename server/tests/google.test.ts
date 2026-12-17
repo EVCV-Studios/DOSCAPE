@@ -165,6 +165,14 @@ describe('Google: one-time products', () => {
     expect(g.calls).toHaveLength(0);
   });
 
+  it('does not replay a consumed licence-test pack on a strict service', async () => {
+    const w = world();
+    fakeGoogle(w).products[TOKEN] = purchased({ purchaseType: 0 });
+    expect((await verify(w, 'hints_10')).status).toBe(200);
+    w.env.ACCEPT_TEST_PURCHASES = 'false';
+    expect((await verify(w, 'hints_10')).json.error).toBe('test_purchase_not_accepted');
+  });
+
   it('refuses test purchases when the service is set to accept only real ones', async () => {
     const strict = world({ ACCEPT_TEST_PURCHASES: 'false' });
     const g = fakeGoogle(strict);

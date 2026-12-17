@@ -193,7 +193,7 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
     throw new HttpError(400, 'product_type_mismatch');
   }
   if (session.status !== 'complete' || !['paid', 'no_payment_required'].includes(String(session.payment_status))) return null;
-  const test = session.livemode === false;
+  const test = session.livemode !== true;
   // Who it was bought for: the account named when the checkout was made (see createCheckout), not whoever reports it.
   const owner = str(meta.accountId) ?? str(session.client_reference_id);
 
