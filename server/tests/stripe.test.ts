@@ -489,6 +489,57 @@ describe('POST /v1/stripe/webhook', () => {
     }
     const status = async (w: World, token: string) => (await w.get('/v1/entitlements', { token })).json.member;
 
+    it('links an older charge to its invoice even when the paid event was missed', async () => {
+      const w = new World();
+      const end = w.clock.now + 30 * DAY;
+      const token = await member(w, end);
+      stripe(w, { '/invoices/in_old': { id: 'in_old', subscription: SUB, lines: { data: [{ period: { end: sec(end) } }] } } });
+      await webhook(w, 'charge.refunded', { invoice: 'in_old', payment_intent: 'pi_old', refunded: true });
+      expect(await status(w, token)).toBeNull();
+    });
+
+    it('keeps deletion terminal even before checkout or a delayed invoice', async () => {
+      const w = new World();
+      await webhook(w, 'customer.subscription.deleted', subscription());
+      const token = await member(w, w.clock.now + 30 * DAY);
+      await webhook(w, 'invoice.paid', { subscription: SUB, lines: { data: [{ period: { end: sec(w.clock.now + 60 * DAY) } }] } });
+      expect(await status(w, token)).toBeNull();
+    });
+
+    it('removes a disputed renewal while preserving a separately paid term', async () => {
+      const w = new World();
+      const first = w.clock.now + 30 * DAY;
+      const token = await member(w, first);
+      const lines = (end: number) => ({ data: [{ period: { end: sec(end) } }] });
+      await webhook(w, 'invoice.paid', { id: 'in_a', subscription: SUB, payment_intent: 'pi_a', lines: lines(first) });
+      const renewal = { id: 'in_b', subscription: SUB, payments: { data: [{ payment: { payment_intent: 'pi_b' } }] }, lines: lines(first + 365 * DAY) };
+      await webhook(w, 'invoice.paid', renewal);
+      await webhook(w, 'charge.refunded', { refunded: false, payment_intent: 'pi_b' });
+      expect((await status(w, token)).until).toBe(first + 365 * DAY);
+      await webhook(w, 'charge.dispute.created', { payment_intent: 'pi_b' });
+      await webhook(w, 'invoice.paid', renewal);
+      expect((await status(w, token)).until).toBe(first);
+      await webhook(w, 'charge.refunded', { refunded: true, payment_intent: 'pi_a' });
+      expect(await status(w, token)).toBeNull();
+    });
+
+    it('matches an early refund at checkout and allows a later paid renewal', async () => {
+      const w = new World();
+      const { token, accountId } = await w.signup('ALICE');
+      const end = w.clock.now + 365 * DAY;
+      await webhook(w, 'charge.refunded', { refunded: true, payment_intent: 'pi_old' });
+      stripe(w, { '/invoices/in_old': { id: 'in_old', status: 'paid', payment_intent: 'pi_old' } });
+      const checkout = session({ mode: 'subscription', metadata: { productId: 'locknet_yearly', accountId },
+        subscription: subscription({ current_period_end: sec(end), latest_invoice: 'in_old' }) });
+      await webhook(w, 'checkout.session.completed', checkout);
+      expect(await status(w, token)).toBeNull();
+      expect(await w.db.prepare('SELECT intent FROM stripe_payments').first('intent')).toBe('pi_old');
+      await webhook(w, 'invoice.paid', { id: 'in_new', payment_intent: 'pi_new', subscription: SUB,
+        lines: { data: [{ period: { end: sec(end + 365 * DAY) } }] } });
+      await webhook(w, 'charge.refunded', { refunded: true, payment_intent: 'pi_old' });
+      expect((await status(w, token)).until).toBe(end + 365 * DAY);
+    });
+
     it('starts at checkout, is extended by invoice.paid, and a late or repeated invoice does not shorten it', async () => {
       const w = new World();
       const first = w.clock.now + 30 * DAY;
