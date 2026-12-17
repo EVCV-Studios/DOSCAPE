@@ -1,7 +1,7 @@
 // The pages of the main menu: MAIN, CHAPTERS, PROGRESS, SETTINGS, USER,
 // HELP and ABOUT, plus yes/no and message boxes.
 
-import { CHEATS, foundCheats } from '../eggs/cheats';
+import { CHEATS, foundCheats, isOn } from '../eggs/cheats';
 import type { Menu, Page, Item } from './menu';
 import { CHAPTER_META, LAST_CHAPTER } from '../engine/chapters';
 import { statusFor, fmtTime, type State } from '../engine/game';
@@ -14,6 +14,7 @@ import { chooseRun, dailyPage, layoutsSeen } from './dailyPages';
 import { streakLine, streakToday } from '../daily';
 import { storePage, badgeLines, insertDiskPage } from './storePages';
 import { gateOf } from '../diskgate';
+import { lockedAfterHelp } from '../session';
 import { cosmeticItems, screenPage, themeName } from './cosmeticSettings';
 import { ALL_PHOSPHORS, effectivePhosphor, hasTheme, isSupporter } from '../entitlements';
 import type { Billing } from '../billing';
@@ -97,8 +98,10 @@ function runSummary(s: State | null): string {
 }
 
 function canContinue(app: App): boolean {
-  // At the end of the last chapter, Continue asks for the next disk.
-  return !!app.run();
+  // At the end of the last chapter, Continue asks for the next disk. After a helped win whose next
+  // chapter is still locked there is nothing to continue to (src/session.ts).
+  const s = app.run();
+  return !!s && !lockedAfterHelp(app.profile, s);
 }
 
 // ── MAIN ────────────────────────────────────────────────────────────────
@@ -150,12 +153,15 @@ export function mainPage(app: App): Page {
 function chaptersPage(app: App): Page {
   return {
     title: 'CHAPTERS',
-    body: () => ['Finish a chapter to unlock the next one.'],
+    body: () => (isOn(app.profile, 'skip')
+      ? ['CHAPTER SKIP is on: any chapter on a disk you own.', 'Games played with it on do not count.']
+      : ['Finish a chapter to unlock the next one.']),
     items: () => [
       ...CHAPTER_META.map((c): Item => {
         const rec = app.profile.chapters[c.n];
         const g = gateOf(app.profile, c.n);
-        const open = g.unlocked;
+        // CHAPTER SKIP opens every chapter here, but only to play: the disk must still be owned, and nothing is recorded.
+        const open = g.unlocked || isOn(app.profile, 'skip');
         // Unlocked by progress but on a disk the player does not have: shown as that disk, and picking it asks for the disk.
         const noDisk = open && !g.owned;
         return {

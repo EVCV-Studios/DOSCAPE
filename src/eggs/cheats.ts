@@ -35,6 +35,13 @@ export const CHEATS: readonly Cheat[] = [
   { id: 'inv', code: 'BRAMBLE', name: 'REVERSE VIDEO', kind: 'toy', says: 'Dark on light, like the manual. Same game, other way round.' },
   // Found in C:\SOUND\VEGPATCH.BLP: the lead's note names in BLIPTRAK (src/eggs/tracker.ts)
   { id: 'keys', code: 'CABBAGE', name: 'PIANO KEYS', kind: 'toy', says: 'Every key plays a note. A to G play their own.' },
+  // Helpers: the run they are on for does not count (src/session.ts), and none of them opens anything sold.
+  // Found in THE MERIDIAN's Room 4 ending, on the line above yours in the register (src/eggs/door.ts)
+  { id: 'skip', code: 'SERVICELIFT', name: 'CHAPTER SKIP', kind: 'helper', says: 'Any chapter on a disk you own, from the CHAPTERS menu. Nothing unlocks for good.' },
+  // Found on the Patience of the Ghost win screen: the ghost whispers it (src/ui/eggs/patience.ts)
+  { id: 'see', code: 'CARROTS', name: 'NIGHT VISION', kind: 'helper', says: 'Dark places are lit. No match needed.' },
+  // Found among the screensaver's lines (src/eggs/hints.ts)
+  { id: 'freeze', code: 'STATUE', name: 'FROZEN PATROL', kind: 'helper', says: 'Searchlights and guards stay where they point.' },
 ];
 
 /**

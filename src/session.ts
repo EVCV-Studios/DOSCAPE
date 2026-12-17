@@ -1,8 +1,8 @@
 // Glue between a run and the player's profile.
 
-import { recordWin, type Profile } from './profile';
+import { isUnlocked, recordWin, type Profile } from './profile';
 import { rankFor, type Line, type State } from './engine/game';
-import { DAILY_CHAPTER } from './engine/chapters';
+import { DAILY_CHAPTER, LAST_CHAPTER } from './engine/chapters';
 import { dailyLines, recordDaily } from './daily';
 import { checkChallenges } from './engine/mailstate';
 import { BOOK } from './engine/mailbook';
@@ -47,6 +47,20 @@ export function glyphTurn(profile: Profile, run: State, modeBefore: string, line
 }
 
 /**
+ * After a chapter won with a helper, the next chapter only opens if real progress had already opened
+ * it: a helped win is never recorded, so it cannot unlock anything (docs/CHEATS-PLAN.md). True when
+ * ENTER must not go on to the next chapter.
+ */
+export function lockedAfterHelp(profile: Profile, run: State): boolean {
+  const n = run.chapter ?? 1;
+  return !!run.helped && run.mode === 'won' && n !== DAILY_CHAPTER && n < LAST_CHAPTER && !isUnlocked(profile, n + 1);
+}
+
+/** What to say when ENTER stops after a helped win. */
+export const lockedLine = (run: State) =>
+  `Chapter ${(run.chapter ?? 1) + 1} stays locked until you escape this one without help. Type MENU.`;
+
+/**
  * noteWin, and for the daily disk its score and streak too, plus the result card, which it adds to the
  * lines the turn printed. `met` collects the mail challenges a story win met (see noteWin).
  * Returns true when the profile changed, so the caller saves it.
@@ -55,6 +69,7 @@ export function finishTurn(profile: Profile, run: State, modeBefore: string, lin
   if (modeBefore === 'won' || (run.mode as string) !== 'won') return false;
   if (run.helped) {
     lines.push({ text: '', kind: 'text' }, { text: 'TRAINED RUN: you got out, but it does not count.', kind: 'sys' });
+    if (lockedAfterHelp(profile, run)) lines.push({ text: lockedLine(run), kind: 'dim' });
     return false;
   }
   if (run.chapter !== DAILY_CHAPTER) return noteWin(profile, run, modeBefore, Date.now(), met);

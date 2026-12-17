@@ -58,7 +58,7 @@ export const patrol: Kind = {
 /** Called after the player's command was understood in `from`. Moves the light on. */
 export function patrolTick(ctx: Ctx, cfg: PatrolCfg, from: string) {
   const { s, out } = ctx;
-  if (!cfg.area.includes(from) || s.mode === 'won' || !cfg.area.includes(s.room)) return;
+  if (ctx.frozen || !cfg.area.includes(from) || s.mode === 'won' || !cfg.area.includes(s.room)) return;
   s.beam = ((s.beam ?? 0) + 1) % cfg.cycle.length;
   const at = cfg.cycle[s.beam];
   out.dim(cfg.says[at]);

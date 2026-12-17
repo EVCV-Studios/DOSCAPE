@@ -138,7 +138,7 @@ export function openPatience(container: HTMLElement, opts: PatienceOpts): { clos
   function afterMove() {
     shown = new Set();
     if (isWon(game)) {
-      msg = 'YOU CLEARED THE TABLE. The ghost bows.';
+      msg = 'YOU CLEARED THE TABLE. The ghost bows, and whispers: TRAINER CARROTS.';
       opts.sound('title');
       opts.onWin?.();
     } else if (stuck(game)) {

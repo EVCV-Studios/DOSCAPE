@@ -319,7 +319,8 @@ export function doorStep(d0: DoorState, input: string, now: number, handle = 'GU
         out('     Somebody has to start the next one."', 'sys'),
         blank,
         out('You strike the match. When it goes out, you are in the lobby,'),
-        out('signing the register. The pen is warm.'),
+        out('signing the register. The pen is warm. On the line above yours,'),
+        out('in the same hand as the card: "TRAINER SERVICELIFT. For the stairs."'),
         blank,
         out('Your name goes up on TOP PORTERS. A new shift starts on floor 1.', 'sys'),
       ]);

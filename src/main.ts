@@ -1,5 +1,5 @@
 import './style.css';
-import { step, intro, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
+import { step, intro, nightVision, promptFor, statusFor, solvePuzzle, puzzleConfig, repairRun, type Line, type State, type PuzzleId } from './engine/game';
 import { startChapter, continuationSeed, LAST_CHAPTER, DAILY_CHAPTER } from './engine/chapters';
 import { rngFor } from './engine/rng';
 import { dosStep, promptOf } from './engine/dos';
@@ -19,7 +19,7 @@ import { diskNumberOf, ownsChapterDisk } from './diskgate';
 import { openPanes } from './ui/panes';
 import { getItem, setItem, removeItem } from './storage';
 import { fixProfile, newProfile, noteStarted, SPEED_MS, type Membership, type Profile } from './profile';
-import { finishTurn, glyphTurn } from './session';
+import { finishTurn, glyphTurn, lockedAfterHelp, lockedLine } from './session';
 import { startDaily, loadDaily, dailyCard, dayOfRun, streakLine, todayNumber } from './daily';
 import { PREVIEW_GRANTS, claimStore, loadPrices, recoverPurchases, storeMembership, type Ledger, type Receipt } from './billing';
 import { selectBilling } from './billing/index';
@@ -620,6 +620,8 @@ async function enterGame() {
     { text: `╚${'═'.repeat(W)}╝`, kind: 'sys' },
     { text: '', kind: 'text' },
   ], 2);
+  // NIGHT VISION lights a dark room before it is first described (the run is then a helped one).
+  if (!weekly && run.chapter !== DAILY_CHAPTER && cheating('see') && nightVision(run)) { markHelped(profile, run); saveRun(); }
   await print(intro(run));
   focus();
 }
@@ -690,6 +692,8 @@ function continueGame() {
   if (run.chapter === DAILY_CHAPTER || weekly) { showMenu(); return; }
   const ch = run.chapter ?? 1;
   if (run.mode === 'won') {
+    // A helped win records nothing, so it cannot open the next chapter (CHAPTER SKIP can, from the menu).
+    if (lockedAfterHelp(profile, run)) { void print([{ text: lockedLine(run), kind: 'dim' }]); return; }
     if (ch < LAST_CHAPTER) beginChapter(ch + 1, false, run);
     else { showMenu(); menu.open(insertDiskPage(app, diskNumberOf(ch) + 1)); }
   } else if (!refuseWithoutDisk(ch, continueGame)) void enterGame(); // a save in a chapter whose disk has lapsed asks for it
@@ -776,7 +780,7 @@ async function runGame(text: string) {
   const sent = weekly ? noteCommand(weekly, cmd) : cmd; // the weekly challenge records exactly what the engine is given
   if (!weekly && run.chapter !== DAILY_CHAPTER) markHelped(profile, run);
   const hinted = run.hints;
-  const lines = step(run, sent, Date.now(), { hintGate: gate });
+  const lines = step(run, sent, Date.now(), { hintGate: gate, helpers: { see: cheating('see'), freeze: cheating('freeze') } });
   if (profile.settings.sound !== run.sound) { profile.settings.sound = run.sound; saveProfile(); }
   const wonWeekly = weekly ? weeklyTurn(was, lines) : false;
   const met: string[] = [];
