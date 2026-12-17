@@ -92,6 +92,23 @@ describe('Apple: verifying a signed transaction', () => {
     expect([r.status, r.json.error]).toEqual([403, 'purchase_revoked']);
   });
 
+  it('withdraws sandbox content and membership on the next strict sync, preserving live purchases', async () => {
+    const w = new World();
+    const { token } = await w.signup('ALICE');
+    const ent = async () => (await w.get('/v1/entitlements', { token })).json;
+    await verify(w, await jws(tx({ environment: 'Sandbox' })), 'disk02', token);
+    await verify(w, await jws(sub({ environment: 'Sandbox' })), 'locknet_monthly', token);
+    const live = await jws(tx({ transactionId: 'live', productId: 'disk03' }));
+    await verify(w, live, 'disk03', token);
+    expect(await ent()).toMatchObject({ owned: ['disk02', 'disk03'], member: { plan: 'monthly' } });
+    w.env.ACCEPT_TEST_PURCHASES = 'false';
+    expect(await ent()).toMatchObject({ owned: ['disk03'], revoked: ['disk02'], member: null });
+    await w.db.prepare("UPDATE purchases SET is_test = NULL WHERE transaction_id = 'live'").run();
+    expect((await ent()).owned).toEqual([]);
+    expect((await verify(w, live, 'disk03', token)).status).toBe(200);
+    expect((await ent()).owned).toEqual(['disk03']);
+  });
+
   it('accepts sandbox purchases only when the service is set to', async () => {
     const strict = new World({ ACCEPT_TEST_PURCHASES: 'false' });
     for (const environment of ['Sandbox', 'Xcode', 'LocalTesting']) {

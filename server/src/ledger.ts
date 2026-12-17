@@ -73,7 +73,16 @@ export interface Entitlements extends Grants { revoked: string[]; undelivered: U
  */
 export type Delivery = 'none' | 'delivered' | 'repeated' | 'already_delivered' | 'account_only';
 
+function eligible(ctx: Pick<Ctx, 'env'>, test: number | null): boolean {
+  return test === 0 || (test === 1 && ctx.env.ACCEPT_TEST_PURCHASES === 'true');
+}
+
+function requireEligible(ctx: Pick<Ctx, 'env'>, test: number | null) {
+  if (!eligible(ctx, test)) throw new HttpError(400, test === null ? 'purchase_unverified' : 'test_purchase_not_accepted');
+}
+
 export interface Row {
+  is_test: number | null;
   id: number; platform: string; transaction_id: string; product_id: string; kind: string;
   account_id: string | null; granted: string; tokens: number; plan: string | null;
   expires_at: number | null; status: string; delivered_at: number | null; delivered_claim: string | null; settled_at: number | null;
@@ -87,7 +96,7 @@ const EXPIRY = `CASE WHEN platform = 'stripe' AND kind = 'subscription' THEN (
   FROM stripe_payments p LEFT JOIN refund_tombstones r ON r.platform = 'stripe' AND r.ref = p.intent
   WHERE p.subscription_id = purchases.transaction_id
 ) ELSE expires_at END AS expires_at`;
-const COLUMNS = `id, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, ${EXPIRY}, status, delivered_at, delivered_claim, settled_at`;
+const COLUMNS = `id, is_test, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, ${EXPIRY}, status, delivered_at, delivered_claim, settled_at`;
 
 const rowById = (ctx: Pick<Ctx, 'env'>, id: number) =>
   ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE id = ?`).bind(id).first<Row>();
@@ -129,16 +138,16 @@ export interface Recorded {
 
 async function insertRow(ctx: Pick<Ctx, 'env'>, v: Verified, product: Product, accountId: string | null, now: number): Promise<void> {
   await ctx.env.LOCKNET_DB.prepare(
-    `INSERT INTO purchases (platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, ref, created_at, updated_at)
+    `INSERT INTO purchases (platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, expires_at, status, ref, created_at, updated_at, is_test)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
        CASE WHEN EXISTS (SELECT 1 FROM refund_tombstones WHERE platform = ?1 AND ref IN (?2, ?11))
-            THEN 'revoked' ELSE ?10 END, ?11, ?12, ?12)
+            THEN 'revoked' ELSE ?10 END, ?11, ?12, ?12, ?13)
      ON CONFLICT (platform, transaction_id) DO UPDATE SET status = 'revoked', updated_at = excluded.updated_at
        WHERE excluded.status = 'revoked'`,
   ).bind(
     v.platform, v.transactionId, product.id, product.kind, accountId,
     JSON.stringify(grantedIds(product, releasedIds(ctx.env))), product.tokens ?? 0, product.plan ?? null,
-    product.kind === 'subscription' ? v.expiresAt : null, v.revoked ? 'revoked' : 'active', v.ref ?? null, now,
+    product.kind === 'subscription' ? v.expiresAt : null, v.revoked ? 'revoked' : 'active', v.ref ?? null, now, Number(v.test),
   ).run();
 }
 
@@ -175,7 +184,8 @@ async function patchRow(
 export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | null, opts: RecordOptions): Promise<Recorded> {
   const product = productById(v.productId);
   if (!product) throw new HttpError(400, 'unknown_product');
-  if (v.test && ctx.env.ACCEPT_TEST_PURCHASES !== 'true') throw new HttpError(400, 'test_purchase_not_accepted');
+  const test = Number(v.test);
+  requireEligible(ctx, test);
   const db = ctx.env.LOCKNET_DB;
   const now = ctx.deps.now();
 
@@ -191,6 +201,13 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
   if (row.product_id !== product.id && !(row.kind === 'subscription' && product.kind === 'subscription')) throw new HttpError(409, 'product_mismatch');
 
   // Bring an existing purchase up to date.
+  if (row.is_test === null) {
+    // A verified store response can classify a legacy purchase, never override known evidence.
+    await db.prepare('UPDATE purchases SET is_test = ? WHERE id = ? AND is_test IS NULL').bind(test, row.id).run();
+    row = (await rowById(ctx, row.id)) ?? row;
+  }
+  if (row.is_test !== test) throw new HttpError(409, 'purchase_environment_mismatch');
+
   if (replay) {
     await patchRow(ctx, row.id, { expiresAt: v.expiresAt, revoked: v.revoked, authoritative: opts.authoritative });
     row = (await getPurchase(ctx, v.platform, v.transactionId)) ?? row;
@@ -205,6 +222,7 @@ export async function recordPurchase(ctx: Ctx, v: Verified, accountId: string | 
  */
 async function answerFor(ctx: Ctx, start: Row, accountId: string | null, opts: RecordOptions, replay: boolean): Promise<Recorded> {
   let row = start;
+  requireEligible(ctx, row.is_test);
   if (accountId && row.account_id === null) {
     await ctx.env.LOCKNET_DB.prepare('UPDATE purchases SET account_id = ?, updated_at = ? WHERE id = ? AND account_id IS NULL').bind(accountId, ctx.deps.now(), row.id).run();
     row = (await rowById(ctx, row.id)) ?? row;
@@ -237,7 +255,7 @@ export async function recordedConsumable(
   ctx: Ctx, platform: Platform, transactionId: string, productId: string, accountId: string | null, opts: RecordOptions,
 ): Promise<(Recorded & { settled: boolean }) | null> {
   const row = await getPurchase(ctx, platform, transactionId);
-  if (!row || row.kind !== 'consumable') return null;
+  if (!row || row.kind !== 'consumable' || row.is_test === null) return null;
   if (row.product_id !== productId) throw new HttpError(409, 'product_mismatch');
   return { ...(await answerFor(ctx, row, accountId, opts, true)), settled: row.settled_at !== null };
 }
@@ -274,6 +292,7 @@ async function handOver(ctx: Ctx, row: Row, accountId: string | null, claim: str
 export async function claimPurchase(ctx: Ctx, accountId: string, purchaseId: number, claim: string): Promise<{ productId: string; tokens: number; delivery: Delivery }> {
   const row = await rowById(ctx, purchaseId);
   if (!row || row.account_id !== accountId) throw new HttpError(404, 'unknown_purchase');
+  requireEligible(ctx, row.is_test);
   if (row.kind !== 'consumable') throw new HttpError(400, 'not_consumable');
   if (row.status !== 'active') throw new HttpError(403, 'purchase_revoked');
   return { productId: row.product_id, ...(await handOver(ctx, row, accountId, claim)) };
@@ -313,15 +332,15 @@ export async function revokePurchase(ctx: Pick<Ctx, 'env' | 'deps'>, platform: P
 export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Entitlements> {
   const now = ctx.deps.now();
   const { results } = await ctx.env.LOCKNET_DB.prepare(
-    `SELECT id, kind, granted, tokens, plan, ${EXPIRY}, status, delivered_at FROM purchases WHERE account_id = ? ORDER BY id`,
-  ).bind(accountId).all<{ id: number; kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null; status: string; delivered_at: number | null }>();
+    `SELECT id, is_test, kind, granted, tokens, plan, ${EXPIRY}, status, delivered_at FROM purchases WHERE account_id = ? ORDER BY id`,
+  ).bind(accountId).all<{ id: number; is_test: number | null; kind: string; granted: string; tokens: number; plan: string | null; expires_at: number | null; status: string; delivered_at: number | null }>();
   const owned = new Set<string>();
   const gone = new Set<string>();
   const undelivered: Undelivered[] = [];
   let tokens = 0;
   let member: Grants['member'] = null;
   for (const r of results) {
-    if (r.status !== 'active') {
+    if (r.status !== 'active' || !eligible(ctx, r.is_test)) {
       if (r.kind === 'non_consumable') for (const id of JSON.parse(r.granted) as string[]) gone.add(id);
       continue;
     }

@@ -147,7 +147,7 @@ npx wrangler d1 create locknet            # prints the database_id
 | Name | Meaning |
 |---|---|
 | `ALLOWED_ORIGINS` | Browser origins that may call the API (CORS) and that Stripe may send players back to, comma separated. Your web build's origin, plus `capacitor://localhost` (iOS) and `https://localhost` (Android) |
-| `ACCEPT_TEST_PURCHASES` | `"true"` accepts sandbox and test purchases. The checked-in default is **`"false"`**: with real provider credentials, free test purchases would grant real things. `.dev.vars` turns it on for local work. Apple's App Review uses sandbox purchases: switch it on for the review, then off |
+| `ACCEPT_TEST_PURCHASES` | `"true"` accepts sandbox and test purchases. The checked-in default is **`"false"`**: with real provider credentials, free test purchases would grant real things. `.dev.vars` turns it on for local work. Use a separate Worker and D1 database for App Review with sandbox purchases enabled. Keep production strict |
 | `APPLE_BUNDLE_ID` | The iOS app's bundle id |
 | `APPLE_ROOT_CA_G3_BASE64` | The Apple Root CA - G3 certificate: download `AppleRootCA-G3.cer` from <https://www.apple.com/certificateauthority/> and base64-encode the file (`base64 -w0 AppleRootCA-G3.cer`). Check its fingerprint against Apple's page. Apple calls fail with 503 until this is set |
 | `GOOGLE_PACKAGE_NAME` | The Android app's package name |
@@ -275,3 +275,22 @@ independent controllers; the deletion route; a contact address. There is **no pa
   to this account (`attached: true` at purchase or restore, stored as `acct`) is not independent evidence: the account is the authority on it, so a refund there removes it here.
   The ledger keeps each membership receipt's latest verified end (`until`) and `acct`, and Restore purchases refreshes them.
 - **The shop is connected.** The game calls `/v1/stripe/checkout` and `/v1/purchases/verify` with the login token and a random `claimId` for hint packs (`src/billing/`); see `docs/BILLING.md`.
+
+## Purchase migration and release checks
+
+1. Snapshot D1 and apply migrations in order, including 0003 and 0004. Pause
+   purchase writes during final reconciliation. Test the upgrade on a copy first.
+2. Match active purchases to verified store history by platform and transaction.
+   Reconcile refunds and terminal cancellations, and populate stripe_payments
+   with each paid subscription invoice, payment intent and period end in milliseconds.
+   Check billing periods against Stripe and retain all refund markers.
+3. Set is_test to 0 for confirmed live purchases and 1 for confirmed tests.
+   Check unresolved counts with
+   `SELECT platform, kind, COUNT(*) FROM purchases WHERE is_test IS NULL AND status = 'active' GROUP BY platform, kind`.
+   Review unresolved rows before switching Workers. Unknown rows cannot grant
+   benefits until reverified. Consumed packs may require manual provider records.
+   Never infer production status from account ownership or purchase date.
+4. Check mixed accounts, restores and pending claims against the reconciled copy.
+   Keep production strict. The next account sync withdraws unsupported content.
+   Offline tokens already delivered cannot be reliably recalled. If checks fail,
+   pause grants and retain new payment, provenance and revocation records.
