@@ -5,9 +5,9 @@
 // up here before they reach the live site. Redirects (_redirects) are not
 // copied. Usage: npm run site:serve  (port 4175, or the first argument)
 
-import { createServer } from 'node:http';
+import { previewServer } from '../scripts/preview-server.mjs';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, sep } from 'node:path';
 
 const port = Number(process.argv[2] ?? 4175);
 const root = join(import.meta.dirname, '..', 'dist-site');
@@ -48,14 +48,12 @@ async function isFile(p) {
   }
 }
 
-createServer(async (req, res) => {
-  const url = new URL(req.url ?? '/', 'http://x');
-  const path = normalize(decodeURIComponent(url.pathname)).replace(/^[/\\]+/, '');
+previewServer(async (res, path, url) => {
   const base = join(root, path);
-  if (!base.startsWith(root)) return res.writeHead(403).end();
+  if (base !== root && !base.startsWith(root + sep)) return res.writeHead(403).end();
   let file = null;
   for (const c of [base, join(base, 'index.html'), base.replace(/[/\\]$/, '') + '.html']) {
-    if (c.startsWith(root) && (await isFile(c))) {
+    if (c.startsWith(root + sep) && (await isFile(c))) {
       file = c;
       break;
     }
@@ -75,5 +73,6 @@ createServer(async (req, res) => {
   // HSTS means nothing over local http.
   delete headers['strict-transport-security'];
   headers['content-type'] = TYPES[extname(file)] ?? 'application/octet-stream';
-  res.writeHead(status, headers).end(await readFile(file));
-}).listen(port, () => console.log(`dist-site on http://localhost:${port}`));
+  const body = await readFile(file);
+  res.writeHead(status, headers).end(body);
+}).listen(port, '127.0.0.1', () => console.log(`dist-site on http://127.0.0.1:${port}`));
