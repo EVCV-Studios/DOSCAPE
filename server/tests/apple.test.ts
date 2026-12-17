@@ -276,8 +276,7 @@ describe('Apple: server notifications v2', () => {
 
   it('a refund and a check at the same moment: the purchase ends up revoked either way round', async () => {
     const w = new World();
-    const { token, accountId } = await w.signup('ALICE');
-    await verify(w, await jws(tx()), 'disk02', token, { accountId });
+    const { token } = await w.signup('ALICE');
     const [refund] = await Promise.all([
       note(w, 'REFUND', await jws(tx({ revocationDate: T0 + 1000 }))),
       verify(w, await jws(tx()), 'disk02', token),

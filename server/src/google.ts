@@ -10,7 +10,7 @@ import type { Ctx, Deps, Env } from './env';
 import { HttpError, isPlainObject, ok, readJson } from './http';
 import { fromB64, timingSafeEqualText, toB64u, utf8 } from './crypto';
 import { productById, type Product } from './catalog';
-import { getPurchase, updatePurchase, type Verified } from './ledger';
+import { getPurchase, revokePurchase, updatePurchase, type Verified } from './ledger';
 
 type Json = Record<string, unknown>;
 
@@ -227,7 +227,7 @@ export async function googleRtdn(ctx: Ctx): Promise<Response> {
   const oneTime = isPlainObject(n.oneTimeProductNotification) && n.oneTimeProductNotification.notificationType === 2 ? n.oneTimeProductNotification : null; // 2 = cancelled
   const token = (voided ?? oneTime)?.purchaseToken;
   if (typeof token === 'string' && TOKEN_RE.test(token)) {
-    const known = await updatePurchase(ctx, 'google', token, { revoked: true });
+    const known = await revokePurchase(ctx, 'google', { transactionId: token });
     return ok({ received: true, known });
   }
   return ok({ received: true, ignored: 'unhandled' });
