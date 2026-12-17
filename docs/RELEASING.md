@@ -29,13 +29,14 @@ and the mail they have opened.
 ## The keys (GitHub secrets)
 
 Keep main protected with required PRs and CI. Allow only the main branch
-(no tags) in android-release and ios-release. Review the event commit
-before approving each upload. Keep administrator bypass disabled.
+(no tags) in android-release and ios-release. Leave required reviewers off and administrator bypass disabled.
+Merging a PR that touches a workflow's watched paths starts its signed build
+and upload automatically. Shared game changes trigger both TestFlight and
+Google Play internal testing. Documentation-only changes trigger neither.
 
 Use the existing organisation secrets shared with selected apps and the
-DOSCAPE repository's Android upload key. Environment approvals gate these
-release jobs. They do not restrict access to shared or repository secrets
-from other workflows. Limit write access to trusted release maintainers.
+DOSCAPE repository's Android upload key. The main-only rule applies to these release jobs.
+Other workflows can still use shared or repository secrets. Limit write access to trusted release maintainers.
 
 | Secret | Where | Value |
 |---|---|---|
