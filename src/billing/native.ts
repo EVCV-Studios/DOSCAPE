@@ -128,9 +128,9 @@ export class NativeBilling implements Billing {
       let attached = false;
       let unverified = false;
       const account = this.account; // who the server will attach it to
-      if (seen) {
+      if (seen && isPack) {
         // Delivered before (the app died between saving and finishing): finish it, grant no tokens again.
-        grants = { owned: grantedIds(p), member: null, tokens: 0 };
+        grants = { owned: [], member: null, tokens: 0 };
       } else if (this.o.verifier.configured) {
         try {
           // A hint pack's tokens go to one claim id: made at random and kept BEFORE the server is asked, so a retry sends the same one.

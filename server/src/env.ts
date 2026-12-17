@@ -4,6 +4,8 @@
 
 export interface Env {
   LOCKNET_DB: D1Database;
+  /** Dedicated P-256 private JWK for offline purchase proofs. */
+  ENTITLEMENT_JWK?: string;
 
   // Plain settings
   /** Browser origins allowed to call the API, comma separated. */

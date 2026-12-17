@@ -10,6 +10,8 @@ export const locknetEnabled = LOCKNET_URL !== '';
 
 // ── Shapes the service sends and takes ───────────────────────────────────
 
+import { purchases } from '../billing/proofs';
+
 export interface Login { accountId: string; handle: string; token: string; expiresAt: number }
 
 /** The cloud save: what the game keeps, with the revision it is at. The profile never carries owned, member or paid tokens. */
@@ -188,11 +190,13 @@ export function createClient(opts: ClientOptions): LocknetClient {
     getSave: async () => (await call<{ save: CloudSave | null }>('GET', '/v1/save')).save,
     putSave: (upload) => call('PUT', '/v1/save', upload),
     getEntitlements: async () => {
-      const e = await call<Entitlements>('GET', '/v1/entitlements');
+      const e = await call<Entitlements & { proof?: unknown }>('GET', '/v1/entitlements');
+      await purchases.remember(e.proof);
       return { ...e, undelivered: cleanUndelivered(e.undelivered) };
     },
     claimPurchase: async (purchaseId, claimId) => {
-      const r = await call<{ purchaseId?: unknown; grants?: { tokens?: unknown }; delivery?: unknown }>('POST', '/v1/purchases/claim', { purchaseId, claimId });
+      const r = await call<{ proof?: unknown; purchaseId?: unknown; grants?: { tokens?: unknown }; delivery?: unknown }>('POST', '/v1/purchases/claim', { purchaseId, claimId });
+      await purchases.remember(r.proof);
       const t = r.grants?.tokens;
       const delivery = typeof r.delivery === 'string' && DELIVERIES.includes(r.delivery) ? (r.delivery as ClaimResult['delivery']) : 'none';
       return { purchaseId, tokens: typeof t === 'number' && Number.isFinite(t) && t > 0 ? Math.floor(t) : 0, delivery };

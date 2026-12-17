@@ -31,7 +31,8 @@ import { locknet } from './locknet';
 import type { Challenge, Entitlements } from './locknet/api';
 import { collectUndelivered, NOTHING, type Collected } from './locknet/collect';
 import { clearSession, loadSession, loggedIn, session as locknetSession } from './locknet/session';
-import { setSessionProvider } from './billing/verify';
+import { purchases, erasePurchases, loadPurchases } from './billing/proofs';
+import { Verifier, VerifyRejected, verifierFromEnv, setSessionProvider } from './billing/verify';
 import { forgetWeekly, loadWeekly, noteCommand, notePuzzle, saveWeekly, savedWeekly, submitWeekly, tidyWinLines, weeklyFor, type WeeklySave } from './locknet/weekly';
 import { inboxPage, unreadOf, bootMailLine } from './ui/mailPages';
 import { dosExtras } from './engine/extras';
@@ -142,7 +143,10 @@ function saveRun() {
 function saveProfile() {
   // An achievement, once earned, is kept in the profile: it never goes away if the records change.
   try { syncAchievements(profile); } catch { /* a damaged save must still be saved */ }
-  setItem(PROFILE_KEY, JSON.stringify(profile));
+  if (protectedWeb) purchases.saveBalance(profile.tokens.paid);
+  setItem(PROFILE_KEY, JSON.stringify(protectedWeb
+    ? { ...profile, owned: [], member: null, tokens: { ...profile.tokens, paid: 0 } }
+    : profile));
 }
 /** Record a secret (or a flag kept with them) once. */
 function addSecret(id: string) {
@@ -162,7 +166,8 @@ async function load() {
       run = s;
     }
   } catch { run = null; }
-  await Promise.all([loadSession(), loadWeekly()]); // LOCKNET: the login and the weekly run, if any
+  await Promise.all([loadSession(), loadWeekly(), loadPurchases()]); // LOCKNET: the login and the weekly run, if any
+  if (protectedWeb) purchases.restore(profile, Date.now());
   // Purchases made while logged in to LOCKNET are attached to that account (and come back on any device).
   setSessionProvider(() => {
     const s = locknetSession();
@@ -1279,13 +1284,50 @@ const ledger: Ledger = {
 };
 
 /** Real billing by channel (App Store, Google Play, Stripe, or none); the free preview in dev builds. */
-const billing = selectBilling({ channel: CHANNEL, preview: PREVIEW_GRANTS, ledger });
+const protectedWeb = CHANNEL === 'web' && !PREVIEW_GRANTS;
+const verifier = verifierFromEnv(protectedWeb);
+const billing = selectBilling({ channel: CHANNEL, preview: PREVIEW_GRANTS, ledger, verifier });
+
+// Existing Checkout session ids are evidence to send to Stripe via LOCKNET, never grants.
+// Never attach old guest purchases to a login or reissue a spent pack on migration.
+const MIGRATED = 'doscape.proofs.migrated';
+async function migrateWebReceipts() {
+  if (!protectedWeb || !import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK || await getItem(MIGRATED)) return;
+  const guest = new Verifier({ baseUrl: import.meta.env.VITE_LOCKNET_URL, session: () => null, requireProof: true });
+  for (const r of await ledger.load()) {
+    if (typeof r?.txn !== 'string' || !r.txn.startsWith('cs_') || productById(r.id)?.kind === 'tokens') continue;
+    try {
+      const v = await guest.verifyPurchase({ platform: 'stripe', transaction: r.txn, productId: r.id });
+      applyGrants(profile, v.grants, Date.now());
+    } catch (error) {
+      if (!(error instanceof VerifyRejected) || error.message === 'rate_limited') return; // retry after reconnect
+    }
+  }
+  setItem(MIGRATED, '1');
+  applySettings();
+}
+
+let refreshing = false;
+async function refreshPurchases() {
+  if (refreshing || !verifier.configured || PREVIEW_GRANTS) return;
+  refreshing = true;
+  try {
+    await migrateWebReceipts();
+    await purchases.refresh(proof => verifier.refreshGuest(proof), () => profile, () => {
+      saveProfile();
+      applySettings();
+    });
+  } finally { refreshing = false; }
+}
 
 /** A message about an order that finished outside the shop (a Stripe return, an approved purchase), shown at the next menu. */
 let billingNotice: { title: string; lines: string[] } | null = null;
 
 /** Store housekeeping at start-up: show the store's prices, finish checkouts and purchases left over, and listen for more. */
 async function startBilling() {
+  void refreshPurchases();
+  window.addEventListener('online', refreshPurchases);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshPurchases(); });
   void loadPrices(billing);
   const delivered = async () => {
     const ids = await recoverPurchases(billing, profile, Date.now(), saveProfile);
@@ -1327,6 +1369,9 @@ async function collectTokens(ent?: Entitlements): Promise<Collected> {
 
 /** What this device's own store receipts vouch for, apart from what LOCKNET's account record says (see storeMembership). */
 async function heldMembership(): Promise<Membership | null> {
+  if (protectedWeb || (!PREVIEW_GRANTS && import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK)) {
+    return purchases.held(locknetSession()?.accountId);
+  }
   return storeMembership(await ledger.load(), Date.now(), locknetSession()?.accountId);
 }
 
@@ -1350,6 +1395,7 @@ const app: App = {
   eraseAll() {
     removeItem(RUN_KEY);
     removeItem(PROFILE_KEY);
+    erasePurchases();
     removeItem(DAILY_KEY); // (the purchase ledger is kept, so Restore purchases still works)
     forgetWeekly();
     clearSession(); // the LOCKNET login is data on this device too; the account itself is untouched

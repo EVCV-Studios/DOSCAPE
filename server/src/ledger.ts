@@ -73,7 +73,7 @@ export interface Entitlements extends Grants { revoked: string[]; undelivered: U
  */
 export type Delivery = 'none' | 'delivered' | 'repeated' | 'already_delivered' | 'account_only';
 
-function eligible(ctx: Pick<Ctx, 'env'>, test: number | null): boolean {
+export function eligible(ctx: Pick<Ctx, 'env'>, test: number | null): boolean {
   return test === 0 || (test === 1 && ctx.env.ACCEPT_TEST_PURCHASES === 'true');
 }
 
@@ -98,7 +98,7 @@ const EXPIRY = `CASE WHEN platform = 'stripe' AND kind = 'subscription' THEN (
 ) ELSE expires_at END AS expires_at`;
 const COLUMNS = `id, is_test, platform, transaction_id, product_id, kind, account_id, granted, tokens, plan, ${EXPIRY}, status, delivered_at, delivered_claim, settled_at`;
 
-const rowById = (ctx: Pick<Ctx, 'env'>, id: number) =>
+export const rowById = (ctx: Pick<Ctx, 'env'>, id: number) =>
   ctx.env.LOCKNET_DB.prepare(`SELECT ${COLUMNS} FROM purchases WHERE id = ?`).bind(id).first<Row>();
 
 export const getPurchase = (ctx: Pick<Ctx, 'env'>, platform: Platform, transactionId: string) =>
@@ -127,6 +127,7 @@ export interface RecordOptions {
 }
 
 export interface Recorded {
+  purchaseId: number;
   transactionId: string;
   grants: Grants;
   /** The transaction was already known. */
@@ -239,6 +240,7 @@ async function answerFor(ctx: Ctx, start: Row, accountId: string | null, opts: R
     ? { plan: (row.plan === 'yearly' ? 'yearly' : 'monthly') as Plan, until: row.expires_at }
     : null;
   return {
+    purchaseId: row.id,
     transactionId: row.transaction_id,
     grants: { owned: JSON.parse(row.granted) as string[], member, tokens: hand.tokens },
     replay,

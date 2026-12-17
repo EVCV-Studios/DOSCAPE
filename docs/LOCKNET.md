@@ -294,3 +294,26 @@ independent controllers; the deletion route; a contact address. There is **no pa
    Keep production strict. The next account sync withdraws unsupported content.
    Offline tokens already delivered cannot be reliably recalled. If checks fail,
    pause grants and retain new payment, provenance and revocation records.
+
+## Offline purchase verification
+
+Before enabling paid orders, provision a dedicated ECDSA P-256 key pair for each environment.
+Store the private JWK as the Worker secret `ENTITLEMENT_JWK`. Set only the matching public
+JWK (kty, crv, x, y) as `VITE_ENTITLEMENT_PUBLIC_JWK` alongside `VITE_LOCKNET_URL` in client
+builds. Never reuse app signing keys. Deploy the Worker first and check a test purchase,
+an offline restart, then a refund and reconnect before enabling sales. A missing public
+key disables new web checkout. Keep the key stable across builds. Changing the key
+invalidates old offline proofs and requires online restore.
+
+Production web builds ignore paid fields in saves. Existing guest Stripe disks and
+memberships need one online receipt check. Account holders can use Sync purchases and
+existing mobile customers can use Restore purchases to acquire proofs. Reconcile any
+legacy paid hint balances with customer support before rollout. The old local wallet
+cannot establish unspent credit and lifetime purchase totals must never be reissued.
+
+Launch, reconnect and foreground events refresh guest disks and memberships against
+the ledger. An outage leaves verified content playable offline. A device that stays
+offline cannot see a refund. A signed pack caps credit, but offline spending is
+device-local. Restoring an older valid device backup can roll back spending. This
+does not provide DRM against a modified client. Unconfigured native store-only
+builds still rely on the platform store and do not use LOCKNET.

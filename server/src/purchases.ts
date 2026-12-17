@@ -1,6 +1,7 @@
 // The purchase endpoints: verify a receipt, and read what an account owns.
 // (Webhooks and notifications are in stripe.ts, apple.ts and google.ts; the rules are in ledger.ts.)
 
+import { proofFor } from './proofs';
 import type { Ctx } from './env';
 import { HttpError, ok, readJson } from './http';
 import { productById } from './catalog';
@@ -22,7 +23,8 @@ const CLAIM_RE = /^[A-Za-z0-9_-]{8,64}$/;
  */
 export async function getEntitlements(ctx: Ctx): Promise<Response> {
   const s = await requireSession(ctx);
-  return ok({ ...(await entitlementsFor(ctx, s.accountId)) });
+  const ent = await entitlementsFor(ctx, s.accountId);
+  return ok({ ...ent, ...await proofFor(ctx, null, s.accountId, ent) });
 }
 
 /**
@@ -62,7 +64,7 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
     if (known) {
       const product = productById(pid);
       if (platform === 'google' && !known.settled && product) await retrySettle(ctx, product, transaction); // finish what the first check could not
-      return ok({ grants: known.grants, transactionId: known.transactionId, replay: known.replay, attached: known.attached, delivery: known.delivery });
+      return ok({ ...await proofFor(ctx, known.purchaseId, session?.accountId ?? null, known.grants), grants: known.grants, transactionId: known.transactionId, replay: known.replay, attached: known.attached, delivery: known.delivery });
     }
   }
 
@@ -81,7 +83,7 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
   const owner = platform === 'stripe' ? { owner: await knownAccount(ctx, verified.owner ?? null) } : {};
   const res = await recordPurchase(ctx, verified, session?.accountId ?? null, { ...opts, ...owner });
   await verified.settle?.(); // only now that the purchase is safely recorded (Google: acknowledge it)
-  return ok({ grants: res.grants, transactionId: res.transactionId, replay: res.replay, attached: res.attached, delivery: res.delivery });
+  return ok({ ...await proofFor(ctx, res.purchaseId, session?.accountId ?? null, res.grants), grants: res.grants, transactionId: res.transactionId, replay: res.replay, attached: res.attached, delivery: res.delivery });
 }
 
 /**
@@ -95,8 +97,9 @@ export async function claimTokens(ctx: Ctx): Promise<Response> {
   const s = await requireSession(ctx);
   await rateLimit(ctx, LIMITS.claim, s.accountId);
   const { purchaseId, claimId } = await readJson(ctx.req, 4096);
-  if (!Number.isSafeInteger(purchaseId) || (purchaseId as number) < 1) throw new HttpError(400, 'bad_purchase');
+  if (typeof purchaseId !== 'number' || !Number.isSafeInteger(purchaseId) || purchaseId < 1) throw new HttpError(400, 'bad_purchase');
   if (typeof claimId !== 'string' || !CLAIM_RE.test(claimId)) throw new HttpError(400, 'bad_claim');
-  const r = await claimPurchase(ctx, s.accountId, purchaseId as number, claimId);
-  return ok({ purchaseId, productId: r.productId, grants: { owned: [], member: null, tokens: r.tokens }, delivery: r.delivery });
+  const r = await claimPurchase(ctx, s.accountId, purchaseId, claimId);
+  const grants = { owned: [], member: null, tokens: r.tokens };
+  return ok({ purchaseId, productId: r.productId, grants, delivery: r.delivery, ...await proofFor(ctx, purchaseId, s.accountId, grants) });
 }
