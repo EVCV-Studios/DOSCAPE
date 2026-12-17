@@ -2,8 +2,8 @@
 // intro (src/eggs/cracktro.ts). The chapter itself is played through by tests/chapters.test.ts.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { DISK0_DATA, driveAStep, startDisk0 } from '../src/disk0';
-import { CHAPTER_META, DAILY_CHAPTER, DISK0_CHAPTER, LAST_CHAPTER, isSideChapter } from '../src/engine/chapters';
+import { DISK0_DATA, disk0Data, driveAStep, startDisk0 } from '../src/disk0';
+import { CHAPTER_META, DAILY_CHAPTER, DISK0_CHAPTER, DISK0_NIGHT_CHAPTER, LAST_CHAPTER, isSideChapter } from '../src/engine/chapters';
 import { intro, step, type State } from '../src/engine/game';
 import { dosStep } from '../src/engine/dos';
 import { finishTurn, lockedAfterHelp, noteWin } from '../src/session';
@@ -17,11 +17,13 @@ const said = (lines: Line[]) => lines.map((l) => l.text).join('\n');
 const SOLUTION = DISK0_DATA.solution as string[];
 
 /** A run of Disk 0 played to the end; `before` is its mode before the last command. */
-function won(): { run: State; before: string; lines: Line[] } {
-  const run = startDisk0(0);
-  for (const c of SOLUTION.slice(0, -1)) step(run, c, 1000);
+function won(chapter = DISK0_CHAPTER): { run: State; before: string; lines: Line[] } {
+  const run = startDisk0(0, chapter);
+  const solution = (disk0Data(chapter).solution as unknown[]).filter((c): c is string => typeof c === 'string');
+  if (chapter === DISK0_NIGHT_CHAPTER) run.flags.boardOn = true; // the switchboard's wires puzzle is solved on screen
+  for (const c of solution.slice(0, -1)) step(run, c, 1000);
   const before = run.mode;
-  const lines = step(run, SOLUTION[SOLUTION.length - 1], 2000);
+  const lines = step(run, solution[solution.length - 1], 2000);
   return { run, before, lines };
 }
 
@@ -32,12 +34,12 @@ describe('finding it', () => {
   it('A: lists the disk and says how to run it; TYPE reads the NFO; A:UNIT7 runs it', () => {
     for (const t of ['A:', 'a:', 'dir a:', 'A:\\']) expect(said(driveAStep(t)!.lines), t).toMatch(/UNIT7\s+EXE[\s\S]*A:UNIT7/);
     expect(said(driveAStep('type a:nfo.txt')!.lines)).toContain('THE NIGHT SHIFT');
-    for (const t of ['A:UNIT7', 'a:unit7.exe', 'A:\\UNIT7']) expect(driveAStep(t), t).toEqual({ lines: [], run: true });
+    for (const t of ['A:UNIT7', 'a:unit7.exe', 'A:\\UNIT7']) expect(driveAStep(t), t).toEqual({ lines: [], run: DISK0_CHAPTER });
     expect(driveAStep('B:')!.lines.map((l) => l.text)).toContain('Not ready reading drive B');
     for (const t of ['DIR', 'CD MAGS', 'UNIT7', 'AA:']) expect(driveAStep(t), t).toBeNull();
   });
   it('DOS itself does not answer A: (the screen asks driveAStep first)', () => {
-    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/const driveA = driveAStep\(text\);\s*if \(driveA\)/);
+    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/const driveA = driveAStep\(text, profile\.secrets\);\s*if \(driveA\)/);
   });
 });
 
@@ -91,7 +93,7 @@ describe('escaping it', () => {
   });
   it('is never saved over the story run, and its hints are free (main.ts)', () => {
     const main = readFileSync('src/main.ts', 'utf8');
-    expect(main).toContain('if (run?.chapter === DISK0_CHAPTER) return; // Disk 0 is played in one sitting');
+    expect(main).toContain('if (isDisk0Chapter(run?.chapter)) return; // Disk 0 is played in one sitting');
     expect(main).toMatch(/isSideChapter\(run\.chapter\) \|\| weekly \? undefined : hintGate/);
   });
 });
@@ -121,5 +123,49 @@ describe('the crack intro', () => {
       expect(chan).toHaveLength(TUNE_ROWS);
       for (const n of chan) if (n) expect(freq(n), n).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the second level, NIGHT SHIFT', () => {
+  it('is not on the disk until UNIT 7 has been escaped', () => {
+    expect(said(driveAStep('A:')!.lines)).not.toContain('NIGHT');
+    expect(driveAStep('A:NIGHT')).toBeNull(); // a bad command, like any other
+    const after = driveAStep('dir a:', ['disk0'])!;
+    expect(said(after.lines)).toMatch(/UNIT7\s+EXE[\s\S]*NIGHT\s+EXE[\s\S]*3 file\(s\)\s+56,425 bytes[\s\S]*A:NIGHT\./);
+    for (const t of ['A:NIGHT', 'a:night.exe', 'A:\\NIGHT']) expect(driveAStep(t, ['disk0']), t).toEqual({ lines: [], run: DISK0_NIGHT_CHAPTER });
+    expect(driveAStep('A:UNIT7', ['disk0'])).toEqual({ lines: [], run: DISK0_CHAPTER }); // the first can still be played
+    expect(said(driveAStep('type a:nfo.txt', ['disk0'])!.lines)).toContain('finish');
+  });
+  it('UNIT 7\'s win says a new file has turned up', () => {
+    expect(said(won().lines)).toContain('a file on it that was not there before');
+  });
+  it('is a side chapter with its own title, and the gatehouse number is on the clock', () => {
+    expect(isSideChapter(DISK0_NIGHT_CHAPTER)).toBe(true);
+    expect(CHAPTER_META.some((c) => c.n === DISK0_NIGHT_CHAPTER)).toBe(false);
+    const run = startDisk0(0, DISK0_NIGHT_CHAPTER);
+    expect(said(intro(run))).toMatch(/^[\s\S]*DISK 0: NIGHT SHIFT/);
+    expect(said(step(run, 'examine clock', 0))).toContain('3:12');
+    step(run, 'n', 0);
+    expect(said(step(run, 'examine list', 0))).toContain('same as the office clock');
+  });
+  it('the phone is dead until the switchboard is fixed, and the door needs clocking off', () => {
+    const run = startDisk0(0, DISK0_NIGHT_CHAPTER);
+    expect(said(step(run, 'enter 312', 0))).toContain('ALL CALLS VIA SWITCHBOARD');
+    run.flags.boardOn = true;
+    expect(said(step(run, 'enter 100', 0))).toContain('NOT IN USE');
+    expect(said(step(run, 'enter 312', 0))).toContain('Gatehouse');
+    expect(said(step(run, 'e', 0))).toContain('NOT CLOCKED OFF');
+    expect(run.mode).not.toBe('won');
+  });
+  it('escaping it earns its own secret and achievement, once', () => {
+    const p = newProfile(0);
+    const { run, before, lines } = won(DISK0_NIGHT_CHAPTER);
+    expect(run.mode).toBe('won');
+    expect(said(lines)).toContain('CLOCKED OFF');
+    expect(said(lines)).not.toContain('RANK');
+    expect(finishTurn(p, run, before, lines)).toBe(true);
+    expect(p.secrets).toEqual(['disk0-night']);
+    expect(achievements(p).find((a) => a.id === 'disk0-night')).toMatchObject({ unlocked: true, hidden: true });
+    expect(finishTurn(p, run, before, [])).toBe(false);
   });
 });

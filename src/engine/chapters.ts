@@ -25,10 +25,16 @@ const transient = new Map<number, Chapter>();
 
 /** The chapter number the daily disk's puzzle uses. It is never in CHAPTER_META. */
 export const DAILY_CHAPTER = 99999;
-/** Disk 0, the secret level on the magazine's cover disk (secret/disk0.yaml, src/disk0.ts). Never in the menus. */
+/** Disk 0, the secret levels on the magazine's cover disk (secret/, src/disk0.ts). Never in the menus. UNIT 7 is the first. */
 export const DISK0_CHAPTER = 99998;
+/** Disk 0's second level, NIGHT SHIFT (secret/disk0-night.yaml): in drive A: once UNIT 7 has been escaped. */
+export const DISK0_NIGHT_CHAPTER = 99997;
+/** Each Disk 0 level's chapter number and the profile secret escaping it earns. Never renumber or rename: saves remember them. */
+export const DISK0_SECRETS: Readonly<Record<number, string>> = { [DISK0_CHAPTER]: 'disk0', [DISK0_NIGHT_CHAPTER]: 'disk0-night' };
+/** A Disk 0 level: played in one sitting, never saved, and back to DOS after. */
+export const isDisk0Chapter = (n: number | undefined) => n !== undefined && n in DISK0_SECRETS;
 /** A chapter played apart from the story: never in the menus, never recorded as a chapter, never saved over the story run. */
-export const isSideChapter = (n: number | undefined) => n === DAILY_CHAPTER || n === DISK0_CHAPTER;
+export const isSideChapter = (n: number | undefined) => n === DAILY_CHAPTER || isDisk0Chapter(n);
 
 /** One entry per loaded chapter, in order. The array is updated in place when chapters are added. */
 export const CHAPTER_META: ChapterMeta[] = [];

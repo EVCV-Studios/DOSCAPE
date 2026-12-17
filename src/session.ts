@@ -2,7 +2,7 @@
 
 import { isUnlocked, recordWin, type Profile } from './profile';
 import { rankFor, type Line, type State } from './engine/game';
-import { DAILY_CHAPTER, DISK0_CHAPTER, LAST_CHAPTER, isSideChapter } from './engine/chapters';
+import { DAILY_CHAPTER, DISK0_SECRETS, LAST_CHAPTER, isDisk0Chapter, isSideChapter } from './engine/chapters';
 import { dailyLines, recordDaily } from './daily';
 import { checkChallenges } from './engine/mailstate';
 import { BOOK } from './engine/mailbook';
@@ -72,10 +72,11 @@ export function finishTurn(profile: Profile, run: State, modeBefore: string, lin
     if (lockedAfterHelp(profile, run)) lines.push({ text: lockedLine(run), kind: 'dim' });
     return false;
   }
-  if (run.chapter === DISK0_CHAPTER) {
-    // Disk 0 keeps no record: escaping it is a secret of its own, with its achievement (src/disk0.ts).
-    if (profile.secrets.includes('disk0')) return false;
-    profile.secrets.push('disk0');
+  if (isDisk0Chapter(run.chapter)) {
+    // Disk 0 keeps no record: escaping each level is a secret of its own, with its achievement (src/disk0.ts).
+    const secret = DISK0_SECRETS[run.chapter!];
+    if (profile.secrets.includes(secret)) return false;
+    profile.secrets.push(secret);
     return true;
   }
   if (run.chapter !== DAILY_CHAPTER) return noteWin(profile, run, modeBefore, Date.now(), met);
