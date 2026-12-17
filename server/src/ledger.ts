@@ -230,6 +230,9 @@ async function answerFor(ctx: Ctx, start: Row, accountId: string | null, opts: R
   if (accountId && row.account_id !== accountId) throw new HttpError(409, 'receipt_claimed');
   if (row.status !== 'active') throw new HttpError(403, 'purchase_revoked');
 
+  if (opts.deliver && !accountId && row.account_id && row.kind !== 'consumable') {
+    throw new HttpError(401, 'login_required');
+  }
   const hand = opts.deliver ? await handOver(ctx, row, accountId, opts.claim) : { tokens: 0, delivery: 'none' as Delivery };
   const now = ctx.deps.now();
   const member = row.kind === 'subscription' && row.expires_at !== null && row.expires_at > now

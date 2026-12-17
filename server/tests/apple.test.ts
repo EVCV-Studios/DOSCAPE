@@ -27,6 +27,24 @@ const verify = (w: World, transaction: string, productId: string, token?: string
   w.post('/v1/purchases/verify', { platform: 'apple', productId, transaction, ...extra }, { token });
 
 describe('Apple: verifying a signed transaction', () => {
+  it('requires the signed StoreKit owner before attaching a purchase', async () => {
+    const w = new World();
+    const a = await w.signup('ALICE');
+    const b = await w.signup('BOBBY');
+    const uuid = a.accountId.toUpperCase().replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+    const proof = await jws(tx({ appAccountToken: uuid }));
+    expect((await verify(w, proof, 'disk02', b.token)).status).toBe(409);
+    expect((await verify(w, proof, 'disk02')).status).toBe(401);
+    expect((await verify(w, proof, 'disk02', a.token)).json.attached).toBe(true);
+  });
+
+  it('requires a login for replays of an attached membership even without a store owner', async () => {
+    const w = new World();
+    const a = await w.signup('ALICE');
+    const proof = await jws(sub());
+    expect((await verify(w, proof, 'locknet_monthly', a.token)).json.attached).toBe(true);
+    expect((await verify(w, proof, 'locknet_monthly')).status).toBe(401);
+  });
   it('grants a non-consumable, and a replay grants it again but records nothing new', async () => {
     const w = new World();
     const r = await verify(w, await jws(tx()), 'disk02');

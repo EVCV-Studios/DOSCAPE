@@ -101,6 +101,8 @@ function fromSubscription(ctx: Ctx, token: string, data: Json, wantProduct?: str
   if (!Number.isFinite(expiry)) throw new HttpError(502, 'google_error');
   return {
     platform: 'google', transactionId: token, productId: String(item.productId),
+    owner: isPlainObject(data.externalAccountIdentifiers) && data.externalAccountIdentifiers.obfuscatedExternalAccountId != null
+      ? String(data.externalAccountIdentifiers.obfuscatedExternalAccountId) : null,
     // Not in an entitled state (on hold, paused, expired): access ends now at the latest.
     expiresAt: ENTITLED.includes(state) ? expiry : Math.min(expiry, ctx.deps.now()),
     revoked: false, test: data.testPurchase !== undefined,
@@ -185,6 +187,7 @@ export async function verifyGooglePurchase(ctx: Ctx, productId: string, token: s
   if (data.purchaseState !== 0 && data.purchaseState !== 1) throw new HttpError(502, 'google_error');
   const v: Verified = {
     platform: 'google', transactionId: token, productId, expiresAt: null,
+    owner: data.obfuscatedExternalAccountId == null ? null : String(data.obfuscatedExternalAccountId),
     revoked: data.purchaseState === 1,
     test: data.purchaseType === 0,
   };

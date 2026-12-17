@@ -86,7 +86,11 @@ export class NativeBilling implements Billing {
     this.buying = true;
     try {
       try { await this.prices(); } catch { /* Google needs the product's details first; buy() will say if it cannot */ }
-      const r = await plugin.buy({ id, type: typeOf(p), ...(this.account ? { account: this.account } : {}) });
+      // StoreKit requires a UUID string. Play uses the original LOCKNET id.
+      const account = this.o.platform === 'apple'
+        ? this.account?.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+        : this.account;
+      const r = await plugin.buy({ id, type: typeOf(p), ...(account ? { account } : {}) });
       if (r.status === 'cancelled') return { ok: false, reason: 'cancelled' };
       if (r.status === 'pending') return { ok: false, reason: 'pending' };
       if (r.status === 'owned') {

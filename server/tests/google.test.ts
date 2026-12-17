@@ -72,6 +72,21 @@ const verify = (w: World, productId: string, transaction = TOKEN, token?: string
 const jobDeps = (w: World) => ({ now: () => w.clock.now, fetch: async (u: string, i?: RequestInit) => { w.outbound.push({ url: u, init: i }); return w.outside(u, i); } });
 const world = (over = {}) => new World({ GOOGLE_SERVICE_ACCOUNT_JSON: serviceAccountJson, ...over });
 
+it('respects Play account binding for products and subscriptions before settlement', async () => {
+  const w = world();
+  const g = fakeGoogle(w);
+  const a = await w.signup('ALICE');
+  const b = await w.signup('BOBBY');
+  const owner = { obfuscatedExternalAccountId: a.accountId };
+  g.products[TOKEN] = purchased(owner);
+  g.subs[TOKEN2] = subscription('locknet_monthly', T0 + 30 * DAY, { externalAccountIdentifiers: owner });
+  for (const [id, key] of [['disk02', TOKEN], ['locknet_monthly', TOKEN2]] as const) {
+    expect((await verify(w, id, key, b.token)).status).toBe(409);
+    expect((await verify(w, id, key)).status).toBe(401);
+    expect((await verify(w, id, key, a.token)).json.attached).toBe(true);
+  }
+});
+
 describe('Google: signing in as the service account', () => {
   it('sends an RS256 JWT with the right claims, signed with the account\'s key, and caches the access token', async () => {
     const w = world();
