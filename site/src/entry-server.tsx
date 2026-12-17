@@ -6,10 +6,9 @@ import { renderToString } from 'react-dom/server';
 import { marked } from 'marked';
 import { Router } from './router';
 import { Layout } from './components/Layout';
-import { PageFor } from './routes';
+import { BARE_PATHS, PageFor } from './routes';
 import { markPlaceholders, renderedLegal } from './pages/Legal';
 import { LEGAL_PAGES, loadLegal } from './legal';
-import { HOMEPAGE_PATH } from './homepage';
 
 export { pageMeta, pageSchema, INDEXED_PATHS, SITEMAP_PATHS, PAGES } from './seo';
 export { NEWS, newsDay, KIND_LABEL } from './news';
@@ -29,7 +28,7 @@ for (const p of LEGAL_PAGES) {
 export function render(path: string): string {
   return renderToString(
     <Router initialPath={path}>
-      {path === HOMEPAGE_PATH ? <PageFor path={path} /> : (
+      {BARE_PATHS.includes(path) ? <PageFor path={path} /> : (
         <Layout>
           <PageFor path={path} />
         </Layout>

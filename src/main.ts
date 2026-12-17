@@ -189,6 +189,7 @@ function showCheats() {
   document.body.classList.toggle('ch-melt', cheating('melt'));
   document.body.classList.toggle('ch-cga', cheating('cga'));
   document.body.classList.toggle('ch-inv', cheating('inv'));
+  document.body.classList.toggle('ch-bar', cheating('bar'));
 }
 const narrator = newNarrator();
 const snd = (k: Parameters<typeof beep>[0]) => { if (profile.settings.sound) beep(k, effectiveClicks(profile)); };

@@ -162,6 +162,24 @@ body.ch-inv {
 }
 body.ch-inv.crtfx .crt { --glow: none; }
 
+/* GREENBAR PAPER (trainer toy 'bar', its code in the website's mainframe): the striped continuous paper the
+   big machines printed on. Dark ink, pale green and cream bands three lines deep that scroll with the text. */
+body.ch-bar {
+  --bg: oklch(0.95 0.02 100);
+  --bg-edge: oklch(0.88 0.03 100);
+  --fg: oklch(0.25 0.02 260);
+  --fg-hi: oklch(0.14 0.02 260);
+  --fg-lo: oklch(0.42 0.03 260);
+  --glow: none;
+}
+body.ch-bar.crtfx .crt { --glow: none; }
+body.ch-bar .screen {
+  background-image: repeating-linear-gradient(to bottom, oklch(0.89 0.06 150) 0 3.75em, transparent 3.75em 7.5em);
+  background-image: repeating-linear-gradient(to bottom, oklch(0.89 0.06 150) 0 3lh, transparent 3lh 6lh);
+  background-position: 0 1em; /* the screen's top padding: bands start with the first line */
+  background-attachment: local;
+}
+
 /* The code wheel from BADGER'S CASTLE: a cardboard wheel over the monitor. */
 .eg-wheel {
   position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;

@@ -2,7 +2,8 @@
 // Plain functions on the profile: what a cheat looks like on screen is up to src/main.ts.
 //
 // The rules: a released code is never removed or changed (tests/eggs/cheats.test.ts holds them all),
-// a cheat never unlocks anything that is sold, and every code can be found inside the game.
+// a cheat never unlocks anything that is sold, and every code can be found inside the game, except
+// one toy whose code is in the website's mainframe vault (site/src/mainframe.ts).
 
 import type { Line, State } from '../engine/types';
 import type { CheatState, Profile } from '../profile';
@@ -34,6 +35,8 @@ export const CHEATS: readonly Cheat[] = [
   // Found in BADGER'S CASTLE (C:\BADGER), on the slip that falls out once the code wheel question is answered
   { id: 'inv', code: 'BRAMBLE', name: 'REVERSE VIDEO', kind: 'toy', says: 'Dark on light, like the manual. Same game, other way round.' },
   // Found in C:\SOUND\VEGPATCH.BLP: the lead's note names in BLIPTRAK (src/eggs/tracker.ts)
+  // Found on the website: the vault of the LOCKNET mainframe at /mainframe (site/src/mainframe.ts)
+  { id: 'bar', code: 'WALRUS', name: 'GREENBAR PAPER', kind: 'toy', says: 'Every screen comes out on striped computer paper.' },
   { id: 'keys', code: 'CABBAGE', name: 'PIANO KEYS', kind: 'toy', says: 'Every key plays a note. A to G play their own.' },
   // Helpers: the run they are on for does not count (src/session.ts), and none of them opens anything sold.
   // Found in THE MERIDIAN's Room 4 ending, on the line above yours in the register (src/eggs/door.ts)

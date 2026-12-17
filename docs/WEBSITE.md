@@ -60,6 +60,27 @@ starting number plus this browser's own visits (`doscape.site.hits`). Nothing is
 sent anywhere. The texts: `site/src/homepage.ts`; the page: `pages/Tumbler.tsx`.
 The marquee and the "NEW!" blink stop for reduced motion.
 
+### LOCKNET, the night-shift mainframe
+
+`/mainframe` is a terminal session at LOCK SYSTEMS in 1993 that someone left open:
+an amber screen with its own command line (`HELP`, `LIST`, `READ`, `WHO`, `UNSEAL`,
+`BYE`), outside the site's layout. Dialling its night line at the prompt leads
+there. The number is in three places for snoopers: a comment in `robots.txt`, an
+HTML comment in every page's source (`site/index.html`), and `GEMS.LOG` once all
+ten lost clusters are recovered. It is `noindex` and kept out of the sitemap.
+
+The puzzle: `MEMO.TXT` says the vault's seal word is the first letter of each
+night-shift worker's favourite thing, in the order they clock on. The favourites
+are in the staff files, which list alphabetically; the order is in `ROSTER.DAT`.
+Three wrong words and the system points at the memo. The vault holds the code for
+the GREENBAR PAPER toy, the only trainer code that is not inside the game. It is a
+toy, so nothing needed to play lives only on the site.
+
+It never asks for a name or a password and sends nothing. The only thing kept is
+whether the vault is open (`doscape.site.vault`). The texts and the puzzle:
+`site/src/mainframe.ts`; the page: `pages/Mainframe.tsx`; tests:
+`tests/mainframe.test.ts`.
+
 ## How the site is built
 
 - `site/src/routes.tsx` picks the page from the path (`site/src/router.tsx` is a tiny History-API router). Pages: Home `/`, How to play `/how-to-play`, Disks `/disks`, News `/news`, Help & support `/support`, Press kit `/press`, the legal pages `/legal/<name>`.
