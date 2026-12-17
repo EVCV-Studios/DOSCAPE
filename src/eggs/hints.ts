@@ -1,5 +1,5 @@
 // Generic in-world lines for the screensaver, used when the daily mail has no line to offer.
-// Each is 60 characters or fewer, and none gives anything away.
+// Each is 60 characters or fewer, and none gives a puzzle away (one is a helper cheat's code).
 
 export const GENERIC_HINTS: readonly string[] = [
   'HAVE YOU TRIED ATDT?',
@@ -11,6 +11,7 @@ export const GENERIC_HINTS: readonly string[] = [
   'NOBODY READS THE SMALL PRINT. READ THE SMALL PRINT.',
   'THE GAMES FOLDER IS NOT AS EMPTY AS IT WAS.',
   'BOSS COMING? PRESS F9. ON A PHONE, TAP THE BADGE.',
+  'TRAINER STATUE: WHAT MOVES, STOPS.',
 ];
 
 let next = 0;

@@ -39,7 +39,32 @@ export interface HintGate {
 }
 
 /** Extra, optional things a caller can give `step`. */
-export interface StepOptions { hintGate?: HintGate }
+/**
+ * Helper cheats (src/eggs/cheats.ts), passed in by the screen. The engine only does what they say;
+ * marking the run as helped, so it does not count, is the caller's job.
+ */
+export interface Helpers {
+  /** NIGHT VISION: dark places are lit (see nightVision). */
+  see?: boolean;
+  /** FROZEN PATROL: patrols stay where they point. */
+  freeze?: boolean;
+}
+
+export interface StepOptions { hintGate?: HintGate; helpers?: Helpers }
+
+/**
+ * NIGHT VISION. By convention a chapter's darkness is a ruleset called `dark` that switches itself
+ * off with a flag (`if: "!lit"`): set that flag, as lighting a match would. True if it changed the run.
+ */
+export function nightVision(s: State, ch: Chapter | undefined = chapterOf(s)): boolean {
+  const cond = ch?.rulesets.dark?.cond;
+  const only = cond?.length === 1 && cond[0].length === 1 ? cond[0][0] : undefined;
+  if (!only || !only.not || only.kind !== 'flag') return false;
+  const flag = String(only.value);
+  if (s.flags[flag]) return false;
+  s.flags[flag] = true;
+  return true;
+}
 
 /** Which hint stage the player is in: the first of the chapter's stages whose condition holds. */
 export function stage(s: State): string {
@@ -193,7 +218,9 @@ export function step(s: State, input: string, now = Date.now(), opts: StepOption
   repairRun(s, ch);
 
   s.moves++;
+  if (opts.helpers?.see) nightVision(s, ch);
   const ctx = makeCtx(s, cmd, out, ch, () => hint(s, out, opts.hintGate));
+  if (opts.helpers?.freeze) ctx.frozen = true;
 
   if (s.mode === 'quiz') {
     const quiz = quizOf(ch);

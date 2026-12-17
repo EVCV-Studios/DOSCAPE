@@ -300,6 +300,12 @@ them all off. The program and its notes are in `C:\GAMES`.
 | Reverse video | Dark text on a light screen in the phosphor's own colour, no glow (`body.ch-inv`) | `C:\BADGER\BADGER.EXE`: the slip in the box, once the code wheel question is answered |
 | Piano keys | Each key typed plays a note instead of the click: A to G play their own note, anything else a note of C major | `C:\SOUND\VEGPATCH.BLP` in BLIPTRAK: the lead line's note names, with the sample names saying "read the lead, then TRAINER it" |
 
+| Helper | What it does | Where its code is |
+|---|---|---|
+| Chapter skip | The CHAPTERS menu opens every chapter, to play only. A chapter on a disk not owned still asks for the disk | THE MERIDIAN's Room 4 ending: the line above yours in the register |
+| Night vision | Dark places are lit, as lighting the match would (`nightVision` in `src/engine/game.ts`: a ruleset called `dark` that switches off with a flag gets that flag) | The Patience of the Ghost win screen: the ghost whispers it |
+| Frozen patrol | Searchlights and guards stay where they point (`Ctx.frozen`, read by `patrolTick`) | One of the screensaver's lines (`src/eggs/hints.ts`) |
+
 The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one**:
 `tests/eggs/cheats.test.ts` holds them all. For App Review, copy that list into the notes.
 
@@ -307,8 +313,13 @@ The codes are in `CHEATS` in `src/eggs/cheats.ts`. **Never remove or change one*
   `src/eggs/cheats.ts`). TRAINER gives each its own answer but finds and switches nothing. GOLDFISH
   says "Try again on a Tuesday", and on a Tuesday, "Still no fish". A rumour must never be a real code.
 - **Toys are off in the daily disk and the weekly challenge.** `cheating(id)` in `src/main.ts` decides.
-- **Helper rule.** There are no helpers yet, but the rule is in: a turn taken with one on sets
-  `helped` on the run for good, and `src/session.ts` then records nothing for it.
+- **Helper rule.** A turn taken with a helper on sets `helped` on the run for good, and
+  `src/session.ts` then records nothing for it. The win screen says TRAINED RUN, and if the next
+  chapter was not already unlocked by real progress, ENTER (and Continue in the menu) stops and
+  says it stays locked (`lockedAfterHelp`). CHAPTER SKIP still reaches it from the CHAPTERS menu.
+- **Helpers reach the engine only as step options** (`StepOptions.helpers`), passed by `src/main.ts`
+  through `cheating()`, so never in the daily disk or the weekly challenge. The LOCKNET replay never
+  passes them, so a replayed run is always played without help.
 - **Saved** as `Profile.cheats` (`found` and `on`). It is not a secret and earns no achievement;
   PROGRESS shows "Cheats found" once there is one.
 

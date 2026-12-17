@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { SONGS, leadLetters } from '../../src/eggs/tracker';
+import { GENERIC_HINTS } from '../../src/eggs/hints';
 import { CHEATS, RUMOURS, byId, foundCheats, helperOn, isOn, markHelped, trainerStep, type Cheat } from '../../src/eggs/cheats';
 import { IDLE_EVERY, REMARKS, newNarrator, remark } from '../../src/eggs/narrator';
 import { BOARDS } from '../../src/eggs/bbs';
@@ -19,14 +20,14 @@ const Q = { inner: 3, outer: 7, window: 1 };
 const said = (r: { lines: Line[] } | null) => r!.lines.map((l) => l.text).join('\n');
 const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
-/** Add a helper for one test: the game has none yet, but the rule for them is already in place. */
+/** Add a made-up helper for one test, so the rule is tested apart from any real helper. */
 function withHelper(test: () => void) {
   (CHEATS as Cheat[]).push({ id: 'test-helper', code: 'TESTHELPER', name: 'TEST', kind: 'helper', says: '' });
   try { test(); } finally { (CHEATS as Cheat[]).pop(); }
 }
 
 describe('released codes (never remove or change one: players share them)', () => {
-  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv'], ['CABBAGE', 'keys']])('%s switches on %s', (code, id) => {
+  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv'], ['CABBAGE', 'keys'], ['SERVICELIFT', 'skip'], ['CARROTS', 'see'], ['STATUE', 'freeze']])('%s switches on %s', (code, id) => {
     const p = newProfile(0);
     expect(trainerStep(p, `TRAINER ${code}`)).toMatchObject({ changed: true, on: id });
     expect(isOn(p, id)).toBe(true);
@@ -46,6 +47,10 @@ describe('released codes (never remove or change one: players share them)', () =
       // The slip in BADGER'S CASTLE's box, once its copy protection is passed (main.ts hands it this toy's code).
       // The lead line of VEGPATCH.BLP in BLIPTRAK: its note names.
       keys: leadLetters(SONGS.find((x) => x.file === 'VEGPATCH.BLP')!),
+      // Helpers: THE MERIDIAN's Room 4 ending, the Patience win screen, and the screensaver's lines.
+      skip: source('src/eggs/door.ts'),
+      see: source('src/ui/eggs/patience.ts'),
+      freeze: GENERIC_HINTS.join('\n'),
       inv: source('src/main.ts').includes("badgerStep(badger, text, byId('inv')") ? said(badgerStep(badgerStart(Q).state, String(answerOf(Q)), byId('inv')!.code)) : '',
     };
     for (const c of CHEATS) expect(places[c.id], c.id).toContain(c.code);

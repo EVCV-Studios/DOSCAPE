@@ -56,7 +56,8 @@ codes with each other, as they did with magazine cheats.
 1. **Runs with a helper do not count.** No ranks, records, glyphs, achievements,
    streaks or mail challenges. Switching the helper off mid-run does not clear the mark.
 2. **No cheats in the daily disk or the weekly challenge.** The server replays weekly
-   runs with the game engine, so cheats stay outside the engine.
+   runs with the game engine, so cheats stay outside it: helpers are only step options the
+   screen passes, and the replay never does.
 3. **Cheats never unlock anything that is sold.** No paid disks, packs, screens, sounds
    or hint tokens, and no unlimited-hints cheat.
 4. **Tell Apple.** List every cheat and secret level in the App Review notes. Leave the
@@ -143,8 +144,9 @@ They are small, instantly recognised, and good in a short video.
    printer, with sharing in the apps: **done**. Then the BBS door game, THE MERIDIAN: **done**. Then the music tracker,
    BLIPTRAK, whose one tune hides a toy's code in its note names: **done**. Then the 1996 homepage,
    TUMBLER's, found by dialling the board's number at the website's prompt: **done**
-4. Helpers, and codes hidden in the existing secrets. A chapter won with a helper is not
-   recorded, so decide whether "Press ENTER for the next chapter" should still work after it
+4. Helpers, and codes hidden in the existing secrets: **done**. CHAPTER SKIP, NIGHT VISION and
+   FROZEN PATROL. Decided: after a chapter won with a helper, ENTER only goes on if the next chapter
+   was already unlocked, so a helper never opens a chapter for good
 5. The first Disk 0 level, with its cracktro
 6. The website mainframe and its code
 7. TardiGeddon

@@ -155,4 +155,6 @@ export interface Ctx {
   look(): void;
   /** Hand out the next hint (used by the quiz). */
   hint(): void;
+  /** The FROZEN PATROL helper cheat is on: patrols do not move (src/eggs/cheats.ts). */
+  frozen?: boolean;
 }
