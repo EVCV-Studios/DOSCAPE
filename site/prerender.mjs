@@ -130,7 +130,8 @@ ${rss.join('\n')}
 </rss>
 `,
 );
-write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+// The # line is a clue for snoopers (site/src/mainframe.ts): a made-up phone number, not an address.
+write('robots.txt', `User-agent: *\nAllow: /\n\n# LOCK SYSTEMS: night line 555-0110. Staff only. Do not publish.\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 rmSync(ssrDir, { recursive: true, force: true });
 console.log(`prerender: ${INDEXED_PATHS.length} pages, ${LEGAL.length} legal pages, 404, sitemap.xml, robots.txt, news.json, news.xml`);

@@ -3,9 +3,8 @@
 import { useEffect } from 'react';
 import { Router, usePath } from './router';
 import { Layout } from './components/Layout';
-import { PageFor } from './routes';
+import { BARE_PATHS, PageFor } from './routes';
 import { applyHead } from './head';
-import { HOMEPAGE_PATH } from './homepage';
 
 function Page() {
   const path = usePath();
@@ -17,10 +16,10 @@ function Page() {
   return <PageFor path={path} />;
 }
 
-/** Every page in the site's layout, but for the 1996 home page, which brings its own. */
+/** Every page in the site's layout, but for the hidden pages that bring their own. */
 function Framed() {
   const path = usePath();
-  return path === HOMEPAGE_PATH ? <Page /> : <Layout><Page /></Layout>;
+  return BARE_PATHS.includes(path) ? <Page /> : <Layout><Page /></Layout>;
 }
 
 export function App() {

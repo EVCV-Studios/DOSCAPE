@@ -8,6 +8,7 @@ import { BRAND } from '../../src/brand';
 import { PHOSPHORS, type Phosphor } from './display';
 import { GEMS, gemById, gemsLog, type GemId } from './secrets';
 import { HOMEPAGE_PATH, KEYHOLE_NUMBER } from './homepage';
+import { MAINFRAME_NUMBER, MAINFRAME_PATH } from './mainframe';
 
 export interface Ctx {
   /** A question waiting for Y or N. */
@@ -167,9 +168,14 @@ export function run(line: string, ctx: Ctx = NEW_CTX): Result {
   const sw = (x: string) => new RegExp(`(^|\\s)[/-]${x}\\b`, 'i').test(arg);
 
   if (/^ATD[TP]?/.test(cmd)) {
-    // The modem. THE KEYHOLE's number (found in the game) leads to where its sysop went next.
+    // The modem. THE KEYHOLE's number (found in the game) leads to where its sysop went next,
+    // and LOCKNET's night line to the mainframe.
     const digits = (cmd.replace(/^ATD[TP]?/, '') + arg).replace(/\D/g, '');
     if (!digits) return { out: ['NO DIALTONE'] };
+    if (digits === MAINFRAME_NUMBER.replace(/\D/g, '')) {
+      // LOCKNET's night line (in robots.txt, the page source and the full GEMS.LOG).
+      return { out: [`DIALING ${digits}...`, 'CONNECT 2400', 'LOCK SYSTEMS LTD. LOCKNET/OS. NIGHT SHIFT ONLY.'], go: MAINFRAME_PATH };
+    }
     if (digits !== KEYHOLE_NUMBER.replace(/\D/g, '')) return { out: [`DIALING ${digits}...`, 'NO CARRIER'] };
     return { out: [`DIALING ${digits}...`, 'NUMBER DISCONNECTED. THE KEYHOLE CLOSED IN 1996.', `A message on the line: "Find me on the Web: ${HOMEPAGE_PATH}"`], go: HOMEPAGE_PATH };
   }

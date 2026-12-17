@@ -18,6 +18,7 @@ import { answerOf, badgerStart, badgerStep } from '../../src/eggs/codewheel';
 const Q = { inner: 3, outer: 7, window: 1 };
 
 const said = (r: { lines: Line[] } | null) => r!.lines.map((l) => l.text).join('\n');
+import { SEAL_WORD, mainframeStep } from '../../site/src/mainframe';
 const source = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 /** Add a made-up helper for one test, so the rule is tested apart from any real helper. */
@@ -27,7 +28,7 @@ function withHelper(test: () => void) {
 }
 
 describe('released codes (never remove or change one: players share them)', () => {
-  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv'], ['CABBAGE', 'keys'], ['SERVICELIFT', 'skip'], ['CARROTS', 'see'], ['STATUE', 'freeze']])('%s switches on %s', (code, id) => {
+  it.each([['PANCAKE', 'flip'], ['GORGONZOLA', 'melt'], ['MOODSWING', 'rude'], ['KAZOO', 'kazoo'], ['CANDYFLOSS', 'cga'], ['BRAMBLE', 'inv'], ['CABBAGE', 'keys'], ['WALRUS', 'bar'], ['SERVICELIFT', 'skip'], ['CARROTS', 'see'], ['STATUE', 'freeze']])('%s switches on %s', (code, id) => {
     const p = newProfile(0);
     expect(trainerStep(p, `TRAINER ${code}`)).toMatchObject({ changed: true, on: id });
     expect(isOn(p, id)).toBe(true);
@@ -37,7 +38,7 @@ describe('released codes (never remove or change one: players share them)', () =
     expect(new Set(CHEATS.map((c) => c.code)).size).toBe(CHEATS.length);
     for (const c of CHEATS) { expect(c.code).toMatch(/^[A-Z][A-Z0-9]+$/); expect(c.code).not.toBe('OFF'); }
   });
-  it('every code can be found inside the game', () => {
+  it('every code can be found inside the game (one toy: in the website\'s mainframe)', () => {
     const places: Record<string, string> = {
       flip: said(dosStep(['GAMES'], 'type trainer.txt')),
       melt: BOARDS.flatMap((b) => b.posts).flatMap((x) => x.body).join('\n'),
@@ -46,6 +47,8 @@ describe('released codes (never remove or change one: players share them)', () =
       cga: said(dosStep(['MAGS'], 'type floppy37.txt')),
       // The slip in BADGER'S CASTLE's box, once its copy protection is passed (main.ts hands it this toy's code).
       // The lead line of VEGPATCH.BLP in BLIPTRAK: its note names.
+      // The website's mainframe vault, once its seal word is typed.
+      bar: mainframeStep(`UNSEAL ${SEAL_WORD}`).out.join('\n'),
       keys: leadLetters(SONGS.find((x) => x.file === 'VEGPATCH.BLP')!),
       // Helpers: THE MERIDIAN's Room 4 ending, the Patience win screen, and the screensaver's lines.
       skip: source('src/eggs/door.ts'),
