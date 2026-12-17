@@ -3,7 +3,8 @@
 //
 // Add a chapter file to chapters/ and these tests pick it up on their own:
 // it must pass the checker, be finishable with its `solution:`, have every
-// room reachable, and have every item it mentions obtainable.
+// room reachable, and have every item it mentions obtainable. The secret chapters in secret/
+// (never in the menus: src/disk0.ts) get the same checks, but not the numbering.
 
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -14,10 +15,13 @@ import { CHAPTER_META, LAST_CHAPTER, chapterOf, getChapter, startChapter } from 
 import { allVariants, variantLetter, stripSolutions } from '../src/engine/variants';
 import { step, solvePuzzle, stage, isFallbackReply, type State } from '../src/engine/game';
 import { reachableRooms, obtainableItems, referencedItems } from '../src/engine/analyse';
+import { loadDisk0 } from '../src/disk0';
 
 type Data = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const FILES = import.meta.glob('/chapters/*.yaml', { eager: true, import: 'default' }) as Record<string, Data>;
+const SECRET = import.meta.glob('/secret/*.yaml', { eager: true, import: 'default' }) as Record<string, Data>;
+loadDisk0(); // the secret chapters play under their own numbers
 const ROOT = path.join(__dirname, '..');
 
 describe('the chapter files', () => {
@@ -29,7 +33,14 @@ describe('the chapter files', () => {
     for (const c of CHAPTER_META) expect(c).toMatchObject({ title: expect.any(String), blurb: expect.any(String), par: expect.any(Number) });
   });
 
-  for (const [file, data] of Object.entries(FILES)) {
+  it('the secret chapters are not numbered with the menus, and are not in them', () => {
+    for (const d of Object.values(SECRET)) {
+      expect(d.chapter).toBeGreaterThan(LAST_CHAPTER + 1000);
+      expect(CHAPTER_META.some((c) => c.n === d.chapter)).toBe(false);
+    }
+  });
+
+  for (const [file, data] of Object.entries({ ...FILES, ...SECRET })) {
     describe(file, () => {
       it('passes the chapter checker', () => {
         expect(validateChapter(data, file)).toEqual([]);

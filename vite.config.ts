@@ -38,8 +38,10 @@ export function chapterYaml(): Plugin {
     transform(code, id) {
       if (id.includes('?')) return null; // ?raw, ?url and friends are not chapter loads
       const file = id.replaceAll('\\', '/');
-      if (!/\/chapters\/[^/]+\.ya?ml$/.test(file)) return null;
-      const name = 'chapters/' + file.split('/').pop();
+      // chapters/ are the menus' chapters; secret/ holds the hidden ones (src/disk0.ts), checked and stripped the same way.
+      const where = /\/(chapters|secret)\/[^/]+\.ya?ml$/.exec(file);
+      if (!where) return null;
+      const name = `${where[1]}/` + file.split('/').pop();
       if (code.length > LIMITS.fileChars) this.error(`${name} is ${code.length} characters long; the limit for a chapter file is ${LIMITS.fileChars}`);
       let data: unknown;
       try {

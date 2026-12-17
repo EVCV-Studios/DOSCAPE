@@ -252,3 +252,36 @@ body.ch-flip .eg-tracker { transform: rotate(180deg); }
 .eg-pr-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 @media (prefers-reduced-motion: reduce) { .eg-pr-paper { transition: none; } }
 body.ch-flip .eg-printer { transform: rotate(180deg); }
+
+/* The crack intro before Disk 0 (ui/eggs/cracktro.ts): stars behind, the crew's logo over moving raster
+   bars, the sine-wave scroller near the bottom. The bars are the only colour that is not the phosphor's:
+   cracktros were never tasteful. Reduced motion (.still): the bars stand still and the stars do not move. */
+.eg-crack {
+  position: absolute; inset: 0; z-index: 4; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0.6em; padding: 0.75em; background: var(--bg-edge); color: var(--fg); cursor: pointer;
+}
+.eg-crack:focus { outline: none; }
+.eg-crack pre { font: inherit; margin: 0; white-space: pre; }
+.eg-crack-stars { position: absolute; inset: 0.5em 0 0 0.5ch; color: var(--fg-lo); text-shadow: none; pointer-events: none; }
+.eg-crack-logo { position: relative; isolation: isolate; overflow: hidden; padding: 0.4em 2ch; color: var(--fg-hi); }
+.eg-crack-logo::before {
+  content: ''; position: absolute; inset: -3em 0 0 0; z-index: -1;
+  background: repeating-linear-gradient(to bottom,
+    oklch(0.5 0.2 330 / 0.6) 0 0.25em, oklch(0.62 0.17 60 / 0.55) 0.25em 0.5em,
+    oklch(0.6 0.15 200 / 0.55) 0.5em 0.75em, transparent 0.75em 1.5em);
+  animation: eg-copper 2.4s linear infinite;
+}
+@keyframes eg-copper { to { transform: translateY(3em); } }
+.eg-crack-pres { position: relative; color: var(--fg-hi); letter-spacing: 0.1em; }
+.eg-crack-scroll { position: relative; color: var(--fg-hi); margin-top: 1em; }
+.eg-crack-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.eg-crack-foot { position: relative; color: var(--fg-lo); margin-top: 0.6em; }
+.eg-crack-probe { position: absolute; visibility: hidden; white-space: pre; }
+/* Still: no moving bars, and the scroller's words are set out in full instead of rippling past. */
+.eg-crack.still .eg-crack-logo::before { animation: none; }
+.eg-crack.still .eg-crack-scroll { display: none; }
+.eg-crack.still .eg-crack-read {
+  position: relative; width: auto; height: auto; overflow: visible; clip-path: none; max-width: 40ch; text-align: center; margin: 0.6em 0 0; color: var(--fg);
+}
+@media (prefers-reduced-motion: reduce) { .eg-crack-logo::before { animation: none; } }
+body.ch-flip .eg-crack { transform: rotate(180deg); }
