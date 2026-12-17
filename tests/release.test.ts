@@ -12,6 +12,9 @@ for (const [file, job, environment] of [
     expect(signing).toMatch(/^    if: github\.ref == 'refs\/heads\/main' && github\.ref_protected$/m);
     expect(signing).toContain('environment: ' + environment);
     expect(signing).toContain('ref: ${{ github.sha }}');
-    expect(signing).not.toMatch(/secrets\.(?!RELEASE_)/);
+    const keys = file === 'android'
+      ? ['ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD', 'PLAY_SERVICE_ACCOUNT_JSON']
+      : ['ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8_BASE64', 'MATCH_PASSWORD', 'MATCH_GIT_BASIC_AUTHORIZATION'];
+    expect(new Set([...signing.matchAll(/secrets\.(\w+)/g)].map(m => m[1]))).toEqual(new Set(keys));
   });
 }
