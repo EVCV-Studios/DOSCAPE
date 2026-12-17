@@ -28,30 +28,32 @@ and the mail they have opened.
 
 ## The keys (GitHub secrets)
 
-The shared store keys are **organisation secrets** of `EVCV-Studios`
-(**github.com/EVCV-Studios → Settings → Secrets and variables → Actions →
-New organization secret**, repository access: *Selected repositories*, with
-DOSCAPE ticked). DOSCAPE's own Android upload key goes in **repository
-secrets** (**github.com/EVCV-Studios/DOSCAPE → Settings → Secrets and
-variables → Actions → New repository secret**). GitHub never shows a
-secret's value, so copy them from the password manager. The plan behind this
-is in `docs/GITHUB-ORGANISATION.md`.
+Protect main and require reviewed PRs for workflow changes. Create android-release
+and ios-release under Settings → Environments. Allow only the main branch
+(no tags), require a release reviewer, prevent self-review and disable bypass.
+Keep releases paused until these rules are verified. Check previous releases
+and rotate keys if exposure cannot be excluded.
+
+Populate environment secrets from the password manager. Remove the old
+repository secrets and deselect DOSCAPE from shared signing secrets without
+changing access for other apps. Verify with dummy keys and uploads disabled
+that branch and tag dispatches skip signing and main requires approval.
 
 | Secret | Where | Value |
 |---|---|---|
-| `PLAY_SERVICE_ACCOUNT_JSON` | Organisation | the `play-releases` service account's key, after giving it access to DOSCAPE (below) |
-| `ASC_KEY_ID` | Organisation | the App Store Connect key "GitHub Actions (EVCV-Studios)" (for the whole team) |
-| `ASC_ISSUER_ID` | Organisation | the team's Issuer ID |
-| `ASC_KEY_P8_BASE64` | Organisation | that key's `.p8` file, base64 |
-| `MATCH_PASSWORD` | Organisation | the signing repo's password (the signing repo `EVCV-Studios/apple-signing` is shared) |
-| `MATCH_GIT_BASIC_AUTHORIZATION` | Organisation | TardiGeddon's, a token made for EVCV-Studios that can reach `apple-signing` |
-| `ANDROID_KEYSTORE_BASE64` | DOSCAPE | A new upload key for DOSCAPE (below) |
-| `ANDROID_KEYSTORE_PASSWORD` | DOSCAPE | Its password |
-| `ANDROID_KEY_ALIAS` | DOSCAPE | `upload` |
-| `ANDROID_KEY_PASSWORD` | DOSCAPE | Its key password |
+| `RELEASE_PLAY_SERVICE_ACCOUNT_JSON` | android-release | the `play-releases` service account's key, after giving it access to DOSCAPE (below) |
+| `RELEASE_ASC_KEY_ID` | ios-release | the App Store Connect key "GitHub Actions (EVCV-Studios)" (for the whole team) |
+| `RELEASE_ASC_ISSUER_ID` | ios-release | the team's Issuer ID |
+| `RELEASE_ASC_KEY_P8_BASE64` | ios-release | that key's `.p8` file, base64 |
+| `RELEASE_MATCH_PASSWORD` | ios-release | the signing repo's password (the signing repo `EVCV-Studios/apple-signing` is shared) |
+| `RELEASE_MATCH_GIT_BASIC_AUTHORIZATION` | ios-release | TardiGeddon's, a token made for EVCV-Studios that can reach `apple-signing` |
+| `RELEASE_ANDROID_KEYSTORE_BASE64` | android-release | A new upload key for DOSCAPE (below) |
+| `RELEASE_ANDROID_KEYSTORE_PASSWORD` | android-release | Its password |
+| `RELEASE_ANDROID_KEY_ALIAS` | android-release | `upload` |
+| `RELEASE_ANDROID_KEY_PASSWORD` | android-release | Its key password |
 
 DOSCAPE's upload key was made on 29 Nov 2026 with
-`scripts/new-android-upload-key.ps1`, which also sets the 4 `ANDROID_*`
+`scripts/new-android-upload-key.ps1`, which also sets the 4 `RELEASE_ANDROID_*`
 secrets; the `.jks` and its password are in the password manager. For another
 game: `pwsh -File scripts/new-android-upload-key.ps1 -Name <game> -Repo
 EVCV-Studios/<repo>`.

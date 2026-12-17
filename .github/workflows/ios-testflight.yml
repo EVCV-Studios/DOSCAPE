@@ -1,6 +1,6 @@
 name: iOS TestFlight
 
-# On every merge to main that changes the app (and when run by hand), once the
+# On protected main only, once the
 # App Store Connect key and signing secrets are set up (docs/RELEASING.md): a
 # signed build of the iOS app, uploaded to TestFlight for the iPhone and iPad.
 on:
@@ -18,18 +18,26 @@ on:
       - '.github/workflows/ios-testflight.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   testflight:
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    environment: ios-release
     # GitHub's Xcode 27 image (macOS 27, Apple Silicon).
     runs-on: xcode-27
     env:
-      HAS_KEYS: ${{ secrets.ASC_KEY_ID != '' && secrets.MATCH_PASSWORD != '' }}
+      HAS_KEYS: ${{ secrets.RELEASE_ASC_KEY_ID != '' && secrets.RELEASE_MATCH_PASSWORD != '' }}
     steps:
       - name: Signing not set up yet
         if: env.HAS_KEYS != 'true'
         run: echo "::notice::No ASC_KEY_ID / MATCH_PASSWORD secrets yet, so no TestFlight build (see docs/RELEASING.md)."
       - uses: actions/checkout@v5
         if: env.HAS_KEYS == 'true'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v5
         if: env.HAS_KEYS == 'true'
         with:
@@ -58,11 +66,11 @@ jobs:
           LC_ALL: en_US.UTF-8
           LANG: en_US.UTF-8
           FASTLANE_SKIP_UPDATE_CHECK: '1'
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          ASC_KEY_ID: ${{ secrets.RELEASE_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.RELEASE_ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.RELEASE_ASC_KEY_P8_BASE64 }}
+          MATCH_PASSWORD: ${{ secrets.RELEASE_MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.RELEASE_MATCH_GIT_BASIC_AUTHORIZATION }}
           # The signing repo is shared by every EVCV Studios app (same Apple team).
           MATCH_GIT_URL: ${{ vars.MATCH_GIT_URL || 'https://github.com/EVCV-Studios/apple-signing.git' }}
         run: bundle exec fastlane beta
