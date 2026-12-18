@@ -401,7 +401,7 @@ function aboutPage(app: App): Page {
       `Published by ${B.publisher}.`,
       `© ${new Date().getFullYear()} ${B.owner}. All rights reserved.`,
       '',
-      'Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0.',
+      'Screen font: VGA 8x16 from the Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0.',
       '',
       'This machine has more on its hard drive than you might think.',
       ...(isSupporter(app.profile) ? ['', `SUPPORTERS: ${app.profile.name}. Thank you for backing ${B.game}.`] : []),

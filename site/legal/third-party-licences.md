@@ -43,7 +43,7 @@ DOSCAPE is built with the help of excellent open-source and third-party software
 
 | Component | Version | Used in | Licence | Copyright holder |
 |---|---|---|---|---|
-| IBM VGA 8x16 screen font (the "WebPlus" web-font version from the Oldschool PC Font Pack) | Pack as supplied | Game | Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) — https://creativecommons.org/licenses/by-sa/4.0/ | VileR (int10h.org) |
+| VGA 8x16 screen font by VileR (the "WebPlus" web-font version from the Oldschool PC Font Pack) | Pack as supplied | Game | Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) — https://creativecommons.org/licenses/by-sa/4.0/ | VileR (int10h.org) |
 | Capacitor (@capacitor/core, @capacitor/android, @capacitor/ios) | 8.6 | Android and iOS apps | MIT — https://github.com/ionic-team/capacitor/blob/main/LICENSE | Drifty Co. (Ionic) |
 | Capacitor Preferences plugin (@capacitor/preferences) | 8.0 | Android and iOS apps | MIT — https://github.com/ionic-team/capacitor-plugins/blob/main/LICENSE | Drifty Co. (Ionic) |
 | Capacitor Swift package (capacitor-swift-pm) | 8.6 | iOS app | MIT — https://github.com/ionic-team/capacitor-swift-pm | Drifty Co. (Ionic) |
@@ -52,7 +52,7 @@ DOSCAPE is built with the help of excellent open-source and third-party software
 | React and React DOM | 19.3 | Website | MIT — https://github.com/facebook/react/blob/main/LICENSE | Meta Platforms, Inc. and affiliates |
 | marked | 18.4 | Website (shows these legal pages) | MIT (with parts under a BSD 3-clause licence) — https://github.com/markedjs/marked/blob/master/LICENSE.md | MarkedJS; Christopher Jeffrey; John Gruber |
 
-2.0.1 The IBM VGA 8x16 font is the screen font of the game. Its licence text is included with the game's source (`src/fonts/LICENSE-oldschool-pc-fonts.txt`), and the same credit appears on the game's About screen. Under CC BY-SA 4.0 the font itself, and any changes made to it, stay under that licence; this does not make the rest of the game subject to it.
+2.0.1 The VGA 8x16 font is the screen font of the game. Its licence text is included with the game's source (`src/fonts/LICENSE-oldschool-pc-fonts.txt`), and the same credit appears on the game's About screen. Under CC BY-SA 4.0 the font itself, and any changes made to it, stay under that licence; this does not make the rest of the game subject to it.
 
 2.0.2 This list covers the components that are delivered to players' devices or run on our servers. The LOCKNET online service runs on Cloudflare Workers and uses no third-party software packages beyond the platform itself and the game's own engine. Apple's StoreKit and Apple's system frameworks, used for purchases in the iOS app, are part of the operating system. Tools used only to build and test the game (such as Vite, TypeScript, Vitest, and Wrangler) are not distributed with it. The list will be kept current with each release.
 

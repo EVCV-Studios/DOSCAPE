@@ -45,7 +45,7 @@ address is not written anywhere (it is a placeholder in `docs/LOCKNET.md`).
 | `accessibility-statement.md` | `accessibility-statement.md` | Describes DOSCAPE's real settings; lists the limits found (see decisions) |
 | `ai-policy.md` | `ai-policy.md` | Same stance. Chapter text and artwork authorship need the owner's confirmation |
 | `copyright-policy.md` | `copyright-policy.md` | The only public user content is a LOCKNET handle |
-| `third-party-licences.md` | `third-party-licences.md` | IBM VGA font (CC BY-SA 4.0), Capacitor, Play Billing, AndroidX, React, marked. LOCKNET has no third-party runtime packages |
+| `third-party-licences.md` | `third-party-licences.md` | VGA 8x16 screen font (CC BY-SA 4.0), Capacitor, Play Billing, AndroidX, React, marked. LOCKNET has no third-party runtime packages |
 | `legal-notice.md` | `legal-notice.md` | Hosting is Cloudflare only (plus Stripe, Apple, Google for payment) |
 
 Not carried over, on purpose: `community-guidelines.md` (no chat, no
@@ -110,10 +110,11 @@ cover in 3.1.2, 4.1 and 7) and `launch-giveaway-rules.md` (no giveaway).
    payments. Confirm Stripe's legal entity (Legal Notice 2.0.3). EVCV Limited
    is the seller on the web (ordinary Checkout, not Managed Payments); UK
    prices include VAT (`docs/BILLING.md`). Check VAT on sales outside the UK.
-10. **Trademark names in the shop.** Product names such as "IBM BLUE", "MODEL M"
-    and "PENTIUM" use real brands (`src/catalog.ts`). The pages disclaim any
-    affiliation, but the solicitor should say whether the names themselves are
-    safe in the stores.
+10. **No trademark names.** Decided December 2026: the game, the site and the
+    store listings use no real brand names. The shop items once called IBM BLUE,
+    MODEL M and PENTIUM are now MAINFRAME BLUE, SPRING KEYS and 1995 PC; only
+    their fixed product ids (theme_ibmblue, clicks_modelm, boot_pentium) keep
+    the old words, and buyers never see those.
 11. **Hint-token roaming.** Bought tokens are on the device only and are lost if
     the data is erased or the device is replaced (`docs/LOCKNET.md` open
     decisions). Terms 5.4.3 and the Cookie page say so plainly. Consider adding

@@ -7,7 +7,7 @@ import type { PostStep } from './post';
 interface Skin { year: string; date: string; speed: string; cpuBox: string }
 
 const SKINS: Record<string, Skin> = {
-  pentium: { year: '1995', date: '03/14/95', speed: '90MHz P54C CPU', cpuBox: 'Pentium ' },
+  pentium: { year: '1995', date: '03/14/95', speed: '90MHz 586 CPU', cpuBox: '80586   ' },
   '286': { year: '1988', date: '06/21/88', speed: '12MHz 286 CPU', cpuBox: '80286   ' },
 };
 
