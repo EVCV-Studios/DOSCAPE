@@ -1,12 +1,12 @@
-/* DOSCAPE — an IBM-style green monochrome monitor running DOS.
-   Font: IBM VGA 8x16 (int10h Oldschool PC Font Pack, CC BY-SA 4.0), shown at
+/* DOSCAPE — a green monochrome monitor running DOS.
+   Font: VGA 8x16 (int10h Oldschool PC Font Pack, CC BY-SA 4.0), shown at
    whole-pixel sizes only (16 / 24 / 32px) so it stays crisp.
    On phones: the screen sits in a beige monitor with a keyboard below it. */
 
 @font-face {
-  font-family: 'IBM VGA';
-  src: url('./fonts/WebPlus_IBM_VGA_8x16.woff2') format('woff2'),
-       url('./fonts/WebPlus_IBM_VGA_8x16.woff') format('woff');
+  font-family: 'VGA 8x16';
+  src: url('./fonts/vga-8x16.woff2') format('woff2'),
+       url('./fonts/vga-8x16.woff') format('woff');
   font-display: block;
 }
 
@@ -31,7 +31,7 @@
   --h: 145;
   --c: 1;
 
-  --font: 'IBM VGA', 'Courier New', monospace;
+  --font: 'VGA 8x16', 'Courier New', monospace;
   --size: 16px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -357,7 +357,7 @@ body.noscan .crt::before { display: none; }
 
 /* Premium screens (shop cosmetics; entitlements.ts falls back to green if not owned).
    Same variables as above, so everything that draws with --fg / --bg follows. */
-/* IBM blue: pale text on a deep blue mainframe terminal. */
+/* Mainframe blue: pale text on a deep blue mainframe terminal. */
 :root[data-phosphor='ibmblue'] {
   --h: 250; --c: 0.9;
   --bg: oklch(0.3 0.11 262);

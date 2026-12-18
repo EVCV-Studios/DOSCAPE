@@ -215,7 +215,7 @@ export function step(s: State, input: string, now = Date.now(), opts: StepOption
   if (cmd.verb === 'credits') {
     out.sys(`${B.game} v${B.version} - ${B.tagline}.`);
     out.dim(`Published by ${B.publisher}. (C) ${B.owner}.`);
-    out.dim('Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack');
+    out.dim('Screen font: VGA 8x16 from the Oldschool PC Font Pack');
     out.dim('by VileR (int10h.org), CC BY-SA 4.0.');
     return out.lines;
   }

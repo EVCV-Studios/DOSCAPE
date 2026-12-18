@@ -122,7 +122,7 @@ function readSecret(name: string, ctx: Ctx): Result | null {
   const file = name.replace(/^FOUND\.000\\/, '');
   if (file === 'GEMS.LOG' || file === 'GEMS') return { out: gemsLog(ctx.found) };
   if (file === 'SECRET.TXT' || file === 'SECRET') return { out: gemById('secret').text, gem: 'secret' };
-  if (/^(LOCKIO|LOCKDOS|IO|MSDOS)\.SYS$/.test(file)) return { out: ['Access denied'] };
+  if (/^(LOCKIO|LOCKDOS|IO)\.SYS$/.test(file)) return { out: ['Access denied'] };
   const gem = GEMS.find((g) => g.file === file);
   if (!gem) return null;
   if (CHK_FILES.includes(gem.id)) return ctx.recovered ? { out: gem.text, gem: gem.id } : { out: ['File not found'] };

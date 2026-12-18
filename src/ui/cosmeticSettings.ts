@@ -10,7 +10,7 @@ import { ALL_PHOSPHORS, effectiveBootScreen, effectiveClicks, effectiveCrt, effe
 import type { Phosphor } from '../profile';
 
 const NAMES: Record<Phosphor, string> = {
-  green: 'GREEN', amber: 'AMBER', white: 'WHITE', ibmblue: 'IBM BLUE', plasma: 'PLASMA ORANGE', paper: 'PAPER-WHITE LCD',
+  green: 'GREEN', amber: 'AMBER', white: 'WHITE', ibmblue: 'MAINFRAME BLUE', plasma: 'PLASMA ORANGE', paper: 'PAPER-WHITE LCD',
 };
 export const themeName = (t: Phosphor) => NAMES[t];
 
@@ -44,7 +44,7 @@ export function cosmeticItems(app: App, changed: () => void): Item[] {
   /** Left/right through "default" and the click sets / boot screens the player owns. */
   const choices = (prefix: string, all: string[]) => ['default', ...all.filter((v) => hasCosmetic(app.profile, `${prefix}_${v}`))];
   const cycleIn = (list: string[], cur: string, d: number) => list[(Math.max(0, list.indexOf(cur)) + d + list.length) % list.length];
-  const label = (v: string) => (v === 'default' ? 'STANDARD' : v === 'modelm' ? 'MODEL M' : v === 'typewriter' ? 'TYPEWRITER' : v === 'pentium' ? '1995' : v === '286' ? '1988' : v.toUpperCase());
+  const label = (v: string) => (v === 'default' ? 'STANDARD' : v === 'modelm' ? 'SPRING KEYS' : v === 'typewriter' ? 'TYPEWRITER' : v === 'pentium' ? '1995' : v === '286' ? '1988' : v.toUpperCase());
 
   return [
     {
@@ -57,7 +57,7 @@ export function cosmeticItems(app: App, changed: () => void): Item[] {
     {
       label: 'Key clicks',
       value: () => label(effectiveClicks(app.profile)),
-      info: () => (choices('clicks', ['modelm', 'typewriter']).length > 1 ? 'The sound of the keyboard. ENTER or arrows to change.' : `Model M and Typewriter click sets, ${price('clicks_modelm')} each. ENTER opens the shop.`),
+      info: () => (choices('clicks', ['modelm', 'typewriter']).length > 1 ? 'The sound of the keyboard. ENTER or arrows to change.' : `Spring-key and Typewriter click sets, ${price('clicks_modelm')} each. ENTER opens the shop.`),
       act: () => {
         const list = choices('clicks', ['modelm', 'typewriter']);
         if (list.length > 1) { st().clicks = cycleIn(list, effectiveClicks(app.profile), 1); changed(); } else shop(app, 'clicks_modelm');

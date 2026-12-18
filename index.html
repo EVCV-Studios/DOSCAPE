@@ -105,7 +105,7 @@
             if (files) files.forEach(function (f) { got[f.u] = true; });
             var css = document.getElementById('ld-css');
             var sheet = css && !css.sheet ? new Promise(function (r) { css.addEventListener('load', r); css.addEventListener('error', r); }) : Promise.resolve();
-            var fonts = document.fonts && document.fonts.load ? document.fonts.load('16px "IBM VGA"').catch(function () {}) : Promise.resolve();
+            var fonts = document.fonts && document.fonts.load ? document.fonts.load('16px "VGA 8x16"').catch(function () {}) : Promise.resolve();
             return Promise.all([sheet, fonts]).then(function () {
               clearInterval(tick);
               clearTimeout(reveal);

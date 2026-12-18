@@ -143,9 +143,9 @@ async function open({ width = 1280, height = 800, scale = 1, mobile = false, pro
     });
   }
   await cdp.send('Page.navigate', { url: GAME + query });
-  // The loading screen is gone, the IBM VGA font is in, and the power switch is waiting.
-  await waitFor(`!!document.querySelector('.power-btn') && document.fonts.check('16px "IBM VGA"') && !document.getElementById('loader')?.isConnected`, 'the power switch', 30000)
-    .catch(() => waitFor(`!!document.querySelector('.power-btn') && document.fonts.check('16px "IBM VGA"')`, 'the power switch'));
+  // The loading screen is gone, the screen font is in, and the power switch is waiting.
+  await waitFor(`!!document.querySelector('.power-btn') && document.fonts.check('16px "VGA 8x16"') && !document.getElementById('loader')?.isConnected`, 'the power switch', 30000)
+    .catch(() => waitFor(`!!document.querySelector('.power-btn') && document.fonts.check('16px "VGA 8x16"')`, 'the power switch'));
   await sleep(300);
 }
 

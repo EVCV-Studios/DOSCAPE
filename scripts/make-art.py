@@ -1,7 +1,7 @@
 """DOSCAPE brand art: logo, app icons, splash screens and store images.
 
 Everything is drawn from real 1-bit pixels of the game's own screen font
-(IBM VGA 8x16, src/fonts) plus the padlock below, then scaled up by
+(VGA 8x16, src/fonts) plus the padlock below, then scaled up by
 whole numbers so the pixels stay square. Run it again after any change:
 
     python scripts/make-art.py
@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT = ROOT / 'src/fonts/WebPlus_IBM_VGA_8x16.woff'
+FONT = ROOT / 'src/fonts/vga-8x16.woff'
 ART = ROOT / 'art'
 RES = ROOT / 'android/app/src/main/res'
 XCA = ROOT / 'ios/App/App/Assets.xcassets'
