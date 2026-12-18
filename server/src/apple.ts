@@ -202,6 +202,7 @@ function fromTransaction(env: Env, tx: Json, wantProduct?: string): Verified {
   return {
     platform: 'apple',
     transactionId: String(key),
+    owner: tx.appAccountToken == null ? null : String(tx.appAccountToken).replaceAll('-', '').toLowerCase(),
     productId: product.id,
     expiresAt: sub && typeof tx.expiresDate === 'number' ? tx.expiresDate : null,
     revoked: typeof tx.revocationDate === 'number',

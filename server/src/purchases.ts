@@ -71,6 +71,11 @@ export async function verifyPurchase(ctx: Ctx): Promise<Response> {
     : platform === 'google' ? await verifyGooglePurchase(ctx, pid, transaction)
     : await verifyStripeSession(ctx, pid, transaction);
 
+  // Only a provider-confirmed owner may redeem a bound native purchase, even on first use.
+  if (platform !== 'stripe' && verified.owner != null) {
+    if (!session) throw new HttpError(401, 'login_required');
+    if (verified.owner !== session.accountId) throw new HttpError(409, 'receipt_claimed');
+  }
   // Stripe says who bought it (the account named at checkout): a new record is filed under THAT account, whoever reports it first,
   // so a checkout return that beats the webhook files it exactly where the webhook would. A caller who is someone else is refused.
   const owner = platform === 'stripe' ? { owner: await knownAccount(ctx, verified.owner ?? null) } : {};

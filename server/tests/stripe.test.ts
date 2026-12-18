@@ -265,8 +265,7 @@ describe('POST /v1/purchases/verify (Stripe)', () => {
     await verify(w, { productId: 'hints_50', transaction: 'cs_test_second00001' }, token);
     const ent = await w.get('/v1/entitlements', { token });
     expect(ent.json).toEqual({ ok: true, owned: ['disk02'], member: null, tokens: 50, revoked: [], undelivered: [] });
-    // The same receipt on another device without a login still gets the disk (it is theirs), and tokens only once.
-    expect((await verify(w, { productId: 'disk02' })).json.grants.owned).toEqual(['disk02']);
+    expect((await verify(w, { productId: 'disk02' })).status).toBe(401);
   });
 
   it('does not attach to an account the caller is not logged in as', async () => {
