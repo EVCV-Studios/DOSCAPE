@@ -19,7 +19,7 @@
     [[["sys","MEMORY CLEARED. REBOOTING..."],["text",""],["sys","CHAPTER 1: THE CELL"],["text",""],["text","You wake on cold concrete."],["text","Your head is pounding. You have no memory of how you got here."],["text",""],["text","It is pitch black. The air is cold and smells of rust."],["text","You can't see your own hands."],["text",""],["dim","(Type HELP if you are new to this.)"]],{"moves":0}],
     [[["sys","SOUND OFF."]],{"sound":false}],
     [[["sys","\u0000CLS"]],{}],
-    [[["sys","DOSCAPE v0.4 - a text escape room."],["dim","Published by EVCV Studios. (C) EVCV Limited."],["dim","Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack"],["dim","by VileR (int10h.org), CC BY-SA 4.0."]],{}],
+    [[["sys","DOSCAPE v1.0 - a text escape room."],["dim","Published by EVCV Studios. (C) EVCV Limited."],["dim","Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack"],["dim","by VileR (int10h.org), CC BY-SA 4.0."]],{}],
     [[["text","A cheap paper matchbook. Printed on the cover: \"HOTEL MERIDIAN - ROOM 4\". Most of the matches are gone."]],{"moves":4}],
     [[["text","Grit. Cold concrete. A puddle you would rather not think about."]],{"moves":4}],
     [[["text","You strike a match. It flares, blinding after the dark."],["text","Beside you, on a ledge, is a candle stub. You light it just as the match burns your fingers."],["text",""],["title","Cell, by the door"],["text","Candlelight flickers from a ledge beside a heavy steel door."],["text","The rest of the cell fades into shadow to the north, east and west."]],{"flags":{"lit":true},"moves":4}],

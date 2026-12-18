@@ -12,7 +12,7 @@ const GUI = 'PANES';
 
 export const BRAND = {
   game: GAME,
-  version: '0.4',
+  version: '1.0',
   tagline: 'a text escape room',
   /** The strapline under the title: a twist on DOS's "Abort, Retry, Fail?". */
   slogan: 'Abort, Retry, Escape?',

@@ -99,20 +99,20 @@ include VAT. These are the owner's current choice.
 | `disk02` `disk03` `disk04` `disk05` | Non-consumable | £2.99 | Story disks. `disk04`/`disk05` are "soon": create them now or when released |
 | `pack01` `pack02` | Non-consumable | £3.99 | PANES game packs (`pack02` soon) |
 | `boxset` | Non-consumable | £9.99 | Every disk and pack out now |
-| `hints_10` | **Consumable** | £0.99 | 10 hint tokens. Not on Steam or itch.io |
+| `hints_10` | **Consumable** | £1.49 | 10 hint tokens. Not on Steam or itch.io |
 | `hints_50` | **Consumable** | £2.99 | 50 hint tokens. Not on Steam or itch.io |
 | `locknet_monthly` | Auto-renewing subscription, 1 month | £1.99 / month | Subscription group `LOCKNET` |
 | `locknet_yearly` | Auto-renewing subscription, 1 year | £14.99 / year | Same group `LOCKNET` |
-| `theme_ibmblue` `theme_plasma` `theme_paper` | Non-consumable | £0.99 each | Screen themes |
-| `fx_crt` | Non-consumable | £0.99 | CRT glass |
-| `clicks_modelm` `clicks_typewriter` | Non-consumable | £0.99 each | Keyboard sounds |
-| `boot_pentium` `boot_286` | Non-consumable | £0.99 each | Boot screens |
+| `theme_ibmblue` `theme_plasma` `theme_paper` | Non-consumable | £1.49 each | Screen themes |
+| `fx_crt` | Non-consumable | £1.49 | CRT glass |
+| `clicks_modelm` `clicks_typewriter` | Non-consumable | £1.49 each | Keyboard sounds |
+| `boot_pentium` `boot_286` | Non-consumable | £1.49 each | Boot screens |
 | `retro_pack` | Non-consumable | £3.99 | Every cosmetic |
 | `supporter` | Non-consumable | £4.99 | Badge and credits |
 
 `disk01` is free and is not a product.
 
-**Margin warning.** The £0.99 singles (cosmetics, `hints_10`) are thin after fees. A rough
+**Margin warning.** Singles at £0.99 were too thin after fees, so they are £1.49 (decided December 2026). A rough
 estimate, not tax advice: £0.99 includes 20% VAT, leaving about £0.83. Apple and Google
 take 15% under their small-business programmes (30% otherwise), leaving about £0.70, or
 about £0.58 at 30%. Stripe UK cards cost about 1.5% + 20p, so a £0.99 web sale loses
