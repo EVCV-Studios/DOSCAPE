@@ -1,8 +1,8 @@
 // Serves the built game (dist/) over a deliberately slow connection, to test
 // the loading screen. Usage: node scripts/slow-serve.mjs [port] [KB per second]
-import { createServer } from 'node:http';
+import { previewServer } from './preview-server.mjs';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, sep } from 'node:path';
 
 const port = Number(process.argv[2] ?? 5180);
 const rate = Number(process.argv[3] ?? 20) * 1024;
@@ -12,10 +12,9 @@ const types = {
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png',
 };
 
-createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0])).replace(/^([/\\])+/, '');
+previewServer(async (res, path) => {
   const file = join(root, path || 'index.html');
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+  if (!file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
   let body;
   try { body = await readFile(file); } catch { res.writeHead(404).end('Not found'); return; }
   res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
@@ -27,4 +26,4 @@ createServer(async (req, res) => {
     await new Promise((r) => setTimeout(r, 100));
   }
   res.end();
-}).listen(port, () => console.log(`Slow server on http://localhost:${port} at ${rate / 1024} KB/s`));
+}).listen(port, '127.0.0.1', () => console.log(`Slow server on http://127.0.0.1:${port} at ${rate / 1024} KB/s`));
