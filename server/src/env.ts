@@ -16,6 +16,12 @@ export interface Env {
   GOOGLE_PACKAGE_NAME: string;
   /** JSON object: product id -> Stripe price id. */
   STRIPE_PRICES: string;
+  /** Who works out tax at checkout: "none", "stripe_tax" or "managed_payments". With a live key it must be set. See stripe.ts and docs/STRIPE-SETUP.md. */
+  STRIPE_TAX_MODE?: string;
+  /** The website (default https://playdoscape.com): where the Terms link in Stripe's confirmation box points. */
+  SITE_URL?: string;
+  /** Optional: the id (bpc_...) of the customer portal configuration `scripts/stripe-setup.ts` made. Empty uses Stripe's default one. */
+  STRIPE_PORTAL_CONFIG?: string;
   /** Comma separated product ids that are out now; the Box Set grants these when it is bought. */
   RELEASED_PRODUCTS: string;
 

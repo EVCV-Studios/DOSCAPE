@@ -6,6 +6,7 @@ import { GEMS, gemsLog } from '../site/src/secrets';
 import { fixDisplay, DEFAULT_DISPLAY } from '../site/src/display';
 import { FREE_DAILY_TOKENS } from '../src/entitlements';
 import { BRAND } from '../src/brand';
+import { ACCOUNTS, SOCIAL, liveAccounts } from '../site/src/social';
 
 describe('the website prompt', () => {
   it('opens pages by CD, TYPE or file name', () => {
@@ -148,6 +149,59 @@ describe('facts the website repeats', () => {
       const src = readFileSync(`site/src/${f}`, 'utf8');
       const imports = src.split('\n').filter((l) => /^\s*(import|export) .* from /.test(l)).join('\n');
       expect(imports, f).not.toMatch(/chapters\/|engine\/|src\/store'|entitlements|profile|session/);
+    }
+  });
+});
+
+describe('social accounts', () => {
+  const sample = [
+    { id: 'a', label: 'A', handle: '@a', href: 'https://example.com/a', live: true },
+    { id: 'b', label: 'B', handle: '@b', href: 'https://example.com/b', live: false },
+  ];
+
+  it('only live accounts are ever listed', () => {
+    expect(liveAccounts(sample).map((s) => s.id)).toEqual(['a']);
+    expect(SOCIAL.every((s) => s.live)).toBe(true);
+    expect(SOCIAL).toHaveLength(ACCOUNTS.filter((s) => s.live).length);
+  });
+
+  it('the footer, the press kit and the search-engine data all use the live list, never the plan', () => {
+    for (const f of ['site/src/components/Layout.tsx', 'site/src/pages/Press.tsx', 'site/src/seo.ts']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).toMatch(/import \{[^}]*\bSOCIAL\b[^}]*\} from '(\.\.\/)?(\.\/)?(\.\.\/)?social'/);
+      expect(src, f).not.toContain('ACCOUNTS');
+    }
+    // Both lists stay hidden while nothing is live.
+    expect(readFileSync('site/src/components/Layout.tsx', 'utf8')).toContain('SOCIAL.length > 0');
+    expect(readFileSync('site/src/pages/Press.tsx', 'utf8')).toContain('SOCIAL.length > 0');
+  });
+
+  it('every account is complete, https, and has its own id and label', () => {
+    expect(new Set(ACCOUNTS.map((s) => s.id)).size).toBe(ACCOUNTS.length);
+    expect(new Set(ACCOUNTS.map((s) => s.label)).size).toBe(ACCOUNTS.length);
+    for (const s of ACCOUNTS) {
+      expect(s.label, s.id).not.toBe('');
+      expect(s.handle, s.id).not.toBe('');
+      expect(s.href, s.id).toMatch(/^https:\/\/[^\s]+$/);
+      if (s.profile) expect(s.profile, s.id).toMatch(/^https:\/\/[^\s]+$/);
+    }
+  });
+
+  it('plans the channels the launch needs', () => {
+    for (const id of ['discord', 'youtube', 'tiktok', 'bluesky', 'instagram', 'threads', 'facebook', 'x', 'reddit', 'itch', 'linkedin']) {
+      expect(ACCOUNTS.map((s) => s.id), id).toContain(id);
+    }
+    // Bluesky's handle is the domain itself (a DNS record proves it): docs/social/BLUESKY.md.
+    expect(ACCOUNTS.find((s) => s.id === 'bluesky')?.handle).toBe('@playdoscape.com');
+  });
+
+  it('/discord has a redirect, and the invite is set before Discord goes live', () => {
+    const rule = readFileSync('site/public/_redirects', 'utf8')
+      .split(/\r?\n/)
+      .find((l) => /^\/discord\s/.test(l));
+    expect(rule).toBeDefined();
+    if (ACCOUNTS.find((s) => s.id === 'discord')?.live) {
+      expect(rule).toMatch(/^\/discord\s+https:\/\/discord\.gg\/\S+\s+30[12]$/);
     }
   });
 });

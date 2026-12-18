@@ -7,12 +7,16 @@
 //      (POST /v1/purchases/verify, platform 'stripe', transaction = the session id).
 // With no server, online orders are unavailable ("ONLINE ORDERS ARE DOWN").
 
-import type { Billing, Ledger, PurchaseResult } from '../billing';
+import type { Billing, Ledger, ManageResult, PurchaseResult } from '../billing';
 import type { Grants, Restored } from '../entitlements';
 import { productById } from '../store';
 import { VerifyRejected, type Delivery, type Verifier } from './verify';
 
 export const ORDERS_DOWN = 'ONLINE ORDERS ARE DOWN';
+/** What the shop says when the server refuses a second membership on top of a running one. */
+export const ALREADY_MEMBER = 'YOU ARE ALREADY A MEMBER. USE MANAGE MEMBERSHIP TO CHANGE OR CANCEL IT.';
+/** What the shop says when the player has no membership bought on the web (it may be an App Store or Google Play one). */
+export const NOT_A_WEB_MEMBER = 'THIS MEMBERSHIP WAS NOT BOUGHT ON THE WEB. MANAGE IT IN THE APP STORE OR GOOGLE PLAY, WHERE YOU BOUGHT IT.';
 
 /** Small async key/value store (the saved-data store in the app, a map in tests). */
 export interface KeyValue {
@@ -58,8 +62,27 @@ export class StripeBilling implements Billing {
       this.o.redirect(url);
       return { ok: false, reason: 'redirecting' };
     } catch (e) {
-      if (e instanceof VerifyRejected) return { ok: false, reason: 'error', message: e.message.toUpperCase() };
+      if (e instanceof VerifyRejected) return { ok: false, reason: 'error', message: e.message === 'already_member' ? ALREADY_MEMBER : e.message.toUpperCase() };
       return { ok: false, reason: 'unavailable', message: ORDERS_DOWN };
+    }
+  }
+
+  /**
+   * A member changes or cancels a web membership at Stripe's customer portal, so "buy again" never starts a second subscription.
+   * The server finds the membership by the player's LOCKNET login; for one bought signed out, by the Checkout Session id of its receipt.
+   */
+  async manage(): Promise<ManageResult> {
+    if (!this.o.verifier.configured) return { ok: false, message: ORDERS_DOWN };
+    const receipts = (await this.o.ledger.load()).filter((r) => productById(r.id)?.kind === 'member' && r.txn?.startsWith('cs_'));
+    const sessionId = receipts.sort((a, b) => b.at - a.at)[0]?.txn;
+    try {
+      const url = await this.o.verifier.createPortal(this.o.returnUrl(), sessionId);
+      if (!safeUrl(url)) return { ok: false, message: 'THE MEMBERSHIP PAGE ADDRESS WAS NOT SAFE' };
+      this.o.redirect(url);
+      return { ok: true };
+    } catch (e) {
+      if (e instanceof VerifyRejected) return { ok: false, message: e.message === 'no_subscription' ? NOT_A_WEB_MEMBER : e.message.toUpperCase() };
+      return { ok: false, message: ORDERS_DOWN };
     }
   }
 

@@ -3,6 +3,7 @@
 
 import { Box, Cmd } from '../components/Dos';
 import { PRESS_EMAIL } from '../config';
+import { SOCIAL } from '../social';
 import { BRAND } from '../../../src/brand';
 import { DISKS } from '../../../src/catalog';
 import chapters from 'virtual:chapters';
@@ -107,6 +108,25 @@ export function Press() {
           </li>
         </ul>
       </section>
+
+      {SOCIAL.length > 0 && (
+        <section aria-labelledby="follow-heading">
+          <h2 className="h-sec" id="follow-heading">
+            Follow
+          </h2>
+          <p className="dim">Where {BRAND.game} lives online. Tag us and we'll see it.</p>
+          <ul className="downloads">
+            {SOCIAL.map((s) => (
+              <li key={s.id}>
+                <a href={s.href} rel="me noopener">
+                  {s.label}
+                </a>{' '}
+                <span className="dim">{s.handle}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {shots.length > 0 && (
         <section>

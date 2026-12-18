@@ -8,3 +8,4 @@ dist/
 .env
 # A copy of wrangler.toml with the real database_id (see docs/LOCKNET.md). Never commit it.
 wrangler.production.toml
+wrangler.test.toml

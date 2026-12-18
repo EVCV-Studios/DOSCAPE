@@ -2,6 +2,26 @@
 
 Status as of 18 December 2026. Ticks mean done and checked.
 
+**Launch: Monday 1 February 2027, 09:00 UK** on iPhone, Android and the web (`VITE_DAILY_EPOCH=2027-02-01`; never change it after launch).
+
+## The guides
+
+| Track | Guide |
+|---|---|
+| App Store and Google Play: every form, with answers | [STORE-SUBMISSION.md](STORE-SUBMISSION.md) |
+| Stripe for the web shop, LOCKNET deploy, test cards, going live | [STRIPE-SETUP.md](STRIPE-SETUP.md) |
+| Social accounts: handles, bios, per-platform set-up, art in `art/social/` | [social/README.md](social/README.md) |
+| Social links on the website (flip `live` in `site/src/social.ts`) | [WEBSITE.md](WEBSITE.md), "Social" |
+| Launch plan, dated posts, Reddit drafts, press emails and targets, indie storefronts | `docs/marketing/` on the owner's computer only: git-ignored so it stays off the public repo |
+
+## Owner decisions still open
+- [ ] Web tax mode: Stripe Managed Payments (Stripe is the seller) or Stripe Tax (EVCV registers and files). Set `STRIPE_TAX_MODE`; the live Worker refuses to sell until it is set.
+- [ ] Terms of Service: fill 5.2.2 (the checkout "deliver now" wording) and 5.5.4 (cancel a web membership before deleting an account), name Stripe as processor (or seller under Managed Payments). Solicitor check; the page still shows the draft banner.
+- [ ] Mailing-list tool and sender address (templates in PRESS.md assume double opt-in).
+- [ ] Review-key/code budget for press and creators.
+- [ ] A one-line statement on AI use (asked by Steam, IFDB and press).
+- [ ] Play account type (personal or organisation): decides the 12-tester, 14-day closed test.
+
 ## Store setup
 
 ### App Store Connect
@@ -16,6 +36,7 @@ Status as of 18 December 2026. Ticks mean done and checked.
 - [ ] Each purchase and subscription still needs a review screenshot before submission
 - [ ] Coming-soon products (disk03-05, pack02) are not created yet; add them when they go on sale
 - [x] LOCKNET subscription group: Yearly £14.99 (level 1), Monthly £1.99 (level 2), group name "LOCKNET Membership"
+- [x] `PrivacyInfo.xcprivacy` declares the same data types as the App Privacy answers
 - [ ] App Privacy, age rating, content rights, pricing (free) and availability
 - [ ] App Review notes with the codes reviewers need (kept out of the repo)
 - [ ] Submit 1.0.0 with the in-app purchases attached (the first purchases must go with an app version)

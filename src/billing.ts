@@ -55,12 +55,17 @@ export type PurchaseResult =
 /** A purchase picked up outside a buy() (see Billing.recover). */
 export interface Recovered { id: string; result: PurchaseResult }
 
+/** Opening the card processor's page to cancel or change a membership bought there (the web build). */
+export type ManageResult = { ok: true } | { ok: false; message: string };
+
 export interface Billing {
   readonly kind: 'preview' | 'native' | 'stripe' | 'none';
   /** Ask the store to sell product `id`. Resolves when the payment sheet closes. */
   purchase(id: string): Promise<PurchaseResult>;
   /** Ask the store for what this account already bought: non-consumables and the current membership. */
   restore(now?: number): Promise<Restored>;
+  /** Web only: send the member to the payment provider's page to cancel or change their membership. Resolves `ok` as the page leaves. */
+  manage?(): Promise<ManageResult>;
   /** The store's own price text by product id ("£2.99", "2,99 €"). Missing ids keep the catalog price. */
   prices?(): Promise<Record<string, string>>;
   /** Purchases the store has that were never delivered (a crash, no signal, Ask to Buy approved later). */

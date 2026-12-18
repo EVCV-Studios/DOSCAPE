@@ -51,8 +51,24 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
           echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+      - name: Release build settings (LOCKNET address, entitlement key, launch date)
+        if: env.HAS_KEYS == 'true'
+        run: |
+          # A missing variable is a warning, never a failure: the build then behaves as it did before (docs/STORE-SUBMISSION.md).
+          [ -n "$VITE_LOCKNET_URL" ] || echo "::warning::Repository variable VITE_LOCKNET_URL is unset: native purchases are granted without a server check and LOCKNET menus are hidden."
+          [ -n "$VITE_ENTITLEMENT_PUBLIC_JWK" ] || echo "::warning::Repository variable VITE_ENTITLEMENT_PUBLIC_JWK is unset (only needed once the offline purchase proofs change, PR 36, is merged)."
+        env:
+          VITE_LOCKNET_URL: ${{ vars.VITE_LOCKNET_URL }}
+          VITE_ENTITLEMENT_PUBLIC_JWK: ${{ vars.VITE_ENTITLEMENT_PUBLIC_JWK }}
+          VITE_DAILY_EPOCH: ${{ vars.VITE_DAILY_EPOCH || '2027-02-01' }} # launch day; never change after release
       - if: env.HAS_KEYS == 'true'
         run: npm ci && npm run app:build
+        env:
+          # Repository variables (Settings > Secrets and variables > Actions > Variables). Public values, never secrets.
+          # Unset (empty) means the build behaves exactly as before: see docs/STORE-SUBMISSION.md.
+          VITE_LOCKNET_URL: ${{ vars.VITE_LOCKNET_URL }}
+          VITE_ENTITLEMENT_PUBLIC_JWK: ${{ vars.VITE_ENTITLEMENT_PUBLIC_JWK }}
+          VITE_DAILY_EPOCH: ${{ vars.VITE_DAILY_EPOCH || '2027-02-01' }} # launch day; never change after release
       - uses: ruby/setup-ruby@v1
         if: env.HAS_KEYS == 'true'
         with:

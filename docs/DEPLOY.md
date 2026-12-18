@@ -34,6 +34,7 @@ Check: the domain appears under **Websites** (Account home).
    - Build output directory: `dist-site`
 3. **Environment variables** (Production):
    - `NODE_VERSION` = `22`
+   - `VITE_DAILY_EPOCH` = `2027-02-01` (launch day: Daily Disk #1 and mail #1. Never change it after launch)
    - `VITE_LOCKNET_URL` = LOCKNET's address, once it's deployed (leave it out until then: the game then plays offline and never mentions LOCKNET). When you set it, add the same address to `connect-src` in `site/public/_headers` (both policies) in a pull request.
 4. **Save and Deploy**.
 

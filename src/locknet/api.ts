@@ -89,6 +89,7 @@ export function explain(e: unknown): string {
     case 'bad_credentials': return 'WRONG HANDLE OR PASSWORD.';
     case 'rate_limited': return `TOO MANY TRIES. WAIT ${wait || 1} MINUTE${wait > 1 ? 'S' : ''}.`;
     case 'unauthorized': return 'YOU ARE NOT LOGGED IN (OR YOUR LOGIN HAS EXPIRED).';
+    case 'active_subscription': return 'YOU HAVE A MEMBERSHIP THAT IS STILL BILLING. CANCEL IT FIRST: MAIL ORDER, LOCKNET MEMBERSHIP, A PLAN, MANAGE MEMBERSHIP.';
     case 'too_large': return 'THE SAVE IS TOO BIG FOR LOCKNET (64 KB).';
     case 'wrong_week': return 'THAT WEEK IS OVER. A NEW CHALLENGE IS UP.';
     case 'not_a_win': case 'transcript_mismatch': case 'bad_transcript': return 'LOCKNET COULD NOT CHECK THAT RUN.';

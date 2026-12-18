@@ -18,7 +18,7 @@ async function sign(body: string, t: number): Promise<string> {
 }
 async function paidWhileAway(w: World, accountId: string, productId = 'hints_10', sid = SID, intent = 'pi_3AbCdEfGhIjKlMnO') {
   const object = {
-    id: sid, object: 'checkout.session', mode: 'payment', status: 'complete', payment_status: 'paid', livemode: false,
+    id: sid, object: 'checkout.session', mode: 'payment', status: 'complete', payment_status: 'paid', amount_total: 149, consent: { terms_of_service: 'accepted' }, livemode: false,
     metadata: { productId, accountId }, client_reference_id: accountId, subscription: null, payment_intent: intent,
   };
   const body = JSON.stringify({ id: 'evt_1', object: 'event', type: 'checkout.session.completed', livemode: false, data: { object } });

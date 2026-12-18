@@ -42,6 +42,15 @@ GOOGLE_PACKAGE_NAME = "com.example.doscape"
 # Stripe price ids, one per product (create the prices in the Stripe dashboard).
 # JSON object: product id -> price id. Subscriptions must be recurring prices.
 STRIPE_PRICES = "{}"
+# Who works out tax at Stripe Checkout: "managed_payments" (Stripe is the seller of record), "stripe_tax" or "none" (prices are final,
+# nothing calculated). REQUIRED with a live Stripe key: left empty, the Worker refuses to sell (503) so the choice cannot be forgotten.
+# With a test key empty means "none". Read docs/STRIPE-SETUP.md before choosing.
+STRIPE_TAX_MODE = ""
+# Optional: the customer portal configuration id (bpc_...) that `npx tsx scripts/stripe-setup.ts` prints. Empty uses Stripe's default
+# (the Worker logs a warning if it is empty with a live key).
+STRIPE_PORTAL_CONFIG = ""
+# The website, for the Terms link in Stripe's checkout confirmation box. Empty means https://playdoscape.com.
+SITE_URL = ""
 # Product ids that are released right now. The Box Set grants these at the moment it is bought.
 RELEASED_PRODUCTS = "disk02,disk03,pack01"
 
