@@ -6,7 +6,7 @@ type Tone = { f: number; ms: number; type: OscillatorType; vol: number };
 
 /** Keyboard click sets (shop cosmetics). They replace the key and ENTER sounds only. */
 const CLICK_SETS: Record<string, Partial<Record<Kind, Tone>>> = {
-  modelm: { key: { f: 2600, ms: 22, type: 'square', vol: 0.03 }, enter: { f: 1500, ms: 70, type: 'square', vol: 0.045 } },
+  spring: { key: { f: 2600, ms: 22, type: 'square', vol: 0.03 }, enter: { f: 1500, ms: 70, type: 'square', vol: 0.045 } },
   typewriter: { key: { f: 3400, ms: 9, type: 'sawtooth', vol: 0.02 }, enter: { f: 2400, ms: 200, type: 'triangle', vol: 0.05 } },
 };
 

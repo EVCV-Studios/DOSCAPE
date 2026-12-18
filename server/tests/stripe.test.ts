@@ -182,7 +182,7 @@ describe('POST /v1/purchases/verify (Stripe)', () => {
     const box = await verify(w, { productId: 'boxset', transaction: 'cs_test_box00000001' });
     expect(box.json.grants.owned.sort()).toEqual(['boxset', 'disk02', 'disk03', 'pack01']);
     const retro = await verify(w, { productId: 'retro_pack', transaction: 'cs_test_retro00001' });
-    expect(retro.json.grants.owned.sort()).toEqual(['boot_286', 'boot_pentium', 'clicks_modelm', 'clicks_typewriter', 'fx_crt', 'retro_pack', 'theme_ibmblue', 'theme_paper', 'theme_plasma']);
+    expect(retro.json.grants.owned.sort()).toEqual(['boot_1995', 'boot_286', 'clicks_spring', 'clicks_typewriter', 'fx_crt', 'retro_pack', 'theme_mainframe', 'theme_paper', 'theme_plasma']);
     // When disk 4 comes out, a later Box Set covers it; the one already bought keeps what it had.
     const later = new World({ RELEASED_PRODUCTS: 'disk02,disk03,disk04,pack01' });
     stripe(later, { '/checkout/sessions/cs_test_box00000002': session({ id: 'cs_test_box00000002', metadata: { productId: 'boxset' } }) });

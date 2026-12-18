@@ -112,9 +112,9 @@ cover in 3.1.2, 4.1 and 7) and `launch-giveaway-rules.md` (no giveaway).
    prices include VAT (`docs/BILLING.md`). Check VAT on sales outside the UK.
 10. **No trademark names.** Decided December 2026: the game, the site and the
     store listings use no real brand names. The shop items once called IBM BLUE,
-    MODEL M and PENTIUM are now MAINFRAME BLUE, SPRING KEYS and 1995 PC; only
-    their fixed product ids (theme_ibmblue, clicks_modelm, boot_pentium) keep
-    the old words, and buyers never see those.
+    MODEL M and PENTIUM are now MAINFRAME BLUE, SPRING KEYS and 1995 PC, with
+    the product ids theme_mainframe, clicks_spring and boot_1995 (renamed
+    before anything was submitted, so no old ids exist in any store).
 11. **Hint-token roaming.** Bought tokens are on the device only and are lost if
     the data is erased or the device is replaced (`docs/LOCKNET.md` open
     decisions). Terms 5.4.3 and the Cookie page say so plainly. Consider adding

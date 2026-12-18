@@ -16,7 +16,7 @@ const DAY_MS = 86_400_000;
 /** The screens that come free. */
 export const FREE_PHOSPHORS: readonly Phosphor[] = ['green', 'amber', 'white'];
 /** The premium screens, in the order Settings lists them. */
-export const PREMIUM_PHOSPHORS: readonly Phosphor[] = ['ibmblue', 'plasma', 'paper'];
+export const PREMIUM_PHOSPHORS: readonly Phosphor[] = ['mainframe', 'plasma', 'paper'];
 export const ALL_PHOSPHORS: readonly Phosphor[] = [...FREE_PHOSPHORS, ...PREMIUM_PHOSPHORS];
 
 // ── Membership (LOCKNET) ─────────────────────────────────────────────────
@@ -151,13 +151,13 @@ export function effectivePhosphor(p: Profile): Phosphor {
 
 export const effectiveCrt = (p: Profile) => !!p.settings.crt && hasCosmetic(p, 'fx_crt');
 
-/** 'default', or an owned click set ('modelm', 'typewriter'). */
+/** 'default', or an owned click set ('spring', 'typewriter'). */
 export function effectiveClicks(p: Profile): string {
   const c = p.settings.clicks;
   return c !== 'default' && hasCosmetic(p, `clicks_${c}`) ? c : 'default';
 }
 
-/** 'default', or an owned boot screen ('pentium', '286'). */
+/** 'default', or an owned boot screen ('1995', '286'). */
 export function effectiveBootScreen(p: Profile): string {
   const b = p.settings.bootScreen;
   return b !== 'default' && hasCosmetic(p, `boot_${b}`) ? b : 'default';

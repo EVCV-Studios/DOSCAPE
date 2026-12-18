@@ -20,7 +20,7 @@ const nc = (id: string): Product => ({ id, kind: 'non_consumable' });
 export const DISKS = ['disk02', 'disk03', 'disk04', 'disk05'] as const;
 export const PACKS = ['pack01', 'pack02'] as const;
 export const COSMETICS = [
-  'theme_ibmblue', 'theme_plasma', 'theme_paper', 'fx_crt', 'clicks_modelm', 'clicks_typewriter', 'boot_pentium', 'boot_286',
+  'theme_mainframe', 'theme_plasma', 'theme_paper', 'fx_crt', 'clicks_spring', 'clicks_typewriter', 'boot_1995', 'boot_286',
 ] as const;
 
 export const CATALOG: readonly Product[] = [

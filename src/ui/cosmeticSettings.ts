@@ -10,7 +10,7 @@ import { ALL_PHOSPHORS, effectiveBootScreen, effectiveClicks, effectiveCrt, effe
 import type { Phosphor } from '../profile';
 
 const NAMES: Record<Phosphor, string> = {
-  green: 'GREEN', amber: 'AMBER', white: 'WHITE', ibmblue: 'MAINFRAME BLUE', plasma: 'PLASMA ORANGE', paper: 'PAPER-WHITE LCD',
+  green: 'GREEN', amber: 'AMBER', white: 'WHITE', mainframe: 'MAINFRAME BLUE', plasma: 'PLASMA ORANGE', paper: 'PAPER-WHITE LCD',
 };
 export const themeName = (t: Phosphor) => NAMES[t];
 
@@ -44,7 +44,7 @@ export function cosmeticItems(app: App, changed: () => void): Item[] {
   /** Left/right through "default" and the click sets / boot screens the player owns. */
   const choices = (prefix: string, all: string[]) => ['default', ...all.filter((v) => hasCosmetic(app.profile, `${prefix}_${v}`))];
   const cycleIn = (list: string[], cur: string, d: number) => list[(Math.max(0, list.indexOf(cur)) + d + list.length) % list.length];
-  const label = (v: string) => (v === 'default' ? 'STANDARD' : v === 'modelm' ? 'SPRING KEYS' : v === 'typewriter' ? 'TYPEWRITER' : v === 'pentium' ? '1995' : v === '286' ? '1988' : v.toUpperCase());
+  const label = (v: string) => (v === 'default' ? 'STANDARD' : v === 'spring' ? 'SPRING KEYS' : v === 'typewriter' ? 'TYPEWRITER' : v === '1995' ? '1995' : v === '286' ? '1988' : v.toUpperCase());
 
   return [
     {
@@ -57,22 +57,22 @@ export function cosmeticItems(app: App, changed: () => void): Item[] {
     {
       label: 'Key clicks',
       value: () => label(effectiveClicks(app.profile)),
-      info: () => (choices('clicks', ['modelm', 'typewriter']).length > 1 ? 'The sound of the keyboard. ENTER or arrows to change.' : `Spring-key and Typewriter click sets, ${price('clicks_modelm')} each. ENTER opens the shop.`),
+      info: () => (choices('clicks', ['spring', 'typewriter']).length > 1 ? 'The sound of the keyboard. ENTER or arrows to change.' : `Spring-key and Typewriter click sets, ${price('clicks_spring')} each. ENTER opens the shop.`),
       act: () => {
-        const list = choices('clicks', ['modelm', 'typewriter']);
-        if (list.length > 1) { st().clicks = cycleIn(list, effectiveClicks(app.profile), 1); changed(); } else shop(app, 'clicks_modelm');
+        const list = choices('clicks', ['spring', 'typewriter']);
+        if (list.length > 1) { st().clicks = cycleIn(list, effectiveClicks(app.profile), 1); changed(); } else shop(app, 'clicks_spring');
       },
-      cycle: (d) => { const list = choices('clicks', ['modelm', 'typewriter']); st().clicks = cycleIn(list, effectiveClicks(app.profile), d); changed(); },
+      cycle: (d) => { const list = choices('clicks', ['spring', 'typewriter']); st().clicks = cycleIn(list, effectiveClicks(app.profile), d); changed(); },
     },
     {
       label: 'Boot screen',
       value: () => label(effectiveBootScreen(app.profile)),
-      info: () => (choices('boot', ['pentium', '286']).length > 1 ? 'Which PC powers on. Shown next time you start the machine.' : `A 1995 or a 1988 PC, ${price('boot_pentium')} each. ENTER opens the shop.`),
+      info: () => (choices('boot', ['1995', '286']).length > 1 ? 'Which PC powers on. Shown next time you start the machine.' : `A 1995 or a 1988 PC, ${price('boot_1995')} each. ENTER opens the shop.`),
       act: () => {
-        const list = choices('boot', ['pentium', '286']);
-        if (list.length > 1) { st().bootScreen = cycleIn(list, effectiveBootScreen(app.profile), 1); changed(); } else shop(app, 'boot_pentium');
+        const list = choices('boot', ['1995', '286']);
+        if (list.length > 1) { st().bootScreen = cycleIn(list, effectiveBootScreen(app.profile), 1); changed(); } else shop(app, 'boot_1995');
       },
-      cycle: (d) => { const list = choices('boot', ['pentium', '286']); st().bootScreen = cycleIn(list, effectiveBootScreen(app.profile), d); changed(); },
+      cycle: (d) => { const list = choices('boot', ['1995', '286']); st().bootScreen = cycleIn(list, effectiveBootScreen(app.profile), d); changed(); },
     },
   ];
 }

@@ -78,17 +78,17 @@ const theme = (id: string, label: string, title: string, blurb: string): Product
 
 /** Screen themes, the CRT effect, keyboard clicks and boot screens. The green, amber and white screens stay free. */
 export const COSMETICS: Product[] = [
-  theme('ibmblue', 'MAINFRAME', 'MAINFRAME BLUE SCREEN', 'Pale text on deep blue, like a mainframe terminal from the boardroom.'),
+  theme('mainframe', 'MAINFRAME', 'MAINFRAME BLUE SCREEN', 'Pale text on deep blue, like a mainframe terminal from the boardroom.'),
   theme('plasma', 'PLASMA', 'PLASMA ORANGE', 'The hot orange glow of a gas-plasma laptop screen.'),
   theme('paper', 'PAPER LCD', 'PAPER-WHITE LCD', 'Dark grey text on a pale, faintly green LCD, like a 1990s palmtop in daylight.'),
   { id: 'fx_crt', kind: 'cosmetic', label: 'CRT GLASS', title: 'CRT CURVE AND BLOOM', contents: 'Screen effect',
     blurb: 'Bulging glass, a stronger glow and a slow flicker. Switch it on or off in Settings.', price: '£1.49', status: 'sale', cosmetic: { type: 'crt', value: 'crt' } },
-  { id: 'clicks_modelm', kind: 'cosmetic', label: 'SPRING KEYS', title: 'BUCKLING-SPRING KEYS', contents: 'Keyboard click sound',
-    blurb: 'The loud, springy click of a 1987 buckling-spring keyboard.', price: '£1.49', status: 'sale', cosmetic: { type: 'clicks', value: 'modelm' } },
+  { id: 'clicks_spring', kind: 'cosmetic', label: 'SPRING KEYS', title: 'BUCKLING-SPRING KEYS', contents: 'Keyboard click sound',
+    blurb: 'The loud, springy click of a 1987 buckling-spring keyboard.', price: '£1.49', status: 'sale', cosmetic: { type: 'clicks', value: 'spring' } },
   { id: 'clicks_typewriter', kind: 'cosmetic', label: 'TYPEWRITER', title: 'TYPEWRITER KEYS', contents: 'Keyboard click sound',
     blurb: 'A sharp clack for every key, with a bell on ENTER.', price: '£1.49', status: 'sale', cosmetic: { type: 'clicks', value: 'typewriter' } },
-  { id: 'boot_pentium', kind: 'cosmetic', label: '1995 PC', title: '1995 BOOT SCREEN', contents: 'Start-up screen',
-    blurb: 'Power on a newer, faster PC: a 1995 BIOS banner and a 90MHz processor.', price: '£1.49', status: 'sale', cosmetic: { type: 'boot', value: 'pentium' } },
+  { id: 'boot_1995', kind: 'cosmetic', label: '1995 PC', title: '1995 BOOT SCREEN', contents: 'Start-up screen',
+    blurb: 'Power on a newer, faster PC: a 1995 BIOS banner and a 90MHz processor.', price: '£1.49', status: 'sale', cosmetic: { type: 'boot', value: '1995' } },
   { id: 'boot_286', kind: 'cosmetic', label: '286', title: '1988 BOOT SCREEN', contents: 'Start-up screen',
     blurb: 'Power on a 12MHz 286 from 1988, as slow and as proud as it was.', price: '£1.49', status: 'sale', cosmetic: { type: 'boot', value: '286' } },
 ];
