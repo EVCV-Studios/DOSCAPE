@@ -358,7 +358,7 @@ body.noscan .crt::before { display: none; }
 /* Premium screens (shop cosmetics; entitlements.ts falls back to green if not owned).
    Same variables as above, so everything that draws with --fg / --bg follows. */
 /* Mainframe blue: pale text on a deep blue mainframe terminal. */
-:root[data-phosphor='ibmblue'] {
+:root[data-phosphor='mainframe'] {
   --h: 250; --c: 0.9;
   --bg: oklch(0.3 0.11 262);
   --bg-edge: oklch(0.19 0.085 262);

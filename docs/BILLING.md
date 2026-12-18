@@ -103,10 +103,10 @@ include VAT. These are the owner's current choice.
 | `hints_50` | **Consumable** | £2.99 | 50 hint tokens. Not on Steam or itch.io |
 | `locknet_monthly` | Auto-renewing subscription, 1 month | £1.99 / month | Subscription group `LOCKNET` |
 | `locknet_yearly` | Auto-renewing subscription, 1 year | £14.99 / year | Same group `LOCKNET` |
-| `theme_ibmblue` `theme_plasma` `theme_paper` | Non-consumable | £1.49 each | Screen themes |
+| `theme_mainframe` `theme_plasma` `theme_paper` | Non-consumable | £1.49 each | Screen themes |
 | `fx_crt` | Non-consumable | £1.49 | CRT glass |
-| `clicks_modelm` `clicks_typewriter` | Non-consumable | £1.49 each | Keyboard sounds |
-| `boot_pentium` `boot_286` | Non-consumable | £1.49 each | Boot screens |
+| `clicks_spring` `clicks_typewriter` | Non-consumable | £1.49 each | Keyboard sounds |
+| `boot_1995` `boot_286` | Non-consumable | £1.49 each | Boot screens |
 | `retro_pack` | Non-consumable | £3.99 | Every cosmetic |
 | `supporter` | Non-consumable | £4.99 | Badge and credits |
 

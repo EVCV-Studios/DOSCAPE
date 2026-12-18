@@ -308,10 +308,10 @@ describe('cosmetics', () => {
 
   it('CRT, click sets and boot screens only apply when owned', () => {
     const p = newProfile(T0);
-    Object.assign(p.settings, { crt: true, clicks: 'modelm', bootScreen: '286' });
+    Object.assign(p.settings, { crt: true, clicks: 'spring', bootScreen: '286' });
     expect([effectiveCrt(p), effectiveClicks(p), effectiveBootScreen(p)]).toEqual([false, 'default', 'default']);
-    for (const id of ['fx_crt', 'clicks_modelm', 'boot_286']) grantProduct(p, product(id), T0);
-    expect([effectiveCrt(p), effectiveClicks(p), effectiveBootScreen(p)]).toEqual([true, 'modelm', '286']);
+    for (const id of ['fx_crt', 'clicks_spring', 'boot_286']) grantProduct(p, product(id), T0);
+    expect([effectiveCrt(p), effectiveClicks(p), effectiveBootScreen(p)]).toEqual([true, 'spring', '286']);
   });
 
   it('the Retro Pack unlocks every cosmetic; the Supporter pack sets the badge', () => {
@@ -343,7 +343,7 @@ describe('billing (preview) and RESTORE PURCHASES', () => {
     const ledger = memoryLedger();
     const b = new PreviewBilling(ledger, () => T0);
     const old = newProfile(T0);
-    for (const id of ['disk02', 'pack01', 'boxset', 'theme_ibmblue', 'supporter', 'hints_50']) await buy(b, old, id, T0);
+    for (const id of ['disk02', 'pack01', 'boxset', 'theme_mainframe', 'supporter', 'hints_50']) await buy(b, old, id, T0);
 
     const fresh = newProfile(T0);                                 // new phone, nothing on it
     const added = await restorePurchases(b, fresh, T0);
@@ -390,7 +390,7 @@ describe('alternate boot screens', () => {
     const { skinSteps } = await import('../src/ui/bootSkins');
     const base = postSteps(80, { quickPost: false, floppySeek: true, bootFromA: false });
     expect(skinSteps(base, 'default')).toBe(base);
-    for (const id of ['pentium', '286']) {
+    for (const id of ['1995', '286']) {
       const skinned = skinSteps(base, id);
       expect(skinned.length).toBe(base.length);
       let changed = 0;

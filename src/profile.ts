@@ -13,7 +13,7 @@ import { fixDoor, newDoor, type DoorState } from './eggs/door';
 
 export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
 /** green, amber, white are free; the rest are cosmetics bought in the shop (see entitlements.ts). */
-export type Phosphor = 'green' | 'amber' | 'white' | 'ibmblue' | 'plasma' | 'paper';
+export type Phosphor = 'green' | 'amber' | 'white' | 'mainframe' | 'plasma' | 'paper';
 
 export interface Settings {
   sound: boolean;
@@ -101,7 +101,7 @@ export interface Profile {
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast', 'instant'];
 export const PHOSPHORS: Phosphor[] = ['green', 'amber', 'white'];
 /** Every screen colour a save may name (free and shop); kept here so fixProfile need not import entitlements' lists. */
-const ALL_PHOSPHOR_NAMES: Phosphor[] = [...PHOSPHORS, 'ibmblue', 'plasma', 'paper'];
+const ALL_PHOSPHOR_NAMES: Phosphor[] = [...PHOSPHORS, 'mainframe', 'plasma', 'paper'];
 export const SPEED_MS: Record<Speed, number> = { slow: 14, normal: 4, fast: 1, instant: 0 };
 export const SECRETS = ['panes', 'setup', 'bbs', 'patience', 'leaves'] as const;
 
@@ -165,9 +165,17 @@ function fixCheats(x: unknown): CheatState {
   return { found, on: ids(c.on).filter((i) => found.includes(i)) };
 }
 
+/** Shop names renamed before release (December 2026), so saves made with the old names still work. */
+const RENAMED: Record<string, string> = {
+  ibmblue: 'mainframe', modelm: 'spring', pentium: '1995',
+  theme_ibmblue: 'theme_mainframe', clicks_modelm: 'clicks_spring', boot_pentium: 'boot_1995',
+};
+const renamed = (x: unknown) => (typeof x === 'string' && Object.hasOwn(RENAMED, x) ? RENAMED[x] : x);
+
 function fixSettings(x: unknown): Settings {
   const b = newProfile().settings;
-  const s = isRec(x) ? x : {};
+  const s0: Record<string, unknown> = isRec(x) ? x : {};
+  const s: Record<string, unknown> = { ...s0, phosphor: renamed(s0.phosphor), clicks: renamed(s0.clicks), bootScreen: renamed(s0.bootScreen) };
   const bi = isRec(s.bios) ? s.bios : {};
   return {
     sound: flag(s.sound, b.sound),
@@ -198,7 +206,7 @@ export function fixProfile(p: Partial<Profile> | null | undefined): Profile {
     chapters: fixChapters(p.chapters),
     secrets: Array.isArray(p.secrets) ? p.secrets.filter((x) => typeof x === 'string') : [],
     notes: typeof p.notes === 'string' ? p.notes : '',
-    owned: Array.isArray(p.owned) ? p.owned.filter((x) => typeof x === 'string') : [],
+    owned: Array.isArray(p.owned) ? p.owned.filter((x) => typeof x === 'string').map((x) => renamed(x) as string) : [],
     mail: fixMail(p.mail),
     patienceDeals: whole(p.patienceDeals),
     achieved: Array.isArray(p.achieved) ? [...new Set(p.achieved.filter((x): x is string => typeof x === 'string' && x.length <= 40))].slice(0, 200) : [],
