@@ -60,7 +60,7 @@ export const BOX: Product = {
 
 export const HINT_PACKS: Product[] = [
   { id: 'hints_10', kind: 'tokens', label: '10 TOKENS', title: 'HINT PACK', contents: '10 hint tokens',
-    blurb: 'Ten hint tokens. A token pays for the last line of a hint, the one that says exactly what to type. They never run out.', price: '£0.99', status: 'sale', tokens: 10, mobileWebOnly: true },
+    blurb: 'Ten hint tokens. A token pays for the last line of a hint, the one that says exactly what to type. They never run out.', price: '£1.49', status: 'sale', tokens: 10, mobileWebOnly: true },
   { id: 'hints_50', kind: 'tokens', label: '50 TOKENS', title: 'HINT PACK', contents: '50 hint tokens',
     blurb: 'Fifty hint tokens, for less each. They never expire and work on any chapter.', price: '£2.99', status: 'sale', tokens: 50, mobileWebOnly: true },
 ];
@@ -74,7 +74,7 @@ export const MEMBERSHIPS: Product[] = [
 ];
 
 const theme = (id: string, label: string, title: string, blurb: string): Product =>
-  ({ id: `theme_${id}`, kind: 'cosmetic', label, title, contents: 'Screen theme', blurb, price: '£0.99', status: 'sale', cosmetic: { type: 'theme', value: id } });
+  ({ id: `theme_${id}`, kind: 'cosmetic', label, title, contents: 'Screen theme', blurb, price: '£1.49', status: 'sale', cosmetic: { type: 'theme', value: id } });
 
 /** Screen themes, the CRT effect, keyboard clicks and boot screens. The green, amber and white screens stay free. */
 export const COSMETICS: Product[] = [
@@ -82,15 +82,15 @@ export const COSMETICS: Product[] = [
   theme('plasma', 'PLASMA', 'PLASMA ORANGE', 'The hot orange glow of a gas-plasma laptop screen.'),
   theme('paper', 'PAPER LCD', 'PAPER-WHITE LCD', 'Dark grey text on a pale, faintly green LCD, like a 1990s palmtop in daylight.'),
   { id: 'fx_crt', kind: 'cosmetic', label: 'CRT GLASS', title: 'CRT CURVE AND BLOOM', contents: 'Screen effect',
-    blurb: 'Bulging glass, a stronger glow and a slow flicker. Switch it on or off in Settings.', price: '£0.99', status: 'sale', cosmetic: { type: 'crt', value: 'crt' } },
+    blurb: 'Bulging glass, a stronger glow and a slow flicker. Switch it on or off in Settings.', price: '£1.49', status: 'sale', cosmetic: { type: 'crt', value: 'crt' } },
   { id: 'clicks_modelm', kind: 'cosmetic', label: 'MODEL M', title: 'MODEL M KEYBOARD', contents: 'Keyboard click sound',
-    blurb: 'The loud, springy click of a 1987 buckling-spring keyboard.', price: '£0.99', status: 'sale', cosmetic: { type: 'clicks', value: 'modelm' } },
+    blurb: 'The loud, springy click of a 1987 buckling-spring keyboard.', price: '£1.49', status: 'sale', cosmetic: { type: 'clicks', value: 'modelm' } },
   { id: 'clicks_typewriter', kind: 'cosmetic', label: 'TYPEWRITER', title: 'TYPEWRITER KEYS', contents: 'Keyboard click sound',
-    blurb: 'A sharp clack for every key, with a bell on ENTER.', price: '£0.99', status: 'sale', cosmetic: { type: 'clicks', value: 'typewriter' } },
+    blurb: 'A sharp clack for every key, with a bell on ENTER.', price: '£1.49', status: 'sale', cosmetic: { type: 'clicks', value: 'typewriter' } },
   { id: 'boot_pentium', kind: 'cosmetic', label: 'PENTIUM', title: '1995 BOOT SCREEN', contents: 'Start-up screen',
-    blurb: 'Power on a newer, faster PC: a 1995 BIOS banner and a 90MHz processor.', price: '£0.99', status: 'sale', cosmetic: { type: 'boot', value: 'pentium' } },
+    blurb: 'Power on a newer, faster PC: a 1995 BIOS banner and a 90MHz processor.', price: '£1.49', status: 'sale', cosmetic: { type: 'boot', value: 'pentium' } },
   { id: 'boot_286', kind: 'cosmetic', label: '286', title: '1988 BOOT SCREEN', contents: 'Start-up screen',
-    blurb: 'Power on a 12MHz 286 from 1988, as slow and as proud as it was.', price: '£0.99', status: 'sale', cosmetic: { type: 'boot', value: '286' } },
+    blurb: 'Power on a 12MHz 286 from 1988, as slow and as proud as it was.', price: '£1.49', status: 'sale', cosmetic: { type: 'boot', value: '286' } },
 ];
 
 /** Every cosmetic in one order, for less than buying them one by one. */

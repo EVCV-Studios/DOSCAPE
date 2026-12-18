@@ -300,7 +300,7 @@
     [[["sys","MEMORY CLEARED. REBOOTING..."],["text",""],["sys","CHAPTER 1: THE CELL"],["text",""],["text","You wake on cold concrete."],["text","Your head is pounding. You have no memory of how you got here."],["text",""],["text","It is pitch black. The air is cold and smells of rust."],["text","You can't see your own hands."],["text",""],["dim","(Type HELP if you are new to this.)"]],{"room":"cell","flags":{},"moves":0,"chapter":1}],
     [[["sys","SOUND OFF."]],{"sound":false}],
     [[["sys","\u0000CLS"]],{}],
-    [[["sys","DOSCAPE v0.4 - a text escape room."],["dim","Published by EVCV Studios. (C) EVCV Limited."],["dim","Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack"],["dim","by VileR (int10h.org), CC BY-SA 4.0."]],{}],
+    [[["sys","DOSCAPE v1.0 - a text escape room."],["dim","Published by EVCV Studios. (C) EVCV Limited."],["dim","Screen font: IBM VGA 8x16 from the Oldschool PC Font Pack"],["dim","by VileR (int10h.org), CC BY-SA 4.0."]],{}],
     [[["text","I don't know how to dance."]],{"moves":4}],
     [[["text","I don't know how to jump."]],{"moves":4}],
     [[["text","I don't know how to kick."]],{"moves":4}],
