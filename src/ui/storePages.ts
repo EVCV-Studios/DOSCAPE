@@ -18,6 +18,7 @@ import { BRAND as B } from '../brand';
 import { SHOP_NUMBER } from '../engine/mail';
 import { ownsChapterDisk, CHAPTERS_PER_DISK } from '../diskgate';
 import { getChapter } from '../engine/chapters';
+import { legalItems } from './legalLinks';
 
 const back = (app: App): Item => ({ label: 'Back', act: () => app.menu.back(), info: () => 'Return to the previous menu.' });
 
@@ -174,6 +175,7 @@ export function membershipPage(app: App): Page {
         ...(st === 'active' ? ['Order again to add more time.'] : []),
         '',
         'Disks you buy outright stay yours when a membership ends.',
+        'Memberships renew automatically until you cancel them.',
       ];
     },
     items: () => [
@@ -181,6 +183,7 @@ export function membershipPage(app: App): Page {
         label: m.title.replace(`${B.net} `, ''), value: () => displayPrice(m) + (m.days === 365 ? '/yr' : '/mo'),
         info: () => m.blurb, act: () => app.menu.open(productPage(app, m)),
       })),
+      ...legalItems(),
       back(app),
     ],
   };
@@ -216,6 +219,7 @@ export function productPage(app: App, p: Product): Page {
       ...(p.mobileWebOnly ? ['', 'Mobile and web only.'] : []),
       ...(p.kind === 'tokens' ? ['', `You have: ${tokenText(app.profile)}`] : []),
       ...(p.kind === 'member' && isMember(app.profile) ? ['', `You are a member until ${when(app.profile.member!.until)}.`] : []),
+      ...(p.kind === 'member' ? ['', `${displayPrice(p)} ${p.days === 365 ? 'a year' : 'a month'}. Renews automatically until you cancel it.`] : []),
     ],
     items: () => {
       if (p.kind !== 'tokens' && p.kind !== 'member' && owns(app.profile, p.id)) return [{ label: 'Already in your collection', disabled: () => true }, back(app)];
@@ -223,6 +227,7 @@ export function productPage(app: App, p: Product): Page {
       if (app.billing.kind === 'none') return [{ label: `Buy on the ${storefrontName(CHANNEL === 'itch' ? 'itch' : 'steam')} page`, disabled: () => true }, back(app)];
       return [
         { label: p.kind === 'member' && isMember(app.profile) ? 'Add more time' : 'Order', value: () => displayPrice(p), info: () => (app.billing.kind === 'stripe' ? 'Opens a secure card page.' : 'Opens the store to pay.'), act: () => app.menu.open(orderPage(app, p)) },
+        ...(p.kind === 'member' ? legalItems() : []),
         back(app),
       ];
     },
@@ -251,6 +256,7 @@ function orderPage(app: App, p: Product): Page {
           act: () => { void pay(app, p); },
         } satisfies Item
         : { label: 'Pay now', value: () => displayPrice(p), info: () => 'Opens the payment screen.', act: () => { void pay(app, p); } } satisfies Item,
+      ...(p.kind === 'member' ? legalItems() : []),
     ],
   };
 }

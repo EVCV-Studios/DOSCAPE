@@ -28,6 +28,7 @@ import { achievements, unlockedCount } from '../engine/achievements';
 import { glyphCounts } from '../engine/glyphs';
 import { solvedCount } from '../engine/mailstate';
 import { BOOK } from '../engine/mailbook';
+import { legalItems } from './legalLinks';
 import { BRAND as B } from '../brand';
 
 export interface App {
@@ -406,6 +407,6 @@ function aboutPage(app: App): Page {
       'This machine has more on its hard drive than you might think.',
       ...(isSupporter(app.profile) ? ['', `SUPPORTERS: ${app.profile.name}. Thank you for backing ${B.game}.`] : []),
     ],
-    items: () => [back(app)],
+    items: () => [...legalItems(), back(app)],
   };
 }
