@@ -22,12 +22,12 @@
 #   scripts or eval. connect-src adds the LOCKNET server and Stripe Checkout is
 #   reached by a full-page redirect (no frame, no script). Only our own pages may
 #   frame the site: the home page shows the game at /play/ in a frame.
-#   LOCKNET's address isn't fixed yet: when it is, add it to connect-src here
-#   and in the /play/* rule (e.g. https://locknet.playdoscape.com).
+#   LOCKNET is https://locknet.playdoscape.com (live 19 Dec 2026), in connect-src
+#   here and in the /play/* rule.
 #   Keep in step with docs/WEBSITE.md.
 # - HSTS: browsers only ever use HTTPS for this domain.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com https://locknet.playdoscape.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
@@ -44,4 +44,4 @@
 # policy stops the browser loading it here (tests/site.test.ts checks).
 /play/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://locknet.playdoscape.com; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests

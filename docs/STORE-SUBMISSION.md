@@ -107,6 +107,8 @@ Privacy Policy URL: `https://playdoscape.com/legal/privacy-policy` (already set)
 - Tracking: **No** (no data used for tracking, no ad network). No tracking-domain list needed.
 - Publish. Repeat nothing for iPad: it is one app.
 
+> **Status (19 Dec 2026):** answers entered on 18 Dec and **published** on 19 Dec. Apple's form calls the Purchases type **Purchases > Purchase History**. After the reload each type showed "Used for App Functionality", "Linked to the user's identity", tracking "No".
+
 `ios/App/App/PrivacyInfo.xcprivacy` declares the same four data types (linked, not tracking, app functionality), so the manifest and these answers agree. Change both together.
 
 ### A3. Age rating (App Information > Age Rating > Edit)
@@ -129,6 +131,8 @@ Apple's questionnaire now ends in 4+, 9+, 13+, 16+ or 18+ ([Apple](https://devel
 Expected result: **4+**. You may raise it: the next page lets you set a higher "age rating override", and
 LOCKNET accounts are for 13+, so **13+** is a defensible choice. Either way the answers above stay the same.
 Also set **Made for Kids: No**.
+
+> **What the real form looks like (18 Dec 2026):** the questionnaire has seven steps and some extra questions beyond the table: Age Assurance, Social Media, "Social Media Disabled for Users Under 13", Shared Location and Dating and Relationships. All were answered No/None. Result entered: **4+** in 172 countries (Brazil shows L; Korea shows ALL and offers an "Add RCN" link; Vietnam is shown separately). Age Categories and the 13+ override are left at "Not Applicable": raising it to 13+ is the owner's optional choice. Saved.
 
 ### A4. Content rights (App Information > Content Rights)
 **Does your app contain, show, or access third-party content?** Answer **No**: story, puzzles, art, music and sounds are the studio's own. Fonts and code libraries are licensed, not "content" in Apple's sense (their licences are in `site/legal/third-party-licences.md`; if any sound or art was bought from a third party, answer Yes and say you hold the rights).
@@ -196,6 +200,8 @@ The first purchases must go in with an app version (`BILLING.md` step 3).
 2. For each of the 15 products (the two subscriptions come next): App Store Connect > the app > **Monetization > In-App Purchases** > the product > **Review Information** > **Screenshot**: upload its PNG; add **Review Notes** ("The product's page in the in-game shop, which opens by dialling the shop's modem number from the start screen; purchase through the standard Apple sheet"). The 15 products are `disk02`, `pack01`, `boxset`, `hints_10`, `hints_50`, `theme_mainframe`, `theme_plasma`, `theme_paper`, `fx_crt`, `clicks_spring`, `clicks_typewriter`, `boot_1995`, `boot_286`, `retro_pack`, `supporter`.
 3. For the two subscriptions (`locknet_monthly`, `locknet_yearly`): **Monetization > Subscriptions > LOCKNET Membership** > each subscription > **Review Information** > screenshot (`locknet_monthly.png`, `locknet_yearly.png`). Also check the group has a display name and localisation, and that the subscription page shows the price, renewal terms and links to Terms and Privacy (Apple requires them in the app and on the listing: `https://playdoscape.com/legal/terms-of-service`, `https://playdoscape.com/legal/privacy-policy`; put them in the app description too if the shop does not show them).
 4. Each product should now say **Ready to Submit**.
+
+> **Status (19 Dec 2026):** all 17 screenshots (15 products + 2 subscriptions, iPhone 6.3") uploaded with review notes and saved. Each page now offers **Add for Review**; the list still says "Prepare for Submission" until they are attached to the version (step 5).
 5. On the version page scroll to **In-App Purchases and Subscriptions** > **+** > tick all of them so they go with this version.
 
 ### A9. Submit
@@ -225,6 +231,9 @@ play.google.com/console > DOSCAPE.
 | **Advertising ID** | **No**, the app does not use an advertising ID |
 | **News apps** | **No** |
 | **Account deletion** (inside Data safety or its own form) | URL `https://playdoscape.com/legal/delete-account`; the app also has in-app deletion |
+| **App-level trader status and Terms of Service** (new form, appears under "Need attention") | Not in the original answers. It is a legal declaration, so it was left for the owner: confirm the trader status applies to this app (EVCV is a business) and optionally give the Terms of Service link |
+
+> **Status (18 Dec 2026):** done and saved as draft: Privacy policy, Ads (No), App access (the form is a Yes/No "is any part restricted" question; answered No), Target audience, Data safety, Advertising ID (No), Government apps (No), Financial features (none), Health (none). **Not done:** Content rating (B2) and the trader declaration. The "Need attention" list should now hold just those two (it was not re-read after the Health save).
 
 ### B2. Content rating (IARC questionnaire)
 App content > **Content rating > Start questionnaire**. Email `support@playdoscape.com`, category **Game** (not "Utility" or "Reference").
@@ -242,10 +251,12 @@ App content > **Content rating > Start questionnaire**. Email `support@playdosca
 | Gambling, simulated gambling | **No** |
 | Is the app mainly for kids / "Families" | **No** |
 
+> **Not done by the assistant:** step 1 (Category) has a required checkbox "I agree to the Terms of Use as outlined by the International Age Rating Coalition (IARC)". That accepts terms, so the owner has to tick it. The console already shows an "Incomplete questionnaire, in progress" entry with the form empty. Fill email, tick Game and the checkbox, answer the table, and check the final button says Save (if it says Submit, that is still fine for a rating, it is not a store review).
+
 Expect low ratings everywhere (PEGI 3 / ESRB Everyone / USK 0 or the like). Rating is about content; it does not conflict with the 13+ audience below.
 
 ### B3. Target audience and content
-- **Target age groups: tick 13-15, 16-17 and 18 and over only.** Do **not** tick any under-13 group.
+- **Target age groups: tick 13-15, 16-17 and 18 and over only.** Do **not** tick any under-13 group. (Done 18 Dec 2026. The real form skips the "appeal to children" step once only 13+ groups are ticked.)
 - Why: LOCKNET accounts and their data handling are for people aged 13 or over (privacy policy 2.2.5, 9.0.1; `site/legal/childrens-privacy.md`), and the shop asks under-18s to get a parent's permission. Ticking an under-13 group would put the app under Google's Families policy (no personal-data collection from children, certified SDKs, family-friendly ads and more), which the cloud save and accounts do not meet. The *content* is mild and the game is just as fine for a child, but the declared audience has to match the data practices.
 - **Does your app appeal to children?** **No** (text-only, retro-PC theme with adult-leaning jokes; no cartoon characters or kid-focused art).
 - Store presence: the app is not in the Designed for Families programme. Leave it off.
@@ -268,8 +279,11 @@ Expect low ratings everywhere (PEGI 3 / ESRB Everyone / USK 0 or the like). Rati
 6. **Shared**: none. Payment processors (Google Play, Apple, Stripe) act on their own as the payment service and are not "sharing" of the app's data in Google's definition; Cloudflare hosts LOCKNET as a service provider (also not sharing). Say "No" to sharing.
 7. Preview the generated card and save.
 
+> **Status (18 Dec 2026): done and saved as draft.** The real form has five steps (Overview, Data collection and security, Data types, Data usage and handling, Preview). Account creation method: "Username and password". Delete-account URL entered. The preview showed "No data shared with third parties" and collected: User IDs, Purchase history, App interactions, Other user-generated content.
+
 ### B5. Store settings and listing
 - **Grow > Store presence > Store settings:** **App category: Game > Puzzle**; tags: Escape room, Puzzle, Adventure, Retro (up to 5). **Store listing contact details:** email `support@playdoscape.com`, website `https://playdoscape.com`; phone optional.
+> **Status (18 Dec 2026):** category Game > Puzzle and tags saved. The Play tag list has **no "Retro" tag**, so the tags are **Adventure, Escape the room, Puzzle**. **Contact details are not saved**: that dialog only offers "Save and publish" and warns "This change will be published immediately", so the assistant cancelled it. Owner: enter `support@playdoscape.com` and `https://playdoscape.com` and press Save and publish (the app has no live release yet).
 - **Store listing** text, icon, feature graphic and the three screenshot sets are already saved as draft (`STORE-LISTING.md`). Press **Save** and check **Publishing overview** shows no errors.
 - **Pricing and distribution (Release > Setup > ... > Pricing and distribution, or App pricing):** **Free**. Countries: all, or pick. Content guidelines and US export laws: tick both. Contains ads: No.
 - **App signing:** Play App Signing is on (the upload key is DOSCAPE's own; see `RELEASING.md`). Keep the `.jks` backup.
@@ -311,11 +325,13 @@ Product ids cannot be changed or reused after creation: copy them exactly.
 Exactly **one base plan** per subscription (the app uses the first offer), then **Activate** each base plan. Benefits text: "Every released disk, unlimited hints, the Daily archive".
 Do not create `disk03`, `disk04`, `disk05` or `pack02` until they go on sale.
 
+> **Status (18 Dec 2026): already in place.** The console already lists all 15 one-time products (each Active, 1 purchase option, 174 countries; `disk02` checked: UK GBP 2.99) and both subscriptions with one active base plan each (`yearly` checked: Active, 175 countries). Names in Play use the unbranded wording (e.g. "Entertainment Pack 1"). Nothing was created or changed. Remaining items in the paragraph above (license testing, real-time notifications, service-account permissions) were not checked.
+
 Also: **Setup > License testing** (add your Google account), and the **Real-time developer notifications** topic (`LOCKNET.md` "Google Play" step 2), and the service account's **View financial data** and **Manage orders and subscriptions** permissions.
 
 ### B7. Closed testing: 12 testers for 14 days
 - **The rule (verified):** Google's help page says developers with **personal** accounts created **after 13 November 2023** must run a closed test with **at least 12 testers opted in continuously for at least 14 days** before they can apply for production access ([Google Play Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
-- **Organisation accounts:** the Google page only mentions *personal* accounts; it neither states an exemption for organisation accounts nor says they are covered. Several third-party write-ups say organisation accounts are exempt ([Android Authority](https://www.androidauthority.com/google-play-app-testing-requirement-3510580), [Choicely](https://www.choicely.com/blog/google-play-12-tester-rule)), but I could not confirm it from Google. **Check in your own console:** Dashboard > "Release your app" / "Publish your app" checklist. If the **"Test your app with at least 12 testers for 14 days"** item is **not** shown (or production release is not locked), the account is exempt. EVCV Limited is a company, so DOSCAPE should be on an organisation account (needs a D-U-N-S number).
+- **Organisation accounts:** the Google page only mentions *personal* accounts; it neither states an exemption for organisation accounts nor says they are covered. Several third-party write-ups say organisation accounts are exempt ([Android Authority](https://www.androidauthority.com/google-play-app-testing-requirement-3510580), [Choicely](https://www.choicely.com/blog/google-play-12-tester-rule)), but I could not confirm it from Google. **Check in your own console:** Dashboard > "Release your app" / "Publish your app" checklist. If the **"Test your app with at least 12 testers for 14 days"** item is **not** shown (or production release is not locked), the account is exempt. EVCV Limited is a company, so DOSCAPE should be on an organisation account (needs a D-U-N-S number). **Checked 18 Dec 2026:** the Play Console home page labels the developer account "EVCV Studios, Organisation account". Still read the Dashboard checklist for the 12-tester item.
 - **If it applies**, do this now, because the 14 days cannot be shortened:
   1. Release > Testing > **Closed testing > Create track** (default "Closed testing - Alpha").
   2. **Testers > Create email list**: add at least 12 (aim for 15+: if one drops out below 12 the count can restart) Google-account emails of people who will really install it.

@@ -117,6 +117,8 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId, r
 
 ## Deploying
 
+**Live since 19 December 2026** at https://locknet.playdoscape.com (Worker `locknet`, D1 `locknet` in WEUR, config in the git-ignored `server/wrangler.production.toml`). Pre-launch it accepts test purchases (`ACCEPT_TEST_PURCHASES = "true"`) and has no Stripe or Google secrets yet. Before 1 February 2027: set `ACCEPT_TEST_PURCHASES = "false"` and `STRIPE_TAX_MODE`, then redeploy.
+
 You need a Cloudflare account. The Workers **Paid** plan (about 5 US dollars a month) is recommended: see Costs.
 
 ```bash

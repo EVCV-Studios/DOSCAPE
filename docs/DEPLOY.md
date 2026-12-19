@@ -52,7 +52,9 @@ Check: https://playdoscape.com loads with a padlock.
 
 In the domain's dashboard: **Email → Email Routing → Get started**, add your
 inbox as the destination (click the link Cloudflare emails), then rules for
-`support@`, `legal@` and `privacy@` forwarding to it.
+`support@`, `legal@`, `privacy@`, `developer@` (sign-ups for the social accounts),
+`review@` (App Review and store contact) and `press@` (press kit), each forwarding to
+evcvltd@gmail.com. All six are live (19 December 2026), the same set as TardiGeddon plus `press@`.
 
 Check: an email to support@playdoscape.com arrives.
 

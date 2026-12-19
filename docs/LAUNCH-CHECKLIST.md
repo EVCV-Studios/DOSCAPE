@@ -1,6 +1,6 @@
 # Launch checklist
 
-Status as of 18 December 2026. Ticks mean done and checked.
+Status as of 19 December 2026. Ticks mean done and checked.
 
 **Launch: Monday 1 February 2027, 09:00 UK** on iPhone, Android and the web (`VITE_DAILY_EPOCH=2027-02-01`; never change it after launch).
 
@@ -20,7 +20,7 @@ Status as of 18 December 2026. Ticks mean done and checked.
 - [ ] Mailing-list tool and sender address (templates in PRESS.md assume double opt-in).
 - [ ] Review-key/code budget for press and creators.
 - [ ] A one-line statement on AI use (asked by Steam, IFDB and press).
-- [ ] Play account type (personal or organisation): decides the 12-tester, 14-day closed test.
+- [x] Play account type: organisation ("EVCV Studios, Organisation account"). Still check the Dashboard for the 12-tester, 14-day closed test item.
 
 ## Store setup
 
@@ -33,20 +33,24 @@ Status as of 18 December 2026. Ticks mean done and checked.
 - [ ] A 1.0.0 build (every build so far says 0.4.0; the next CI build after this branch merges will be 1.0.0)
 - [x] Screenshots: iPhone 6.3" (1206x2622, the size this App Store Connect asks for) and iPad 13", five each (files in art/store/screens)
 - [x] In-app purchases: the 15 on-sale products, with prices (UK base), all countries and English (U.K.) names
-- [ ] Each purchase and subscription still needs a review screenshot before submission
+- [x] Review screenshots and notes for all 15 purchases and both subscriptions (19 Dec)
+- [x] In-game links to the privacy policy and terms (PR 43, merged 19 Dec; Android 84, iOS 34): LOCKNET pages, both plans, the order form and ABOUT
 - [ ] Coming-soon products (disk03-05, pack02) are not created yet; add them when they go on sale
 - [x] LOCKNET subscription group: Yearly £14.99 (level 1), Monthly £1.99 (level 2), group name "LOCKNET Membership"
 - [x] `PrivacyInfo.xcprivacy` declares the same data types as the App Privacy answers
-- [ ] App Privacy, age rating, content rights, pricing (free) and availability
+- [x] Age rating (4+), content rights, pricing (free) and availability (175 countries): saved
+- [x] App Privacy: published 19 Dec
 - [ ] App Review notes with the codes reviewers need (kept out of the repo)
 - [ ] Submit 1.0.0 with the in-app purchases attached (the first purchases must go with an app version)
 
 ### Play Console
 - [x] Store listing text, icon and feature graphic (saved as draft)
 - [x] Phone, 7" and 10" screenshots (five each, saved as draft)
-- [ ] App content: privacy policy, app access, ads, content rating, target audience, data safety, government apps, financial features, health
-- [ ] Store settings: category Puzzle, contact details
-- [ ] In-app products and the LOCKNET subscription (one base plan each)
+- [x] App content: privacy policy, app access, ads, target audience, data safety, advertising ID, government apps, financial features, health (saved as draft)
+- [x] App content: content rating (19 Dec: PEGI 3 / ESRB Everyone / 3+; Brazil 14+ for in-app purchases) and trader status with the terms link (owner saved)
+- [x] Store settings: category Puzzle and tags (Adventure, Escape the room, Puzzle; Play has no "Retro" tag)
+- [ ] Store settings: contact details (email and website): the dialog only offers "Save and publish", left for the owner
+- [x] In-app products (15) and the LOCKNET subscriptions (one active base plan each): already in the console
 - [ ] Closed test with 12 testers for 14 days (needed before production on a new personal account; check whether it applies to the organisation account)
 - [ ] Production release
 
