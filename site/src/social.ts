@@ -26,7 +26,7 @@ export interface Social {
 export const ACCOUNTS: Social[] = [
   // Discord goes through our own short link (site/public/_redirects): set the
   // invite there first, then flip `live`.
-  { id: 'discord', label: 'Discord', handle: 'DOSCAPE server', href: 'https://playdoscape.com/discord', live: false },
+  { id: 'discord', label: 'Discord', handle: 'DOSCAPE server', href: 'https://playdoscape.com/discord', live: true },
   { id: 'youtube', label: 'YouTube', handle: '@DOSCAPE', href: 'https://www.youtube.com/@DOSCAPE', live: false },
   { id: 'tiktok', label: 'TikTok', handle: '@doscape', href: 'https://www.tiktok.com/@doscape', live: false },
   { id: 'bluesky', label: 'Bluesky', handle: '@playdoscape.com', href: 'https://bsky.app/profile/playdoscape.com', live: false },

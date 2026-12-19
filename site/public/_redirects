@@ -7,9 +7,7 @@
 /faq /support 301
 /privacy /legal/privacy-policy 301
 /terms /legal/terms-of-service 301
-# PLACEHOLDER: the Discord invite does not exist yet, so /discord goes to Help.
-# When the server is open, replace /support below with the permanent invite
-# (https://discord.gg/xxxxxx, never expires, no use limit) and THEN set
-# `live: true` for Discord in site/src/social.ts (docs/WEBSITE.md, "Social").
-# tests/site.test.ts fails if Discord is live while this still points at /support.
-/discord /support 302
+# The DOSCAPE server's permanent invite (never expires, no use limit, lands in
+# #welcome). If it ever changes, change it here only; 302 so it can move.
+# tests/site.test.ts checks this is a discord.gg invite while Discord is live.
+/discord https://discord.gg/v3Mbu5EUf 302

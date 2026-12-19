@@ -2,7 +2,13 @@
 
 The plan for DOSCAPE's Discord: the account, the server, the **spoiler
 policy**, and every piece of text to paste in. Shared names, bios and rules are in
-[README.md](README.md). **Nothing is created yet.**
+[README.md](README.md).
+
+**Live since 19 December 2026:** the server exists (owner account `playdoscape`),
+built from the TardiGeddon community template and adapted to this plan.
+Sections 3 to 8 and 10 are done; playdoscape.com/discord points at the permanent
+invite. Still to do: Onboarding (section 9), Rules Screening, and turning on
+"Require 2FA for moderator actions" once the owner account has two-step sign-in.
 
 Work through it top to bottom. Each step says where the setting is in Discord, but
 Discord moves things around; if a menu has changed, search the setting's name in
