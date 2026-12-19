@@ -1,8 +1,13 @@
-# YouTube: @DOSCAPE
+# YouTube: @PlayDOSCAPE
 
 Everything to set up the channel and its first month of videos. Shared names,
 bios and rules are in [README.md](README.md); pictures are in `art/social/`.
-**Not created yet.** Handle to try: `@DOSCAPE`, then `@PlayDOSCAPE`.
+**Live since 19 December 2026:** https://www.youtube.com/@PlayDOSCAPE (`@DOSCAPE`
+was taken). A Brand Account under the EVCV Limited Google account, not
+`developer@playdoscape.com`. Done: picture, banner, description, links, contact
+email, country, keywords, "not made for kids", upload defaults (sections 3 and 6),
+blocked words and holding link comments. Still to do: add a personal account as
+Owner (Permissions), verify by phone, playlists and layout once videos exist.
 
 Most settings are in **YouTube Studio** (studio.youtube.com), Settings or Customisation.
 
@@ -22,7 +27,7 @@ Most settings are in **YouTube Studio** (studio.youtube.com), Settings or Custom
 Studio, **Customisation, Basic info**:
 
 - **Name:** DOSCAPE
-- **Handle:** `@DOSCAPE` (or the fallback; note which)
+- **Handle:** `@PlayDOSCAPE` (`@DOSCAPE` was taken)
 - **Description** (paste as is):
 
 > DOSCAPE is a retro text escape room on a 1993 PC. Type your way out.

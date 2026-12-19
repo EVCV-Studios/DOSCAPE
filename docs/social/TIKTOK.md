@@ -36,7 +36,7 @@ Profile, **Edit profile**:
 - **Website:** `https://playdoscape.com/play`. If TikTok doesn't offer the field yet,
   it appears with the business account or at 1,000 followers; until then, don't
   point at a link that isn't there.
-- **Instagram / YouTube:** link YouTube (@DOSCAPE) and Instagram when they exist.
+- **Instagram / YouTube:** link YouTube (@PlayDOSCAPE) and Instagram when they exist.
 
 ## 3. Settings
 

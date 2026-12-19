@@ -19,9 +19,9 @@ box and see. Never assume it's free.
 
 | # | Platform | Handle to try first, then | Status | Guide |
 |---|---|---|---|---|
-| 1 | Discord | server `DOSCAPE`; owner account `doscape` (then `playdoscape`) | Not created, check | [DISCORD.md](DISCORD.md) |
-| 2 | Bluesky | `@playdoscape.com` (our own domain: a DNS record proves it, so nobody else can have it) | Not created | [BLUESKY.md](BLUESKY.md) |
-| 3 | YouTube | `@DOSCAPE`, then `@PlayDOSCAPE` | Not created, check | [YOUTUBE.md](YOUTUBE.md) |
+| 1 | Discord | server `DOSCAPE`; owner account `playdoscape` | Live | [DISCORD.md](DISCORD.md) |
+| 2 | Bluesky | `@playdoscape.com` (our own domain: a DNS record proves it, so nobody else can have it) | Live | [BLUESKY.md](BLUESKY.md) |
+| 3 | YouTube | `@PlayDOSCAPE` | Live | [YOUTUBE.md](YOUTUBE.md) |
 | 4 | TikTok | `@doscape`, then `@playdoscape` | Not created, check | [TIKTOK.md](TIKTOK.md) |
 | 5 | Instagram | `@doscape`, then `@playdoscape` | Not created, check | [PROFILES.md](PROFILES.md#instagram) |
 | 6 | Threads | comes from Instagram: same handle | Not created | [PROFILES.md](PROFILES.md#threads) |
