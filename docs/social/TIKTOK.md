@@ -1,8 +1,13 @@
-# TikTok: @doscape
+# TikTok: @playdoscape
 
 Everything to set up the account and keep it going. Shared names, bios and rules
-are in [README.md](README.md); pictures are in `art/social/`. **Not created yet.**
-Handle to try: `@doscape` (TikTok has no capitals), then `@playdoscape`.
+are in [README.md](README.md); pictures are in `art/social/`.
+
+**Live since 19 December 2026:** https://www.tiktok.com/@playdoscape (the handle
+set at sign-up). Signed up with the EVCV Limited Google account (email sign-up
+demanded a phone number already used elsewhere). Done: name, photo, bio, DMs
+closed to everyone. Still to do in the phone app: Switch to Business Account,
+2-step verification, comment keyword filters (section 3), website link.
 
 TikTok is where a short clip has the best chance of reaching people who've never
 heard of us. A text game is an odd fit for video, and that's the angle: the

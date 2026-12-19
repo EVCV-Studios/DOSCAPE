@@ -22,7 +22,7 @@ box and see. Never assume it's free.
 | 1 | Discord | server `DOSCAPE`; owner account `playdoscape` | Live | [DISCORD.md](DISCORD.md) |
 | 2 | Bluesky | `@playdoscape.com` (our own domain: a DNS record proves it, so nobody else can have it) | Live | [BLUESKY.md](BLUESKY.md) |
 | 3 | YouTube | `@PlayDOSCAPE` | Live | [YOUTUBE.md](YOUTUBE.md) |
-| 4 | TikTok | `@doscape`, then `@playdoscape` | Not created, check | [TIKTOK.md](TIKTOK.md) |
+| 4 | TikTok | `@playdoscape` | Live | [TIKTOK.md](TIKTOK.md) |
 | 5 | Instagram | `@doscape`, then `@playdoscape` | Not created, check | [PROFILES.md](PROFILES.md#instagram) |
 | 6 | Threads | comes from Instagram: same handle | Not created | [PROFILES.md](PROFILES.md#threads) |
 | 7 | Facebook page | page URL `facebook.com/doscape`, then `/playdoscape` | Not created, check | [PROFILES.md](PROFILES.md#facebook-page) |

@@ -28,7 +28,7 @@ export const ACCOUNTS: Social[] = [
   // invite there first, then flip `live`.
   { id: 'discord', label: 'Discord', handle: 'DOSCAPE server', href: 'https://playdoscape.com/discord', live: true },
   { id: 'youtube', label: 'YouTube', handle: '@PlayDOSCAPE', href: 'https://www.youtube.com/@PlayDOSCAPE', live: true },
-  { id: 'tiktok', label: 'TikTok', handle: '@doscape', href: 'https://www.tiktok.com/@doscape', live: false },
+  { id: 'tiktok', label: 'TikTok', handle: '@playdoscape', href: 'https://www.tiktok.com/@playdoscape', live: true },
   { id: 'bluesky', label: 'Bluesky', handle: '@playdoscape.com', href: 'https://bsky.app/profile/playdoscape.com', live: true },
   { id: 'instagram', label: 'Instagram', handle: '@doscape', href: 'https://www.instagram.com/doscape', live: false },
   { id: 'threads', label: 'Threads', handle: '@doscape', href: 'https://www.threads.net/@doscape', live: false },
