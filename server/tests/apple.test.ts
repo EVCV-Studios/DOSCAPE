@@ -27,6 +27,25 @@ const verify = (w: World, transaction: string, productId: string, token?: string
   w.post('/v1/purchases/verify', { platform: 'apple', productId, transaction, ...extra }, { token });
 
 describe('Apple: verifying a signed transaction', () => {
+  it('refreshes only authentic guest purchases and withdraws refunded coverage', async () => {
+    const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+    const w = new World({ ENTITLEMENT_JWK: JSON.stringify(await crypto.subtle.exportKey('jwk', keys.privateKey)) });
+    const refresh = (proof: Record<string, unknown>) => w.post('/v1/purchases/refresh', proof);
+    const proof = (await verify(w, await jws(sub()), 'locknet_monthly')).json.proof;
+    expect(JSON.parse((await refresh(proof)).json.proof.data).grants.member.until).toBe(T0 + 30 * DAY);
+    expect((await refresh({ ...proof, data: proof.data + ' ' })).status).toBe(400);
+    await w.db.prepare("UPDATE purchases SET status = 'revoked' WHERE transaction_id = 'OT1'").run();
+    expect((await refresh(proof)).json).toEqual({ ok: true, proof: null });
+
+    const a = await w.signup('ALICE');
+    const disk = await jws(tx());
+    const guest = (await verify(w, disk, 'disk02')).json.proof;
+    const attached = (await verify(w, disk, 'disk02', a.token)).json.proof;
+    expect((await refresh(guest)).json.proof).toBeNull();
+    expect((await refresh(attached)).status).toBe(400);
+    const snapshot = (await w.get('/v1/entitlements', { token: a.token })).json.proof;
+    expect(JSON.parse(snapshot.data).grants).toEqual({ owned: ['disk02'], member: null, tokens: 0 });
+  });
   it('requires the signed StoreKit owner before attaching a purchase', async () => {
     const w = new World();
     const a = await w.signup('ALICE');

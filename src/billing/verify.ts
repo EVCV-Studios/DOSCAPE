@@ -20,6 +20,7 @@
 
 import type { Grants } from '../entitlements';
 import { productById } from '../store';
+import { purchases, type Proof } from './proofs';
 
 export type Platform = 'apple' | 'google' | 'stripe';
 
@@ -53,6 +54,7 @@ export interface VerifierOptions {
   fetch?: typeof fetch;
   session?: () => Session | null;
   timeoutMs?: number;
+  requireProof?: boolean;
 }
 
 let sessionProvider: () => Session | null = () => null;
@@ -83,12 +85,14 @@ export class Verifier {
   readonly baseUrl: string;
   private readonly fetchFn: typeof fetch;
   private readonly sessionFn: () => Session | null;
+  private readonly requireProof: boolean;
   private readonly timeoutMs: number;
 
   constructor(o: VerifierOptions = {}) {
     this.baseUrl = (o.baseUrl ?? '').trim().replace(/\/+$/, '');
     this.fetchFn = o.fetch ?? ((...a) => fetch(...a));
     this.sessionFn = o.session ?? (() => sessionProvider());
+    this.requireProof = !!o.requireProof;
     this.timeoutMs = o.timeoutMs ?? 15_000;
   }
 
@@ -138,11 +142,22 @@ export class Verifier {
     const grants = sanitizeGrants(body.grants);
     if (!grants || typeof body.transactionId !== 'string' || !body.transactionId) throw new VerifyUnreachable('unreadable reply from server');
     const delivery = typeof body.delivery === 'string' && DELIVERIES.includes(body.delivery) ? (body.delivery as Delivery) : 'none';
+    const cached = await purchases.remember(body.proof);
+    if (this.requireProof && !cached) throw new VerifyUnreachable('offline purchase proof unavailable');
     return { grants, transactionId: body.transactionId, attached: body.attached === true, delivery };
+  }
+
+  async refreshGuest(proof: Proof): Promise<unknown> {
+    const { status, body } = await this.call('/v1/purchases/refresh', {
+      method: 'POST', headers: jsonHeaders(null), body: JSON.stringify(proof),
+    });
+    if (status !== 200 || body?.ok !== true) throw new VerifyUnreachable('refresh unavailable');
+    return body.proof;
   }
 
   /** Ask the server for a Stripe Checkout Session; returns the page to send the player to. */
   async createCheckout(productId: string, returnUrl: string): Promise<string> {
+    if (this.requireProof && !import.meta.env.VITE_ENTITLEMENT_PUBLIC_JWK) throw new VerifyUnreachable('offline purchases unavailable');
     const s = this.session;
     const accountId = s?.accountId;
     const { status, body } = await this.call('/v1/stripe/checkout', {
@@ -166,9 +181,10 @@ export class Verifier {
     if (status >= 400 && status < 500) Verifier.rejected(status, body);
     const grants = status === 200 && body ? sanitizeGrants(body.grants ?? body) : null;
     if (!grants) throw new VerifyUnreachable(`server error (${status})`);
+    await purchases.remember(body?.proof);
     return grants;
   }
 }
 
 /** The verifier for this build: VITE_LOCKNET_URL, or none. */
-export const verifierFromEnv = () => new Verifier({ baseUrl: import.meta.env.VITE_LOCKNET_URL });
+export const verifierFromEnv = (requireProof = false) => new Verifier({ baseUrl: import.meta.env.VITE_LOCKNET_URL, requireProof });
