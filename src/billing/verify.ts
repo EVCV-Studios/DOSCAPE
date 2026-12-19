@@ -5,6 +5,7 @@
 //        -> 200 { ok: true, grants: { owned, member, tokens }, transactionId, attached, delivery }
 //        -> 4xx { ok: false, error }
 //   POST /v1/stripe/checkout   { productId, accountId?, returnUrl } -> { url }
+//   POST /v1/stripe/portal     { returnUrl, sessionId? } -> { url }  (Stripe's customer portal: cancel or change a web membership)
 //   GET  /v1/entitlements      (Authorization: Bearer <session token>) -> { owned, member, tokens, revoked, undelivered }
 //   POST /v1/purchases/claim   { purchaseId, claimId }  (src/locknet/api.ts) -> { grants: { tokens }, delivery }
 //
@@ -149,6 +150,22 @@ export class Verifier {
       method: 'POST',
       headers: jsonHeaders(s),
       body: JSON.stringify({ productId, returnUrl, ...(accountId ? { accountId } : {}) }),
+    });
+    if (status >= 400 && status < 500) Verifier.rejected(status, body);
+    if (status !== 200 || !body || typeof body.url !== 'string' || !body.url) throw new VerifyUnreachable(`server error (${status})`);
+    return body.url;
+  }
+
+  /**
+   * Ask the server for Stripe's customer portal for this player's web membership; returns the page to send them to. A signed-in
+   * account is found by its login; `sessionId` (the Checkout Session id kept from the purchase) finds a membership bought signed out.
+   * A 4xx is a VerifyRejected whose message is the server's code (`no_subscription`: there is no web membership to manage).
+   */
+  async createPortal(returnUrl: string, sessionId?: string): Promise<string> {
+    const { status, body } = await this.call('/v1/stripe/portal', {
+      method: 'POST',
+      headers: jsonHeaders(this.session),
+      body: JSON.stringify({ returnUrl, ...(sessionId ? { sessionId } : {}) }),
     });
     if (status >= 400 && status < 500) Verifier.rejected(status, body);
     if (status !== 200 || !body || typeof body.url !== 'string' || !body.url) throw new VerifyUnreachable(`server error (${status})`);

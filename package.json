@@ -17,7 +17,8 @@
     "site:build": "tsc --noEmit -p site && vite build --config site/vite.config.ts && vite build --config site/vite.config.ts --ssr src/entry-server.tsx --outDir ../dist-ssr --emptyOutDir && node site/prerender.mjs",
     "site:preview": "vite preview --config site/vite.config.ts --port 4174",
     "build:all": "tsc --noEmit && vite build --base=/play/ --outDir dist-play && npm run site:build && node -e \"require('fs').cpSync('dist-play', 'dist-site/play', { recursive: true })\"",
-    "site:serve": "node site/serve-dist.mjs"
+    "site:serve": "node site/serve-dist.mjs",
+    "store:iap-shots": "node scripts/iap-review-shots.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

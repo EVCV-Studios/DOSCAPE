@@ -75,6 +75,10 @@ Base URL: `VITE_LOCKNET_URL` (no trailing slash needed).
   `{CHECKOUT_SESSION_ID}` template (`server/src/returnUrls.ts`) and `tests/stripeReturn.test.ts`
   feeds those addresses to `StripeBilling.handleReturn`, so the two halves cannot drift apart.
   (`product` is a convenience: the server checks the session's own product against it.)
+- `POST /v1/stripe/portal` body `{ returnUrl, sessionId? }` -> `{ url }`: Stripe's customer portal for the caller's web membership (cancel, change card, invoices).
+  The server finds the membership by the login (`Authorization: Bearer`), or, for one bought signed out, by `sessionId` (the Checkout Session id of the membership receipt):
+  a membership that belongs to an account opens only for a login as that account. `404 no_subscription` when there is no Stripe membership
+  (it may be an App Store or Google Play one). `POST /v1/stripe/checkout` answers `409 already_member` to a signed-in account that already holds a Stripe subscription that is not revoked (whatever its recorded end), and `DELETE /v1/accounts/me` answers `409 active_subscription` while one is still billing: cancel it with Manage membership first.
 - `GET /v1/entitlements` with `Authorization: Bearer <session token>` -> `{ owned, member, tokens, revoked, undelivered }`
   (the client also accepts the grants inside `{ grants }`). `tokens` is the total ever bought, for information: it is never added to a
   wallet. `undelivered: [{ purchaseId, tokens }]` lists hint packs paid for and never delivered; the game collects them
@@ -168,18 +172,19 @@ the Android project.
 
 ## Stripe (web)
 
-Stripe is run by the LOCKNET server; the client holds no key.
+Stripe is run by the LOCKNET server; the client holds no key. **The owner's walkthrough, from creating the account to going live, is
+`docs/STRIPE-SETUP.md`.** In short:
 
-1. Create the account (UK) and switch on **Test mode** first.
-2. Product catalogue: one Product per id from the table with the id in its metadata
-   (e.g. `product_id = disk02`, or use Stripe's lookup key) so the server can map a
-   Checkout Session back to the id. One-time GBP prices for everything except
-   LOCKNET; recurring GBP prices (monthly £1.99, yearly £14.99) for `locknet_monthly`
-   and `locknet_yearly`. Tax: turn on Stripe Tax or set UK VAT on the prices (prices
-   include VAT).
-3. Webhook endpoint on the LOCKNET server for `checkout.session.completed`,
-   `invoice.paid`, `customer.subscription.updated/deleted` and `charge.refunded`.
-4. Customer portal (Settings -> Billing -> Customer portal) so members can cancel.
+1. Create the Stripe account (UK, EVCV Limited) and work in **test mode** first.
+2. `npx tsx scripts/stripe-setup.ts --webhook-url https://<locknet address>` makes one Product per product id (Stripe id `doscape_<product id>`,
+   metadata `product_id` and `app=doscape`) with a GBP Price (`lookup_key` = the same id, tax inclusive, recurring monthly / yearly for the two memberships), the webhook
+   endpoint for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created`, and the Customer Portal (members can cancel). It reads
+   the prices from `src/catalog.ts`, can be run again safely, and prints the `STRIPE_PRICES` setting and the webhook signing secret.
+3. Tax: `STRIPE_TAX_MODE` on the Worker is `managed_payments`, `stripe_tax` or `none` and **must be set when the key is a live one** (the Worker refuses to sell otherwise): see `docs/STRIPE-SETUP.md`, "Tax and VAT". `npx tsx scripts/stripe-setup.ts --check --tax-mode <mode>` proves, with a test key, that Stripe accepts the checkout that mode sends.
+4. Checkout asks the buyer to confirm "deliver now, I lose my right to cancel" (terms of service checkbox; the Terms of Service URL must be set in
+   Stripe's public details). Not used with Managed Payments, where Stripe is the seller.
+5. A member of the web build changes or cancels their membership with **Manage membership** (the Customer Portal), never by buying again.
 
 ## Environment variables
 
@@ -192,7 +197,7 @@ Client (build time, in `.env.production` or the CI environment, never secrets):
 | `VITE_PREVIEW_BILLING` | `1` keeps the free preview (dev and test builds only). Never set it in a release |
 
 Server (set on the LOCKNET server, see its own docs for exact names): the Stripe secret
-key and webhook secret, the App Store Server API key (key id, issuer id, `.p8`) and bundle
+key and webhook secret (and the plain settings `STRIPE_PRICES`, `STRIPE_TAX_MODE`, `STRIPE_PORTAL_CONFIG`), the App Store Server API key (key id, issuer id, `.p8`) and bundle
 id `com.evcvstudios.doscape`, and the Google service account JSON with package name
 `com.evcvstudios.doscape`. None of these belong in this repository.
 
@@ -243,9 +248,11 @@ grants in the apps.
 
 ## Open points
 
-- Stripe memberships: "Add more time" for an existing member would start a second
-  subscription. Decide whether the server extends the first or the shop hides the button
-  on the web.
+- ~~Stripe memberships: "Add more time" would start a second subscription.~~ Decided: on the web a member sees **Manage membership**
+  (Stripe's Customer Portal) instead, and the server refuses a second membership for a signed-in account with `409 already_member`. A member who
+  bought signed out can still be sent to the portal (by the receipt's Checkout Session id). Not solved: someone signed out on a new device who
+  has lost the receipt can still buy a second membership; they sign in to LOCKNET first (Restore) and the shop then knows.
+- Stripe tax: choose `STRIPE_TAX_MODE` and register for VAT where needed before taking live payments (`docs/STRIPE-SETUP.md`).
 - A purchase the server rejects stays unfinished with the store (it will be offered
   again on each start and ignored). A refund-before-grant is the usual cause.
 - Steam: LOCKNET membership and DLC mapping need a decision (a Steam subscription is not

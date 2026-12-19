@@ -14,14 +14,17 @@ import { fromHex, hmacSha256, timingSafeEqual } from './crypto';
 import { productById } from './catalog';
 import { sessionOf } from './auth';
 import { rateLimit, LIMITS } from './ratelimit';
-import { getPurchase, recordPurchase, revokePurchase, updatePurchase, type Verified } from './ledger';
+import { activeStripeSubscriptions, eligible, getPurchase, recordPurchase, revokePurchase, updatePurchase, type Verified } from './ledger';
 import { checkoutReturnUrls } from './returnUrls';
+import { checkoutForm, DEFAULT_SITE_URL, termsUrl, TAX_MODES, type TaxMode } from './checkoutParams';
 
 const API = 'https://api.stripe.com/v1';
 /** How far a webhook's timestamp may be from now (seconds). Stripe's own default. */
 export const SIGNATURE_TOLERANCE_SEC = 300;
 
 type Json = Record<string, unknown>;
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 // ── Signature ─────────────────────────────────────────────────────────────
 
@@ -75,6 +78,14 @@ async function stripeCall(ctx: Ctx, method: 'GET' | 'POST', path: string, form?:
   }
   let data: unknown = null;
   try { data = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok || !isPlainObject(data)) {
+    // Say what Stripe complained about (a missing Terms of Service URL, a price in the wrong mode, a key without the right
+    // permission...) in `wrangler tail`: type, code and message only. Never the request, never a key.
+    const err = isPlainObject(data) && isPlainObject(data.error) ? data.error : {};
+    // A 404 "no such ..." (resource_missing) is an ordinary answer for an unknown id and its message repeats the id: type and code only.
+    const missing = res.status === 404 || err.code === 'resource_missing';
+    console.error('stripe call failed', method, path.split('?')[0].replace(/\/(cs|sub|in|cus)_[A-Za-z0-9_]+/g, '/$1_...'), res.status, str(err.type), str(err.code), missing ? undefined : str(err.message)?.slice(0, 200));
+  }
   if (!res.ok || !isPlainObject(data)) throw new HttpError(res.status === 404 ? 404 : 502, res.status === 404 ? 'unknown_transaction' : 'stripe_error');
   return data;
 }
@@ -92,49 +103,120 @@ const DEAD_STATUSES = ['canceled', 'unpaid', 'incomplete_expired', 'incomplete']
 
 // ── POST /v1/stripe/checkout ──────────────────────────────────────────────
 
+/** The player goes back to a page of the game, and only to one of the game's own origins. */
+function checkedReturnUrl(ctx: Ctx, value: unknown): URL {
+  let ret: URL;
+  try { ret = new URL(String(value)); } catch { throw new HttpError(400, 'bad_return_url'); }
+  if (!['https:', 'http:'].includes(ret.protocol) || ret.username || ret.password || !allowedOrigins(ctx.env).includes(ret.origin)) {
+    throw new HttpError(400, 'bad_return_url');
+  }
+  return ret;
+}
+
+const isLiveKey = (key: string | undefined) => /^(sk|rk)_live_/.test(key ?? '');
+
+/**
+ * Who works out the tax: STRIPE_TAX_MODE, one of "none", "stripe_tax", "managed_payments" (see checkoutParams.ts).
+ * With a LIVE key it must be set, "none" included: a blank setting in production is a forgotten decision, not a choice, and selling
+ * without having made it could mean selling without the VAT handling the owner meant. With a test key blank means "none".
+ * Anything else is a configuration mistake: refuse it, never quietly sell without the setting that was meant.
+ */
+export function taxMode(env: { STRIPE_TAX_MODE?: string; STRIPE_SECRET_KEY?: string }): TaxMode {
+  const m = (env.STRIPE_TAX_MODE ?? '').trim().toLowerCase();
+  if (m === '') {
+    if (isLiveKey(env.STRIPE_SECRET_KEY)) throw new HttpError(503, 'not_configured');
+    return 'none';
+  }
+  if ((TAX_MODES as readonly string[]).includes(m)) return m as TaxMode;
+  throw new HttpError(503, 'not_configured');
+}
+
+/** The website the Terms link points at (SITE_URL, default the real site). Never the address the browser says it came from. */
+function siteUrl(env: { SITE_URL?: string }): string {
+  const v = (env.SITE_URL ?? '').trim() || DEFAULT_SITE_URL;
+  try { const u = new URL(v); if (u.protocol === 'https:' || u.protocol === 'http:') return u.origin; } catch { /* below */ }
+  throw new HttpError(503, 'not_configured');
+}
+
 export async function createCheckout(ctx: Ctx): Promise<Response> {
   await rateLimit(ctx, LIMITS.checkout, ctx.ip);
   const body = await readJson(ctx.req, 4096);
   const product = productById(body.productId);
   if (!product) throw new HttpError(400, 'unknown_product');
-
-  // The player goes back to a page of the game, and only to one of the game's own origins.
-  let ret: URL;
-  try { ret = new URL(String(body.returnUrl)); } catch { throw new HttpError(400, 'bad_return_url'); }
-  if (!['https:', 'http:'].includes(ret.protocol) || ret.username || ret.password || !allowedOrigins(ctx.env).includes(ret.origin)) {
-    throw new HttpError(400, 'bad_return_url');
-  }
+  const ret = checkedReturnUrl(ctx, body.returnUrl);
 
   const session = await sessionOf(ctx);
   if (typeof body.accountId === 'string' && session && session.accountId !== body.accountId) throw new HttpError(403, 'account_mismatch');
   const accountId = session?.accountId ?? null;
+  const tax = taxMode(ctx.env);
 
   let prices: Json = {};
   try { const p = JSON.parse(ctx.env.STRIPE_PRICES || '{}'); if (isPlainObject(p)) prices = p; } catch { /* misconfigured */ }
   const price = prices[product.id];
   if (typeof price !== 'string' || !/^price_[A-Za-z0-9]{6,64}$/.test(price)) throw new HttpError(400, 'not_available');
 
-  const urls = checkoutReturnUrls(ret, product.id);
-  const form = new URLSearchParams();
-  form.set('mode', product.kind === 'subscription' ? 'subscription' : 'payment');
-  form.set('line_items[0][price]', price);
-  form.set('line_items[0][quantity]', '1');
-  form.set('success_url', urls.success);
-  form.set('cancel_url', urls.cancel);
-  form.set('metadata[productId]', product.id);
-  if (accountId) { form.set('metadata[accountId]', accountId); form.set('client_reference_id', accountId); }
-  if (product.kind === 'subscription') {
-    form.set('subscription_data[metadata][productId]', product.id);
-    if (accountId) form.set('subscription_data[metadata][accountId]', accountId);
+  // A second membership on top of a running one would bill twice: a member changes or cancels theirs in Stripe's customer portal.
+  if (product.kind === 'subscription' && accountId && (await activeStripeSubscriptions(ctx, accountId)).length) {
+    throw new HttpError(409, 'already_member');
   }
+
+  const urls = checkoutReturnUrls(ret, product.id);
+  const form = checkoutForm({
+    productId: product.id, subscription: product.kind === 'subscription', priceId: price, successUrl: urls.success, cancelUrl: urls.cancel,
+    accountId, taxMode: tax, termsUrl: termsUrl(siteUrl(ctx.env)),
+  });
   const made = await stripeCall(ctx, 'POST', '/checkout/sessions', form);
   if (typeof made.url !== 'string' || typeof made.id !== 'string') throw new HttpError(502, 'stripe_error');
   return ok({ url: made.url, sessionId: made.id });
 }
 
-// ── A finished Checkout Session -> a verified purchase ────────────────────
+// ── POST /v1/stripe/portal ────────────────────────────────────────────────
 
-const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+/**
+ * POST /v1/stripe/portal { returnUrl, sessionId? } -> { url }: Stripe's customer portal for the caller's LOCKNET membership, where they
+ * cancel it, change the card or read invoices. The caller is found by login (their account's running Stripe subscription), or, for a
+ * membership bought while signed out and never attached to an account, by the Checkout Session id the game kept from that purchase (the
+ * pattern Stripe documents for a success page). A membership that belongs to an account is only ever opened by a login as that account.
+ * 404 `no_subscription` when there is no Stripe membership to manage (it may have been bought in the App Store or Google Play).
+ */
+export async function createPortal(ctx: Ctx): Promise<Response> {
+  await rateLimit(ctx, LIMITS.portal, ctx.ip);
+  const body = await readJson(ctx.req, 4096);
+  const ret = checkedReturnUrl(ctx, body.returnUrl);
+  const session = await sessionOf(ctx);
+
+  let subId = session ? (await activeStripeSubscriptions(ctx, session.accountId))[0]?.transactionId ?? null : null;
+  let customer: string | null = null;
+  if (!subId && body.sessionId !== undefined && body.sessionId !== null) {
+    const sid = body.sessionId;
+    if (typeof sid !== 'string' || !/^cs_(test|live)_[A-Za-z0-9]{8,200}$/.test(sid)) throw new HttpError(400, 'bad_transaction');
+    const cs = await stripeCall(ctx, 'GET', `/checkout/sessions/${sid}`);
+    const fromSub = objectId(cs.subscription);
+    const row = fromSub && /^sub_[A-Za-z0-9]+$/.test(fromSub) ? await getPurchase(ctx, 'stripe', fromSub) : null;
+    if (!row || row.kind !== 'subscription' || row.status !== 'active' || !eligible(ctx, row.is_test)
+      || (row.account_id !== null && row.account_id !== session?.accountId)) throw new HttpError(404, 'no_subscription');
+    subId = fromSub;
+    customer = objectId(cs.customer);
+  }
+  if (!subId) throw new HttpError(404, 'no_subscription');
+  if (!customer) customer = objectId((await stripeCall(ctx, 'GET', `/subscriptions/${subId}`)).customer);
+  if (!customer) throw new HttpError(404, 'no_subscription');
+
+  const form = new URLSearchParams();
+  form.set('customer', customer);
+  form.set('return_url', ret.toString());
+  const config = (ctx.env.STRIPE_PORTAL_CONFIG ?? '').trim();
+  if (!config && isLiveKey(ctx.env.STRIPE_SECRET_KEY)) console.warn('STRIPE_PORTAL_CONFIG is empty: the customer portal uses Stripe\'s default configuration, not the one the setup script made');
+  if (config) {
+    if (!/^bpc_[A-Za-z0-9]{6,64}$/.test(config)) throw new HttpError(503, 'not_configured');
+    form.set('configuration', config);
+  }
+  const made = await stripeCall(ctx, 'POST', '/billing_portal/sessions', form);
+  if (typeof made.url !== 'string') throw new HttpError(502, 'stripe_error');
+  return ok({ url: made.url });
+}
+
+// ── A finished Checkout Session -> a verified purchase ────────────────────
 
 /** Turn a Checkout Session into a Verified purchase, or null if it was not paid (yet). */
 const objectId = (value: unknown) => str(isPlainObject(value) ? value.id : value);
@@ -192,7 +274,19 @@ async function fromSession(ctx: Ctx, session: Json): Promise<Verified | null> {
   if ((mode === 'subscription') !== (product.kind === 'subscription') || (mode !== 'subscription' && mode !== 'payment')) {
     throw new HttpError(400, 'product_type_mismatch');
   }
-  if (session.status !== 'complete' || !['paid', 'no_payment_required'].includes(String(session.payment_status))) return null;
+  // Everything in the catalog costs money: only a session that is complete and PAID, for more than nothing, counts. "no_payment_required"
+  // (a 100% discount, a free trial) and a zero total never deliver anything.
+  if (session.status !== 'complete' || session.payment_status !== 'paid') return null;
+  if (typeof session.amount_total !== 'number' || !(session.amount_total > 0)) {
+    console.warn('stripe session is paid but its total is not above zero: not delivered', session.id);
+    return null;
+  }
+  // The buyer's confirmation of "deliver now, I lose my right to cancel" lives on the Checkout Session at Stripe (consent.terms_of_service),
+  // retrievable by this id. The Worker keeps no copy: it says in its log when a paid session lacks it. Managed Payments has no such box.
+  const accepted = isPlainObject(session.consent) && session.consent.terms_of_service === 'accepted';
+  if (!accepted && (ctx.env.STRIPE_TAX_MODE ?? '').trim().toLowerCase() !== 'managed_payments') {
+    console.warn('stripe session paid without the terms of service confirmation', session.id, 'livemode', session.livemode === true);
+  }
   const test = session.livemode !== true;
   // Who it was bought for: the account named when the checkout was made (see createCheckout), not whoever reports it.
   const owner = str(meta.accountId) ?? str(session.client_reference_id);

@@ -13,7 +13,7 @@ const C1 = 'claim-1111111111111111';
 const C2 = 'claim-2222222222222222';
 
 const session = (over: Record<string, unknown> = {}) => ({
-  id: SID, object: 'checkout.session', mode: 'payment', status: 'complete', payment_status: 'paid', livemode: false,
+  id: SID, object: 'checkout.session', mode: 'payment', status: 'complete', payment_status: 'paid', amount_total: 149, consent: { terms_of_service: 'accepted' }, livemode: false,
   metadata: { productId: 'hints_10' }, client_reference_id: null, subscription: null, payment_intent: INTENT, ...over,
 });
 

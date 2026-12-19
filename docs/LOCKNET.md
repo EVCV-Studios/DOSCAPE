@@ -36,13 +36,14 @@ with an HTTP status. Logged-in calls send `Authorization: Bearer <token>`.
 | `POST /v1/sessions` `{handle, password}` | Log in. Rate limited per address and handle |
 | `DELETE /v1/sessions` | Log out this device |
 | `GET /v1/accounts/me` | Who am I (checks a stored token) |
-| `DELETE /v1/accounts/me` | Delete the account and everything it owns |
+| `DELETE /v1/accounts/me` | Delete the account and everything it owns. **409 `active_subscription`** while the account holds a Stripe membership that is still billing: cancel it first (Manage membership) |
 | `GET /v1/save` | `{save: {revision, profile, run, daily, updatedAt} \| null}` |
 | `PUT /v1/save` `{revision, profile, run?, daily?}` | Upload. `revision` is the one this device last saw (0 if none). A stale revision gives **409** `{error: "conflict", save}` with the server's copy. Max 64 KB |
 | `POST /v1/purchases/verify` `{platform, productId, transaction, accountId?}` | Check a receipt (see below) |
 | `POST /v1/purchases/claim` `{purchaseId, claimId}` | Collect a hint pack the account paid for and never received (see Purchases). Needs the login |
 | `GET /v1/entitlements` | `{owned, member, tokens, revoked, undelivered}` for the logged-in account |
-| `POST /v1/stripe/checkout` `{productId, accountId?, returnUrl}` | `{url}` of a Stripe Checkout Session |
+| `POST /v1/stripe/checkout` `{productId, accountId?, returnUrl}` | `{url}` of a Stripe Checkout Session. **409 `already_member`** for a signed-in account that already holds a Stripe membership; **503** without `STRIPE_TAX_MODE` on a live key |
+| `POST /v1/stripe/portal` `{returnUrl, sessionId?}` | `{url}` of Stripe's customer portal for the caller's web membership (login, or the membership receipt's `sessionId` for one bought signed out). 404 `no_subscription` when there is none. See `docs/STRIPE-SETUP.md` |
 | `POST /v1/stripe/webhook` | Stripe events (signature checked) |
 | `POST /v1/apple/notifications` | App Store Server Notifications v2 |
 | `POST /v1/google/rtdn?key=...` | Google Play real-time developer notifications |
@@ -115,6 +116,8 @@ id. It answers `200 {ok: true, grants: {owned, member, tokens}, transactionId, r
 - Hints cost no tokens in the weekly challenge (the replay has no hint gate).
 
 ## Deploying
+
+**Live since 19 December 2026** at https://locknet.playdoscape.com (Worker `locknet`, D1 `locknet` in WEUR, config in the git-ignored `server/wrangler.production.toml`). Pre-launch it accepts test purchases (`ACCEPT_TEST_PURCHASES = "true"`) and has no Stripe or Google secrets yet. Before 1 February 2027: set `ACCEPT_TEST_PURCHASES = "false"` and `STRIPE_TAX_MODE`, then redeploy.
 
 You need a Cloudflare account. The Workers **Paid** plan (about 5 US dollars a month) is recommended: see Costs.
 

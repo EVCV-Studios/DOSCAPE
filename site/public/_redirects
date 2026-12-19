@@ -7,3 +7,7 @@
 /faq /support 301
 /privacy /legal/privacy-policy 301
 /terms /legal/terms-of-service 301
+# The DOSCAPE server's permanent invite (never expires, no use limit, lands in
+# #welcome). If it ever changes, change it here only; 302 so it can move.
+# tests/site.test.ts checks this is a discord.gg invite while Discord is live.
+/discord https://discord.gg/v3Mbu5EUf 302

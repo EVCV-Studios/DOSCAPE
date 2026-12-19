@@ -16,9 +16,16 @@ ios/App/Pods
 .claude/settings.local.json
 # Business figures stay off the public repo
 docs/*.xlsx
+# Launch marketing (plan, posts, press list): kept off the public repo
+docs/marketing/
 dist-site/
 dist-ssr/
 dist-play/
 
 # Agent worktrees stay local
 .claude/worktrees/
+
+# Store review screenshots (npm run store:iap-shots) and the filled-in App Review notes: real codes never go in the repo (docs/STORE-SUBMISSION.md)
+art/store/iap-review/
+docs/APP-REVIEW-NOTES.local.md
+docs/*.local.md

@@ -40,4 +40,5 @@ export const LIMITS = {
   verify: { name: 'verify', max: 60, windowMs: 3_600_000 },
   claim: { name: 'claim', max: 60, windowMs: 3_600_000 },
   checkout: { name: 'checkout', max: 30, windowMs: 3_600_000 },
+  portal: { name: 'portal', max: 20, windowMs: 3_600_000 },
 } satisfies Record<string, Limit>;
