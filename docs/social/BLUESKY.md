@@ -2,7 +2,10 @@
 
 Shared names, bios and rules are in [README.md](README.md); pictures are in
 `art/social/`. Bluesky is where many indie developers and games press moved
-from X, so it suits dev diaries and #screenshotsaturday posts. **Not created yet.**
+from X, so it suits dev diaries and #screenshotsaturday posts.
+
+**Live since 19 December 2026:** @playdoscape.com (domain handle verified),
+with the avatar, banner and description below. Chat is closed to everyone.
 
 ## 1. The account
 
