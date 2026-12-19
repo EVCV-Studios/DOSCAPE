@@ -312,6 +312,23 @@ def poster(w: int, h: int, *, logo_w: float = 0.7, slogan: bool = True, scan: in
     return im
 
 
+def app_store_header(w: int = 3840, h: int = 1646) -> Image.Image:
+    """App Store product page header (21:9). Apple crops it for other screen shapes,
+    so the logo stays small and in the middle; the boot text is only decoration."""
+    im = screen(w, h, scan=6)
+    u = 5
+    y = u * 16
+    for line in ['LOCKBIOS (C) 1991 Lock Systems', 'Memory test: 640K OK', '', f'C:\\>{GAME}']:
+        if line:
+            layer = paint(trim(full_text_bitmap(line)), u, LO)
+            layer.putalpha(layer.getchannel('A').point(lambda v: v * 40 // 100))
+            im.alpha_composite(layer, (u * 16, y))
+        y += u * 16
+    unit = int(w * 0.40 / len(LOGO[0]))
+    place(im, logo(unit, slogan=True), w / 2, h * 0.47)
+    return im
+
+
 def splash(w: int, h: int, logo_frac: float) -> Image.Image:
     im = screen(w, h, vignette=0.5)
     unit = max(1, int(min(w, h) * logo_frac / len(LOGO[0])))
@@ -370,6 +387,7 @@ def main() -> None:
     # Google Play: 512 icon and 1024x500 feature graphic. App Store: the 1024 icon.
     save(icon(512), st / 'play-icon-512.png', rgb=True)
     save(poster(1024, 500), st / 'play-feature-1024x500.png', rgb=True)
+    save(app_store_header(), st / 'app-store-header-3840x1646.png', rgb=True)
 
     print('Web (public/):')
     save(icon(180), PUBLIC / 'apple-touch-icon.png', rgb=True)

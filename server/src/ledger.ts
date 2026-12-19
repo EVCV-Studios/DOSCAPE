@@ -73,7 +73,7 @@ export interface Entitlements extends Grants { revoked: string[]; undelivered: U
  */
 export type Delivery = 'none' | 'delivered' | 'repeated' | 'already_delivered' | 'account_only';
 
-function eligible(ctx: Pick<Ctx, 'env'>, test: number | null): boolean {
+export function eligible(ctx: Pick<Ctx, 'env'>, test: number | null): boolean {
   return test === 0 || (test === 1 && ctx.env.ACCEPT_TEST_PURCHASES === 'true');
 }
 
@@ -358,4 +358,23 @@ export async function entitlementsFor(ctx: Ctx, accountId: string): Promise<Enti
   }
   // Refunded, and not owned through another purchase (the Box Set refunded but the disk bought on its own stays).
   return { owned: [...owned].sort(), member, tokens, revoked: [...gone].filter((id) => !owned.has(id)).sort(), undelivered };
+}
+
+/**
+ * The Stripe subscriptions an account holds that Stripe may still be billing: every one whose row is not revoked, whatever its recorded end.
+ * (A subscription is revoked when Stripe says it was deleted. Going by the recorded end instead would miss a refunded-but-still-billing
+ * subscription, or one whose renewal webhook is late, and would let a second membership be bought on top.) Newest end first. Used to stop
+ * a second membership, to refuse deleting an account that is paying, and to find the customer to open Stripe's customer portal for.
+ * Test-mode ones count only where test purchases are accepted.
+ * `endedBefore`: ignore a row whose recorded end is older than this time (ms): a row stuck "active" because Stripe's deletion event never came.
+ */
+export async function activeStripeSubscriptions(ctx: Ctx, accountId: string, o: { endedBefore?: number } = {}): Promise<{ transactionId: string; expiresAt: number | null }[]> {
+  const { results } = await ctx.env.LOCKNET_DB.prepare(
+    `SELECT transaction_id, is_test, expires_at FROM purchases
+      WHERE account_id = ? AND platform = 'stripe' AND kind = 'subscription' AND status = 'active'`,
+  ).bind(accountId).all<{ transaction_id: string; is_test: number | null; expires_at: number | null }>();
+  return results
+    .filter((r) => eligible(ctx, r.is_test) && (o.endedBefore === undefined || r.expires_at === null || r.expires_at >= o.endedBefore))
+    .map((r) => ({ transactionId: r.transaction_id, expiresAt: r.expires_at }))
+    .sort((a, b) => (b.expiresAt ?? Infinity) - (a.expiresAt ?? Infinity));
 }

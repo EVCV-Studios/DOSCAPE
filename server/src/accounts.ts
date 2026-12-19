@@ -6,6 +6,10 @@ import { dummyHash, hashPassword, newId, verifyPassword } from './crypto';
 import { isBlockedHandle, normaliseHandle, validPassword, PASSWORD_MAX } from './validate';
 import { rateLimit, LIMITS } from './ratelimit';
 import { requireSession, startSession } from './auth';
+import { activeStripeSubscriptions } from './ledger';
+
+/** A subscription whose recorded end is older than this is taken as ended even if Stripe's "deleted" event never reached us. */
+const STALE_SUBSCRIPTION_MS = 40 * 86_400_000;
 
 /** POST /v1/accounts { handle, password } */
 export async function createAccount(ctx: Ctx): Promise<Response> {
@@ -62,10 +66,15 @@ export async function logout(ctx: Ctx): Promise<Response> {
 /**
  * DELETE /v1/accounts/me: erase the account and everything it owns (UK GDPR). Purchase records keep
  * only their transaction ids (no personal data) and lose the link to the account.
+ * Refused with 409 `active_subscription` while the account holds a web membership Stripe may still be billing: deleting would cut
+ * the account off from it (no way to open the customer portal) and the card would go on being charged. Cancel it first (Manage membership).
  */
 export async function deleteAccount(ctx: Ctx): Promise<Response> {
   const s = await requireSession(ctx);
   const db = ctx.env.LOCKNET_DB;
+  if ((await activeStripeSubscriptions(ctx, s.accountId, { endedBefore: ctx.deps.now() - STALE_SUBSCRIPTION_MS })).length) {
+    throw new HttpError(409, 'active_subscription');
+  }
   await db.batch([
     db.prepare('DELETE FROM challenge_scores WHERE account_id = ?').bind(s.accountId),
     db.prepare('DELETE FROM saves WHERE account_id = ?').bind(s.accountId),

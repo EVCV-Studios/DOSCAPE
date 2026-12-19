@@ -89,7 +89,12 @@ whether the vault is open (`doscape.site.vault`). The texts and the puzzle:
 - **The live demo** on the home page is the real game at `/play/` in a frame, loaded only when the visitor presses the monitor's power button (small screens go to `/play/` instead).
 - **The apps:** one switch per store, `APPS` in `site/src/config.ts`. Set `live: true` and the `url`, and every "COMING SOON" turns into a link.
 - **News:** posts in `site/src/news.ts`, newest first. Each needs a fixed `id` (it's the link anchor and the RSS id). `kind`: `update`, `coming` or `issue` (set `fixed: true` when it is). Every change players notice should get a post.
-- **Social:** `SOCIAL` in `site/src/social.ts`, empty for now. Add each account when it exists: the footer shows a FOLLOW list as soon as there is one, and the accounts go into the Organization's `sameAs` for search engines. Short links (e.g. `/discord`) go in `site/public/_redirects`.
+- **Social:** every planned account is in `ACCOUNTS` (`site/src/social.ts`) with the handle we're trying for and `live: false`; `SOCIAL` is that list filtered to live ones, and it's the only list the site uses: the footer's FOLLOW column, the press kit's "Follow" section and the Organization's `sameAs` all read it, and all three stay hidden while nothing is live. Nothing links to an account that doesn't exist yet. **To flip one live:**
+  1. Create the account (guides and handles: `docs/social/README.md`).
+  2. In `ACCOUNTS`, fix `handle` and `href` to what you really got (if the handle differs from the plan), then set `live: true`. For Discord, first put the permanent invite in `site/public/_redirects` (replace `/support` on the `/discord` line; it's a placeholder), then flip it: `tests/site.test.ts` fails if Discord is live while `/discord` still points at Help.
+  3. `npm test`, `npm run site:build`, merge, deploy. Check the footer, `/press` and the page source (`sameAs`).
+  4. Update the account table in `docs/social/README.md`.
+  Short links (`/discord`) live in `site/public/_redirects`.
 - **Legal pages:** `/legal/<name>` renders `site/legal/<name>.md` (loaded on demand with `marked`). `[Placeholders]` are highlighted. Footer order and labels: `site/src/legal.ts`. Drafts, written from TardiGeddon's pages (which came from the owner's template pack) to match what DOSCAPE actually does: see `site/legal/README.md` for what's still open. Terms, Privacy, Cookies and Children's Privacy show a "draft under legal review" note (`UNDER_REVIEW` in `site/src/pages/Legal.tsx`) until a solicitor has seen them. Keep them in step with the code: what's stored, LOCKNET, purchases.
 - Legal pages are **noindex** (an `X-Robots-Tag` header in `site/public/_headers`, and a robots meta tag in their HTML). Don't block them in `robots.txt`.
 - **Security headers** (`site/public/_headers`): a strict Content-Security-Policy for the site (no inline scripts: `phosphor.js` sets the colour before the first paint from a file for that reason). The game at `/play/` gets its own policy, because its loading screen is an inline script. That policy also blocks Cloudflare's visit statistics script, which Cloudflare adds to every page: the privacy policy says the game has no analytics. **When LOCKNET has an address**, add it to `connect-src` in both policies, or the game can't reach it.
@@ -102,6 +107,6 @@ whether the vault is open (`doscape.site.vault`). The texts and the puzzle:
 ## Not done yet
 
 - The domain: **`playdoscape.com`** (`doscape.com` was taken). It's in `SITE_URL` (`site/src/config.ts`), `site/index.html`, `site/legal/` and the support address; buy it and point it at Pages (`docs/DEPLOY.md`).
-- Social accounts, and the email news sign-up TardiGeddon has: later.
+- Social accounts: planned and written up in `docs/social/`, none created yet (every `live` is false). The email news sign-up TardiGeddon has: later.
 - A weekly-challenge leaderboard page (LOCKNET has the data: `GET /v1/challenge/leaderboard`), once LOCKNET is live.
 - The game's own news screen could read `/news.json`, as TardiGeddon's does.

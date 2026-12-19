@@ -172,7 +172,7 @@ export function membershipPage(app: App): Page {
         '  A member badge on your menu',
         '',
         st === 'active' ? `STATUS: MEMBER until ${when(p.member!.until)} (${memberDaysLeft(p)} days).` : st === 'expired' ? `STATUS: ENDED on ${when(p.member!.until)}.` : 'STATUS: not a member.',
-        ...(st === 'active' ? ['Order again to add more time.'] : []),
+        ...(st === 'active' ? [app.billing.kind === 'stripe' ? 'To cancel or change it, open a plan and choose MANAGE MEMBERSHIP.' : 'Order again to add more time.'] : []),
         '',
         'Disks you buy outright stay yours when a membership ends.',
         'Memberships renew automatically until you cancel them.',
@@ -225,6 +225,10 @@ export function productPage(app: App, p: Product): Page {
       if (p.kind !== 'tokens' && p.kind !== 'member' && owns(app.profile, p.id)) return [{ label: 'Already in your collection', disabled: () => true }, back(app)];
       if (p.status === 'soon') return [{ label: 'Not out yet', value: () => 'SOON', disabled: () => true }, back(app)];
       if (app.billing.kind === 'none') return [{ label: `Buy on the ${storefrontName(CHANNEL === 'itch' ? 'itch' : 'steam')} page`, disabled: () => true }, back(app)];
+      // On the web a running membership is managed at Stripe: "Add more time" would start a second subscription and bill twice.
+      if (p.kind === 'member' && isMember(app.profile) && app.billing.kind === 'stripe' && app.billing.manage) {
+        return [{ label: 'Manage membership', info: () => 'Opens a secure Stripe page to cancel it, change your card or see invoices.', act: () => { void manageMembership(app); } }, back(app)];
+      }
       return [
         { label: p.kind === 'member' && isMember(app.profile) ? 'Add more time' : 'Order', value: () => displayPrice(p), info: () => (app.billing.kind === 'stripe' ? 'Opens a secure card page.' : 'Opens the store to pay.'), act: () => app.menu.open(orderPage(app, p)) },
         ...(p.kind === 'member' ? legalItems() : []),
@@ -241,7 +245,7 @@ function orderPage(app: App, p: Product): Page {
       `SHIP TO .... ${app.profile.name}`,
       `ITEM ....... ${p.kind === 'disk' || p.kind === 'pack' ? `${p.label} ${p.title}` : p.title}`,
       `TOTAL ...... ${displayPrice(p)}${p.kind === 'member' ? (p.days === 365 ? ' a year' : ' a month') : ''}`,
-      ...(p.kind === 'member' ? ['', 'Memberships renew until you cancel them in your store account.'] : []),
+      ...(p.kind === 'member' ? ['', app.billing.kind === 'stripe' ? 'Memberships renew until you cancel them. Use MANAGE MEMBERSHIP any time.' : 'Memberships renew until you cancel them in your store account.'] : []),
       '',
       app.billing.kind === 'preview' ? 'PREVIEW: in the finished app the App Store, Google Play or card payment sheet opens here. No money is taken in this build.'
       : app.billing.kind === 'stripe' ? 'You will be taken to a secure card payment page, then brought back here.'
@@ -259,6 +263,15 @@ function orderPage(app: App, p: Product): Page {
       ...(p.kind === 'member' ? legalItems() : []),
     ],
   };
+}
+
+/** Send the member to the payment provider's page for their web membership. */
+async function manageMembership(app: App) {
+  const res = await app.billing.manage?.();
+  if (!res) return;
+  app.menu.open(res.ok
+    ? message(app, 'TO THE TILL', ['Taking you to the secure membership page...'])
+    : message(app, 'NOT OPENED', [res.message, '', 'Nothing was changed.']), true);
 }
 
 /** Send the order to billing; if the store says yes, the profile records it. */

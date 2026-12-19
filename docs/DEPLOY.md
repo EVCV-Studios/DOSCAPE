@@ -34,6 +34,7 @@ Check: the domain appears under **Websites** (Account home).
    - Build output directory: `dist-site`
 3. **Environment variables** (Production):
    - `NODE_VERSION` = `22`
+   - `VITE_DAILY_EPOCH` = `2027-02-01` (launch day: Daily Disk #1 and mail #1. Never change it after launch)
    - `VITE_LOCKNET_URL` = LOCKNET's address, once it's deployed (leave it out until then: the game then plays offline and never mentions LOCKNET). When you set it, add the same address to `connect-src` in `site/public/_headers` (both policies) in a pull request.
 4. **Save and Deploy**.
 
@@ -51,7 +52,9 @@ Check: https://playdoscape.com loads with a padlock.
 
 In the domain's dashboard: **Email → Email Routing → Get started**, add your
 inbox as the destination (click the link Cloudflare emails), then rules for
-`support@`, `legal@` and `privacy@` forwarding to it.
+`support@`, `legal@`, `privacy@`, `developer@` (sign-ups for the social accounts),
+`review@` (App Review and store contact) and `press@` (press kit), each forwarding to
+evcvltd@gmail.com. All six are live (19 December 2026), the same set as TardiGeddon plus `press@`.
 
 Check: an email to support@playdoscape.com arrives.
 
